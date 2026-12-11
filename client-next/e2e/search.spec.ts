@@ -379,12 +379,17 @@ test('keyboard only: search, refine, choose a hit and open it', async ({ page })
   await expect(heading(page)).toHaveText('5 results for “annual”');
   await expect(pdf).toBeFocused();
 
-  // From the heading, Tab reaches the type chips, the sort and then the results.
+  // From the heading, Tab reaches the type chips, the sort, the document view buttons and then the results.
   await heading(page).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('radio', { name: /^All/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(sortBox(page)).toBeFocused();
+  const view = page.getByRole('group', { name: 'Document view' });
+  for (const name of ['List view', 'Grid view', 'Large preview']) {
+    await page.keyboard.press('Tab');
+    await expect(view.getByRole('button', { name })).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(hitRows(page).first()).toBeFocused();
   await page.keyboard.press('ArrowDown');

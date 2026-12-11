@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Form, Input, TextField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
-import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { NavLink, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getConfig } from '../config/config';
 import { confirmLeave } from '../forms/leaveGuard';
+import { SlidersIcon } from '../browse/icons';
 import { useBrowseRoots, useSite } from '../hooks/queries';
 import { useBrowseLocation } from '../hooks/useBrowseLocation';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -159,6 +160,7 @@ export function useSubmitSearch() {
 export function HeaderSearch({ siteId, root = null, chips = false }: { siteId: string | null; root?: RootKind | null; chips?: boolean }) {
   const t = useT();
   const config = getConfig();
+  const location = useLocation();
   const [query, setQuery] = useState('');
   // On the search page the field and the scope show the search in the URL.
   const onSearch = useMatch('/search') !== null;
@@ -218,6 +220,19 @@ export function HeaderSearch({ siteId, root = null, chips = false }: { siteId: s
         </select>
       )}
       <Button type="submit" className="header-search-btn">{t('searchButton')}</Button>
+      {!chips && (
+        // Part of the search control; the advanced page keeps this search's origin for Close search.
+        <NavLink
+          to="/search/advanced"
+          end
+          state={searchOrigin(location)}
+          className="header-advanced"
+          aria-label={t('advancedSearchLink')}
+          title={t('advancedSearchLink')}
+        >
+          <SlidersIcon />
+        </NavLink>
+      )}
       {chips && (
         <ToggleButtonGroup
           className="scope-chips"

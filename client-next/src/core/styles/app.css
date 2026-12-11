@@ -156,6 +156,13 @@ main:focus { outline: none; }
   height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; color: var(--primary-text);
   font-size: 12px; font-weight: 600;
 }
+.header-advanced {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px;
+  border-radius: 6px; color: var(--header-text);
+}
+.header-advanced:hover { background: rgba(255, 255, 255, 0.15); }
+.header-advanced[aria-current='page'] { background: rgba(255, 255, 255, 0.25); }
+.header-advanced:focus-visible { outline: 2px solid var(--header-text); outline-offset: 1px; }
 
 .lang-switch { display: flex; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 7px; overflow: hidden; }
 .lang-switch button {
@@ -1268,7 +1275,7 @@ a.class-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; whi
     min-height: 44px;
   }
   .btn, .link-btn, .lang-switch button, .advanced-search-entry a { min-width: 44px; }
-  .icon-btn, .pin-btn, .check, .view-switch button, .nav-filter-clear, .filter-chip-remove, .class-chip-remove { width: 44px; height: 44px; }
+  .icon-btn, .pin-btn, .check, .view-switch button, .nav-filter-clear, .filter-chip-remove, .class-chip-remove, .header-advanced { width: 44px; height: 44px; }
   .group-toggle { min-height: 44px; }
   a.class-chip-text { min-width: 44px; line-height: 44px; text-align: center; }
   input:not([type='checkbox'], [type='radio'], [type='file']), select, .nav-filter input, .nav-filter-search input, .sort-field select, .header-scope {
