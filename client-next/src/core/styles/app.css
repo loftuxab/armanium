@@ -370,7 +370,7 @@ main, .panel-body { position: relative; }
   display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px;
 }
 .advanced-search-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.advanced-search-kind { margin: -4px 0 8px; border-bottom: 1px solid var(--border); }
+.advanced-search-kind { margin: 12px 14px 0; max-width: 320px; }
 .advanced-search-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .advanced-search-rail {
   display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px;

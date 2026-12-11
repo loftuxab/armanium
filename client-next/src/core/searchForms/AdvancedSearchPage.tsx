@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { Button, Input, Label, TextField, ToggleButton } from 'react-aria-components';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { AppNode } from '../api/nodes';
 import { DEFAULT_SEARCH, searchQuery, type SearchHit, type SearchParams } from '../api/search';
@@ -54,7 +54,6 @@ function carryValues(to: SearchFormProfile, values: SearchFormValues): SearchFor
   return next;
 }
 
-const KIND_LABEL = { documents: 'typeDocuments', folders: 'typeFolders' } as const;
 const KIND_LEAD = { documents: 'advancedSearchLead', folders: 'advancedSearchLeadFolders' } as const;
 
 function toSearchParams(profile: SearchFormProfile, values: SearchFormValues): SearchParams | null {
@@ -265,6 +264,7 @@ export function AdvancedSearchPage() {
   const [pickedId, setPickedId] = useState(params.formId ?? DEFAULT_CONTENT_SEARCH_FORM.id);
   const profile = (params.formId && getSearchForm(params.formId)) || getSearchForm(pickedId) || DEFAULT_CONTENT_SEARCH_FORM;
   const forms = getSearchForms();
+  const kindId = useId();
   const active = searchQuery(params) !== null && params.formId === profile.id;
   const selectedId = url.get('sel');
   const [savedView, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
@@ -363,7 +363,9 @@ export function AdvancedSearchPage() {
   const loading = active && (results.isPending || results.isPlaceholderData);
   const textFields = profile.fields.filter((f) => f.widget === 'text' || f.widget === 'select');
   const rangeFields = profile.fields.filter((f) => f.widget === 'dateRange');
-  const summary = formSummary(profile, values, language, t);
+  // With several forms, the collapsed rail also says which one is in use.
+  const criteria = formSummary(profile, values, language, t);
+  const summary = forms.length > 1 ? `${localText(profile.label, language, profile.id)} · ${criteria}` : criteria;
   const more = (
     <ShowMore
       shown={hits.length}
@@ -394,24 +396,20 @@ export function AdvancedSearchPage() {
             </Button>
           </div>
           <div id="advanced-search-form-body">
+            {/* A list, not tabs: an installation may add many forms. */}
             {forms.length > 1 && (
-              <ToggleButtonGroup
-                className="type-tabs advanced-search-kind"
-                aria-label={t('advancedSearchKind')}
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[profile.id]}
-                onSelectionChange={(keys) => {
-                  const id = [...keys][0];
-                  if (id !== undefined) switchForm(String(id));
-                }}
-              >
-                {forms.map((form) => (
-                  <ToggleButton key={form.id} id={form.id}>{t(KIND_LABEL[form.kind])}</ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+              <div className="field advanced-search-kind">
+                <label htmlFor={kindId}>{t('advancedSearchKind')}</label>
+                <select id={kindId} value={profile.id} onChange={(e) => switchForm(e.target.value)}>
+                  {forms.map((form) => (
+                    <option key={form.id} value={form.id}>{localText(form.label, language, form.id)}</option>
+                  ))}
+                </select>
+              </div>
             )}
-            <p className="muted advanced-search-lead">{t(KIND_LEAD[profile.kind])}</p>
+            <p className="muted advanced-search-lead">
+              {profile.lead ? localText(profile.lead, language, t(KIND_LEAD[profile.kind])) : t(KIND_LEAD[profile.kind])}
+            </p>
             <form className="advanced-search-form prop-form" onSubmit={submit}>
               <div className="advanced-search-fields">
                 {textFields.map((field) => {

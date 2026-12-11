@@ -54,7 +54,7 @@ test('advanced search: file type adds a mimetype filter and shows in the rail', 
   await expect(page).toHaveURL(/sf\.mimetype=pdf/);
   await request;
   await collapseForm(page).click();
-  await expect(page.getByRole('main').getByText('File type: PDF')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Documents · File type: PDF')).toBeVisible();
   await expandForm(page).click();
   await expect(fileType).toHaveValue('pdf');
 });
@@ -76,14 +76,15 @@ test('advanced search: hits show in the folder documents table, with their locat
 
 test('advanced search: Folders switches to the folder form, keeps shared values and searches cm:folder', async ({ page }) => {
   await openAdvanced(page);
-  const kind = page.getByRole('main').getByRole('radiogroup', { name: 'Search for' });
+  const kind = page.getByRole('main').getByRole('combobox', { name: 'Search for' });
   const fileType = page.getByRole('main').getByRole('combobox', { name: 'File type' });
-  await expect(kind.getByRole('radio', { name: 'Documents' })).toBeChecked();
+  await expect(kind).toHaveValue('content');
+  await expect(kind.getByRole('option')).toHaveText(['Documents', 'Folders']);
   await expect(fileType).toBeVisible();
   await nameField(page).fill('alpha');
 
-  await kind.getByRole('radio', { name: 'Folders' }).click();
-  await expect(kind.getByRole('radio', { name: 'Folders' })).toBeChecked();
+  await kind.selectOption({ label: 'Folders' });
+  await expect(kind).toHaveValue('folder');
   await expect(fileType).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Created' })).toHaveCount(0);
   await expect(nameField(page)).toHaveValue('alpha');
@@ -105,7 +106,7 @@ test('advanced search: switching kind with results shown searches again with the
   await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
   await page.goto('/search/advanced?form=content&sf.name=report&sf.mimetype=pdf&type=documents');
   await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
-  await page.getByRole('main').getByRole('radiogroup', { name: 'Search for' }).getByRole('radio', { name: 'Folders' }).click();
+  await page.getByRole('main').getByRole('combobox', { name: 'Search for' }).selectOption({ label: 'Folders' });
   await expect(page).toHaveURL(/form=folder/);
   await expect(page).not.toHaveURL(/mimetype/);
   await expect(nameField(page)).toHaveValue('report');
@@ -137,7 +138,7 @@ test('advanced search: collapse keeps criteria in the rail; expand restores the 
 
   await collapseForm(page).click();
   await expect(expandForm(page)).toBeVisible();
-  await expect(page.getByRole('main').getByText('Name: report')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Documents · Name: report')).toBeVisible();
   await expect(nameField(page)).toHaveCount(0);
   await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
 

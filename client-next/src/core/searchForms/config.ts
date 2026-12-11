@@ -35,6 +35,10 @@ export interface SearchFormField {
 export interface SearchFormProfile {
   id: string;
   title: LocalText;
+  /** The form's name in the "Search for" picker of the advanced search. */
+  label: LocalText;
+  /** Text above the fields; default: the built-in text for its kind. */
+  lead?: LocalText;
   /** What the form finds: the advanced search offers one form per kind and lists hits as that kind. */
   kind: 'documents' | 'folders';
   appliesTo: string[];
@@ -109,6 +113,7 @@ export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
     sv: 'Avancerad sökning',
     'pt-BR': 'Busca avançada',
   },
+  label: { en: 'Documents', sv: 'Dokument', 'pt-BR': 'Documentos' },
   kind: 'documents',
   appliesTo: ['cm:content'],
   fields: [
@@ -146,6 +151,7 @@ export const DEFAULT_FOLDER_SEARCH_FORM: SearchFormProfile = {
     sv: 'Avancerad sökning',
     'pt-BR': 'Busca avançada',
   },
+  label: { en: 'Folders', sv: 'Mappar', 'pt-BR': 'Pastas' },
   kind: 'folders',
   appliesTo: ['cm:folder'],
   fields: [...NAME_TITLE_DESCRIPTION],
