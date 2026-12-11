@@ -350,7 +350,8 @@ main, .panel-body { position: relative; }
 
 .advanced-search-entry { margin: 0 0 24px; }
 .advanced-search-entry a { color: var(--primary-text); font-weight: 600; }
-.advanced-search-page { max-width: 960px; display: flex; flex-direction: column; gap: 0; }
+/* As wide as main, like a folder's lists: the fields and the results use the room the side panels leave. */
+.advanced-search-page { display: flex; flex-direction: column; gap: 0; }
 .advanced-search-panel {
   margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface);
@@ -363,10 +364,10 @@ main, .panel-body { position: relative; }
 .advanced-search-lead { margin: 12px 14px 0; }
 .advanced-search-form { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
 .advanced-search-fields {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 16px;
 }
 .advanced-search-ranges {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px;
 }
 .advanced-search-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .advanced-search-kind { margin: -4px 0 8px; border-bottom: 1px solid var(--border); }
@@ -393,9 +394,6 @@ a.advanced-search-hit {
   text-decoration: none; color: inherit;
 }
 a.advanced-search-hit:hover { background: var(--surface-2); }
-@media (max-width: 900px) {
-  .advanced-search-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 767px) {
   .advanced-search-fields,
   .advanced-search-ranges,
