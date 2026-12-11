@@ -58,10 +58,22 @@ export function dateRangeQuery(property: string, from: string | null, to: string
   return `${property}:[${from ? instant(localDay(from)) : 'MIN'} TO ${to ? instant(new Date(localDay(to, 1).getTime() - 1)) : 'MAX'}]`;
 }
 
+/** Exact match on any of `terms` (a select option's mimetypes, for example). */
+export function inQuery(property: string, terms: string[]): string | null {
+  if (!terms.length) return null;
+  const clauses = terms.map((term) => `${property}:${quote(term)}`);
+  return clauses.length === 1 ? clauses[0] : `(${clauses.join(' OR ')})`;
+}
+
 function fieldQuery(field: SearchFormField, value: SearchFormValue | undefined): string | null {
   if (value === undefined) return null;
   if (field.op === 'contains') {
     return typeof value === 'string' ? containsQuery(field.property, value) : null;
+  }
+  if (field.op === 'in') {
+    if (typeof value !== 'string') return null;
+    const option = field.options?.find((o) => o.value === value.trim());
+    return option ? inQuery(field.property, option.terms) : null;
   }
   if (typeof value === 'string') return null;
   return dateRangeQuery(field.property, value.from, value.to);

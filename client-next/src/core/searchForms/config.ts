@@ -1,10 +1,20 @@
 import type { LocalText } from '../forms/formsConfig';
 
 /** How a filled field becomes an AFTS clause. */
-export type SearchFormOp = 'contains' | 'range';
+export type SearchFormOp = 'contains' | 'range' | 'in';
 
 /** Built-in widgets for the MVP search form. */
-export type SearchFormWidget = 'text' | 'dateRange';
+export type SearchFormWidget = 'text' | 'dateRange' | 'select';
+
+/**
+ * One choice of a `select` field. `value` is what the URL keeps (`sf.<field>=<value>`);
+ * `terms` are the exact property values it matches (any of them), e.g. both Word mimetypes.
+ */
+export interface SearchFormOption {
+  value: string;
+  label: LocalText;
+  terms: string[];
+}
 
 export interface SearchFormField {
   /** Stable id used in the URL (`sf.<id>`). */
@@ -14,6 +24,8 @@ export interface SearchFormField {
   op: SearchFormOp;
   widget: SearchFormWidget;
   label: LocalText;
+  /** Choices of a `select` field (op `in`); a value not listed here is ignored. */
+  options?: SearchFormOption[];
 }
 
 /**
@@ -26,6 +38,41 @@ export interface SearchFormProfile {
   appliesTo: string[];
   fields: SearchFormField[];
 }
+
+const mime = (value: string, label: LocalText, ...terms: string[]): SearchFormOption => ({ value, label, terms });
+
+/** Common file formats for the mimetype field; each matches every mimetype the format is stored with. */
+export const MIMETYPE_OPTIONS: SearchFormOption[] = [
+  mime('pdf', { en: 'PDF', sv: 'PDF', 'pt-BR': 'PDF' }, 'application/pdf'),
+  mime('word', { en: 'Word document', sv: 'Word-dokument', 'pt-BR': 'Documento do Word' },
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  mime('excel', { en: 'Excel spreadsheet', sv: 'Excel-kalkylblad', 'pt-BR': 'Planilha do Excel' },
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+  mime('powerpoint', { en: 'PowerPoint presentation', sv: 'PowerPoint-presentation', 'pt-BR': 'Apresentação do PowerPoint' },
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+  mime('odt', { en: 'OpenDocument text', sv: 'OpenDocument-text', 'pt-BR': 'Texto OpenDocument' },
+    'application/vnd.oasis.opendocument.text'),
+  mime('ods', { en: 'OpenDocument spreadsheet', sv: 'OpenDocument-kalkylblad', 'pt-BR': 'Planilha OpenDocument' },
+    'application/vnd.oasis.opendocument.spreadsheet'),
+  mime('odp', { en: 'OpenDocument presentation', sv: 'OpenDocument-presentation', 'pt-BR': 'Apresentação OpenDocument' },
+    'application/vnd.oasis.opendocument.presentation'),
+  mime('text', { en: 'Plain text', sv: 'Oformaterad text', 'pt-BR': 'Texto simples' }, 'text/plain'),
+  mime('csv', { en: 'CSV', sv: 'CSV', 'pt-BR': 'CSV' }, 'text/csv'),
+  mime('html', { en: 'HTML', sv: 'HTML', 'pt-BR': 'HTML' }, 'text/html'),
+  mime('xml', { en: 'XML', sv: 'XML', 'pt-BR': 'XML' }, 'text/xml', 'application/xml'),
+  mime('jpeg', { en: 'JPEG image', sv: 'JPEG-bild', 'pt-BR': 'Imagem JPEG' }, 'image/jpeg'),
+  mime('png', { en: 'PNG image', sv: 'PNG-bild', 'pt-BR': 'Imagem PNG' }, 'image/png'),
+  mime('gif', { en: 'GIF image', sv: 'GIF-bild', 'pt-BR': 'Imagem GIF' }, 'image/gif'),
+  mime('tiff', { en: 'TIFF image', sv: 'TIFF-bild', 'pt-BR': 'Imagem TIFF' }, 'image/tiff'),
+  mime('email', { en: 'Email message', sv: 'E-postmeddelande', 'pt-BR': 'Mensagem de e-mail' },
+    'message/rfc822', 'application/vnd.ms-outlook'),
+  mime('zip', { en: 'ZIP archive', sv: 'ZIP-arkiv', 'pt-BR': 'Arquivo ZIP' }, 'application/zip'),
+  mime('mp4', { en: 'MP4 video', sv: 'MP4-video', 'pt-BR': 'Vídeo MP4' }, 'video/mp4'),
+  mime('mp3', { en: 'MP3 audio', sv: 'MP3-ljud', 'pt-BR': 'Áudio MP3' }, 'audio/mpeg'),
+];
 
 /** Default advanced search shipped in core: locate `cm:content` by common metadata. */
 export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
@@ -57,6 +104,14 @@ export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
       op: 'contains',
       widget: 'text',
       label: { en: 'Description', sv: 'Beskrivning', 'pt-BR': 'Descrição' },
+    },
+    {
+      id: 'mimetype',
+      property: 'cm:content.mimetype',
+      op: 'in',
+      widget: 'select',
+      label: { en: 'File type', sv: 'Filtyp', 'pt-BR': 'Tipo de arquivo' },
+      options: MIMETYPE_OPTIONS,
     },
     {
       id: 'created',

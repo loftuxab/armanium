@@ -44,6 +44,21 @@ test('advanced search: form submits AFTS filters and shows hits on the same page
   await expect(nameField(page)).toHaveValue('report');
 });
 
+test('advanced search: file type adds a mimetype filter and shows in the rail', async ({ page }) => {
+  await openAdvanced(page);
+  const fileType = page.getByRole('main').getByRole('combobox', { name: 'File type' });
+  const request = searchRequest(page, (b) =>
+    b.filterQueries.some((f) => f.query === 'cm:content.mimetype:"application/pdf"'));
+  await fileType.selectOption({ label: 'PDF' });
+  await searchButton(page).click();
+  await expect(page).toHaveURL(/sf\.mimetype=pdf/);
+  await request;
+  await collapseForm(page).click();
+  await expect(page.getByRole('main').getByText('File type: PDF')).toBeVisible();
+  await expandForm(page).click();
+  await expect(fileType).toHaveValue('pdf');
+});
+
 test('advanced search: document view switch on results', async ({ page }) => {
   await openAdvanced(page);
   await nameField(page).fill('report');

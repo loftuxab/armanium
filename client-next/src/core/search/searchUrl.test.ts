@@ -31,6 +31,11 @@ describe('parseSearchUrl', () => {
     expect(parse('form=unknown&sf.name=x').formId).toBeNull();
   });
 
+  it('keeps a select value only when it is one of the options', () => {
+    expect(parse('form=content&sf.mimetype=pdf').form).toEqual({ mimetype: 'pdf' });
+    expect(parse('form=content&sf.mimetype=application%2Fpdf').form).toEqual({});
+  });
+
   it('reads the root scope, never together with a site, and drops an unknown one', () => {
     expect(parse('q=x&root=shared')).toEqual({ ...DEFAULT_SEARCH, text: 'x', root: 'shared' });
     expect(parse('q=x&root=my').root).toBe('my');

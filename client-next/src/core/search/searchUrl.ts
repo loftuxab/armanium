@@ -49,7 +49,8 @@ export function parseSearchUrl(url: URLSearchParams, facets: SearchFacetConfig[]
         if (from || to) form[field.id] = { from, to };
       } else {
         const text = url.get(`sf.${field.id}`)?.trim().slice(0, MAX_TEXT);
-        if (text) form[field.id] = text;
+        // A select keeps only one of its options, so a hand-edited URL cannot widen the search.
+        if (text && (field.widget !== 'select' || field.options?.some((o) => o.value === text))) form[field.id] = text;
       }
     }
   }

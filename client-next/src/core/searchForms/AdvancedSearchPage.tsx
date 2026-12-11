@@ -71,7 +71,12 @@ function fieldSummary(
   const label = localText(field.label, language, field.property);
   if (typeof value === 'string') {
     const text = value.trim();
-    return text ? `${label}: ${text}` : null;
+    if (!text) return null;
+    if (field.widget === 'select') {
+      const option = field.options?.find((o) => o.value === text);
+      return option ? `${label}: ${localText(option.label, language, option.value)}` : null;
+    }
+    return `${label}: ${text}`;
   }
   if (!value.from && !value.to) return null;
   const from = value.from && formatDay(value.from, language);
@@ -111,6 +116,34 @@ function TextFieldRow({
       <Label>{label}</Label>
       <Input />
     </TextField>
+  );
+}
+
+function SelectRow({
+  field,
+  value,
+  onChange,
+}: {
+  field: SearchFormField;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const t = useT();
+  const { language } = useLanguage();
+  const id = useId();
+  const label = localText(field.label, language, field.property);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t('advancedSearchAny')}</option>
+        {field.options?.map((option) => (
+          <option key={option.value} value={option.value}>
+            {localText(option.label, language, option.value)}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -189,7 +222,7 @@ function AdvancedHit({ hit }: { hit: SearchHit }) {
 
 /**
  * Core advanced search for the default `content` profile (`cm:content`: name, title,
- * description, created and modified ranges). The form stays on this page with the current
+ * description, file type, created and modified ranges). The form stays on this page with the current
  * criteria so the user can refine; it can collapse to a rail (like the side panels) to free
  * space for results.
  */
@@ -271,7 +304,7 @@ export function AdvancedSearchPage() {
   const fileHits = hits.filter((h) => h.isFile);
   const total = pages[0]?.totalItems ?? 0;
   const loading = active && (results.isPending || results.isPlaceholderData);
-  const textFields = profile.fields.filter((f) => f.widget === 'text');
+  const textFields = profile.fields.filter((f) => f.widget === 'text' || f.widget === 'select');
   const rangeFields = profile.fields.filter((f) => f.widget === 'dateRange');
   const summary = formSummary(profile, values, language, t);
   const more = (
@@ -313,14 +346,17 @@ export function AdvancedSearchPage() {
             <p className="muted advanced-search-lead">{t('advancedSearchLead')}</p>
             <form className="advanced-search-form prop-form" onSubmit={submit}>
               <div className="advanced-search-fields">
-                {textFields.map((field) => (
-                  <TextFieldRow
-                    key={field.id}
-                    field={field}
-                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
-                    onChange={(v) => setField(field.id, v)}
-                  />
-                ))}
+                {textFields.map((field) => {
+                  const Row = field.widget === 'select' ? SelectRow : TextFieldRow;
+                  return (
+                    <Row
+                      key={field.id}
+                      field={field}
+                      value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                      onChange={(v) => setField(field.id, v)}
+                    />
+                  );
+                })}
               </div>
               <div className="advanced-search-ranges">
                 {rangeFields.map((field) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactFormValues, compileSearchForm, containsQuery, dateRangeQuery, hasFormValues } from './compile';
+import { compactFormValues, compileSearchForm, containsQuery, dateRangeQuery, hasFormValues, inQuery } from './compile';
 import { DEFAULT_CONTENT_SEARCH_FORM } from './config';
 
 describe('containsQuery', () => {
@@ -60,5 +60,20 @@ describe('compileSearchForm', () => {
       created: { from: null, to: null },
       modified: { from: '2024-01-01', to: null },
     })).toEqual({ title: 'x', modified: { from: '2024-01-01', to: null } });
+  });
+});
+
+describe('mimetype field', () => {
+  it('matches every mimetype of the chosen format', () => {
+    expect(inQuery('cm:content.mimetype', ['application/pdf'])).toBe('cm:content.mimetype:"application/pdf"');
+    const queries = compileSearchForm(DEFAULT_CONTENT_SEARCH_FORM, { mimetype: 'word' });
+    expect(queries).toEqual([
+      'TYPE:"cm:content"',
+      '(cm:content.mimetype:"application/msword" OR cm:content.mimetype:"application/vnd.openxmlformats-officedocument.wordprocessingml.document")',
+    ]);
+  });
+
+  it('ignores a value that is not an option', () => {
+    expect(compileSearchForm(DEFAULT_CONTENT_SEARCH_FORM, { mimetype: 'text/plain" OR *' })).toEqual(['TYPE:"cm:content"']);
   });
 });
