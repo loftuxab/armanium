@@ -69,6 +69,9 @@ test('advanced search: hits show in the folder documents table, with their locat
   const row = table.getByRole('row').filter({ hasText: 'report.pdf' });
   await row.dblclick();
   await expect(page).toHaveURL(/\/document\//);
+  await page.getByRole('main').getByRole('link', { name: 'Back to search' }).click();
+  await expect(page).toHaveURL(/\/search\/advanced\?.*sf\.name=report.*sel=/);
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
 });
 
 test('advanced search: Folders switches to the folder form, keeps shared values and searches cm:folder', async ({ page }) => {

@@ -19,9 +19,8 @@ import type { Language } from '../i18n/languages';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { StateMessage } from '../pages/StateMessage';
 import { useChangeSearch } from '../routerLocation';
-import { openPath } from '../search/SearchPage';
 import { SearchHitGrid } from '../search/SearchHitGrid';
-import { ROOT_LABEL, SiteTitle } from '../search/common';
+import { ROOT_LABEL, SiteTitle, openPath, useOpenHit } from '../search/common';
 import { closeSearchTarget, isoDay, parseSearchUrl, searchUrl } from '../search/searchUrl';
 import { parseSearchView, SEARCH_VIEW_KEY } from '../search/searchView';
 import { readStored, writeStored } from '../storage';
@@ -220,9 +219,10 @@ const hitLocation = (doc: AppNode) => <HitWhere hit={doc as SearchHit} />;
 /** Phone layout: a card per hit, as on the mobile search page. */
 function AdvancedHit({ hit }: { hit: SearchHit }) {
   const t = useT();
+  const { stateFor } = useOpenHit();
   const { language } = useLanguage();
   return (
-    <Link className="hit advanced-search-hit" to={openPath(hit)}>
+    <Link className="hit advanced-search-hit" to={openPath(hit)} state={stateFor(hit.id)}>
       {hit.isFolder ? (
         <span className="hit-folder"><FolderIcon /><span className="visually-hidden">{t('folder')}</span></span>
       ) : (
@@ -256,6 +256,7 @@ export function AdvancedSearchPage() {
   const t = useT();
   const { language } = useLanguage();
   const navigate = useNavigate();
+  const { open } = useOpenHit();
   const { state } = useLocation();
   const [url] = useSearchParams();
   const change = useChangeSearch();
@@ -513,7 +514,7 @@ export function AdvancedSearchPage() {
                 onCurrent={select}
                 checked={NONE}
                 onCheck={() => {}}
-                onOpen={(id) => navigate(`/document/${id}`)}
+                onOpen={(id) => open({ id, isFolder: false })}
                 total={total}
                 hasMore={results.hasNextPage}
                 loadingMore={results.isFetchingNextPage}
@@ -527,7 +528,7 @@ export function AdvancedSearchPage() {
                   hits={hits}
                   selectedId={selectedId}
                   onSelect={select}
-                  onOpen={(hit) => navigate(openPath(hit))}
+                  onOpen={open}
                 />
               ) : mobile ? (
                 <ul className="hit-list advanced-search-hit-list" aria-label={t('searchResults')}>
@@ -545,7 +546,7 @@ export function AdvancedSearchPage() {
                   onCheck={() => {}}
                   onOpen={(id) => {
                     const hit = hits.find((h) => h.id === id);
-                    if (hit) navigate(openPath(hit));
+                    if (hit) open(hit);
                   }}
                   checkable={false}
                   location={hitLocation}

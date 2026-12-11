@@ -186,6 +186,7 @@ export const en = {
   moreActionsFor: 'More actions for {name}',
   moreActions: 'More…',
   backToFolder: 'Back to {folder}',
+  backToSearch: 'Back to search',
   actionCreate: 'Create',
   actionNewFolder: 'New folder',
   actionDelete: 'Delete',

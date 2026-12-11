@@ -178,6 +178,7 @@ export const ptBR: Messages = {
   moreActionsFor: 'Mais ações para {name}',
   moreActions: 'Mais…',
   backToFolder: 'Voltar para {folder}',
+  backToSearch: 'Voltar para a busca',
   actionCreate: 'Criar',
   actionNewFolder: 'Nova pasta',
   actionDelete: 'Excluir',

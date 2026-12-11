@@ -235,6 +235,27 @@ test('the row action opens a document, or a folder in browse', async ({ page }) 
   await expect(page).toHaveURL(/\/browse\/alpha-one$/);
 });
 
+test('a document opened from the search offers Back to search, which brings back the search with it selected', async ({ page }) => {
+  await login(page);
+  await page.getByRole('main').getByRole('link', { name: 'Alpha', exact: true }).click();
+  await expect(heading(page)).toHaveText('Alpha');
+  await searchFor(page, 'annual');
+  await hitRows(page).filter({ hasText: 'minutes.docx' }).dblclick();
+  await expect(page).toHaveURL(/\/document\/minutes$/);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: 'Show in folder' })).toBeVisible();
+  await main.getByRole('link', { name: 'Back to search' }).click();
+  await expect(page).toHaveURL(/\/search\?.*q=annual.*sel=minutes/);
+  await expect(details(page).getByRole('heading', { level: 3 })).toHaveText('minutes.docx');
+  // The search keeps where it started: Close search still goes back to the folder.
+  await expect(main.getByRole('link', { name: 'Close search' })).toHaveAttribute('href', '/browse/alpha');
+
+  // Opened any other way, there is no way back to a search.
+  await page.goto('/document/minutes');
+  await expect(main.getByRole('link', { name: 'Show in folder' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Back to search' })).toHaveCount(0);
+});
+
 test('the scope selector offers the current site and searches only there', async ({ page }) => {
   await login(page, state());
   await expect(heading(page)).toHaveText('Demo Site');

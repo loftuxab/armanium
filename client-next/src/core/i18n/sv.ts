@@ -187,6 +187,7 @@ export const sv: Messages = {
   moreActionsFor: 'Fler åtgärder för {name}',
   moreActions: 'Mer…',
   backToFolder: 'Tillbaka till {folder}',
+  backToSearch: 'Tillbaka till sökningen',
   actionCreate: 'Skapa',
   actionNewFolder: 'Ny mapp',
   actionDelete: 'Ta bort',

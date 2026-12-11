@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, GridList, GridListItem, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { effectiveSort, searchQuery, stripMarks, textQuery, type HighlightField, type SearchHit, type SearchParams, type SearchSort, type SearchType } from '../api/search';
 import type { SearchFacetConfig } from '../config/config';
 import { DocumentPreviewView } from '../browse/DocumentPreviewView';
@@ -27,7 +27,7 @@ import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
 import { localText } from '../browse/listings';
 import { getSearchForm } from '../searchForms/config';
-import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useSearchState, useSiteTitle, type SearchEdit } from './common';
+import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useOpenHit, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
 import { parseSearchView, SEARCH_VIEW_KEY } from './searchView';
 
@@ -40,7 +40,7 @@ export const MATCH_LABEL: Record<HighlightField, keyof Messages> = {
 };
 const DATE_LABEL = { week: 'dateWeek', months3: 'dateMonths3', year: 'dateYear' } as const;
 
-export const openPath = (hit: { id: string; isFolder: boolean }) => `${hit.isFolder ? '/browse' : '/document'}/${hit.id}`;
+export { openPath } from './common';
 
 /** Where focus goes once the URL shows the search a chip removal asked for. */
 type FocusAfter = { url: string; chip: number | null };
@@ -273,7 +273,7 @@ function CloseSearch({ siteId, root }: { siteId: string | null; root: SearchPara
 export function SearchPage() {
   const t = useT();
   const { language } = useLanguage();
-  const navigate = useNavigate();
+  const { open } = useOpenHit();
   const [url] = useSearchParams();
   const change = useChangeSearch();
   const { state } = useLocation();
@@ -456,7 +456,7 @@ export function SearchPage() {
             onCurrent={select}
             checked={NONE}
             onCheck={() => {}}
-            onOpen={(id) => navigate(`/document/${id}`)}
+            onOpen={(id) => open({ id, isFolder: false })}
             onInfo={mobile ? (id) => (select(id), setInfoOpen(true)) : undefined}
             total={previewTotal}
             hasMore={results.hasNextPage}
@@ -471,7 +471,7 @@ export function SearchPage() {
               hits={hits}
               selectedId={selectedId}
               onSelect={select}
-              onOpen={(hit) => navigate(openPath(hit))}
+              onOpen={open}
               onInfo={mobile ? (id) => (select(id), setInfoOpen(true)) : undefined}
             />
           ) : (
@@ -484,7 +484,7 @@ export function SearchPage() {
               onSelectionChange={(keys) => select(selectedOf(keys))}
               onAction={(key) => {
                 const hit = hits.find((h) => h.id === key);
-                if (hit) navigate(openPath(hit));
+                if (hit) open(hit);
               }}
               items={hits}
               // Rows are cached per item object; the language changes their text, the layout their Details button.

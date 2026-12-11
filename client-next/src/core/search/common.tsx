@@ -1,4 +1,4 @@
-import { useLocation, useSearchParams, type Location } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, type Location } from 'react-router-dom';
 import { parseHighlight, type SearchParams } from '../api/search';
 import type { RootKind } from '../api/roots';
 import { getConfig, type SearchFacetConfig } from '../config/config';
@@ -69,6 +69,40 @@ export function searchOrigin(location: Location): SearchOrigin | null {
     return (location.state as SearchOrigin | null) ?? null;
   }
   return { from: `${location.pathname}${location.search}` };
+}
+
+/** Router state of a page opened from a search: that search (with the opened hit selected), and its own origin. */
+export interface OpenedFromSearch {
+  fromSearch: string;
+  searchState: SearchOrigin | null;
+}
+
+/** The state for opening hit `id` from the search at `location`. */
+export function openedFromSearch(location: Location, id: string): OpenedFromSearch {
+  const params = new URLSearchParams(location.search);
+  params.set('sel', id);
+  return { fromSearch: `${location.pathname}?${params}`, searchState: (location.state as SearchOrigin | null) ?? null };
+}
+
+/** The search a page was opened from, if any; only a search page's own path counts. */
+export function readOpenedFromSearch(state: unknown): OpenedFromSearch | null {
+  const from = (state as Partial<OpenedFromSearch> | null)?.fromSearch;
+  if (typeof from !== 'string' || !/^\/search(\/advanced)?\?/.test(from)) return null;
+  const searchState = (state as OpenedFromSearch).searchState;
+  return { fromSearch: from, searchState: typeof searchState?.from === 'string' ? searchState : null };
+}
+
+/** Where a hit opens: a folder in browse, a document on its own page. */
+export const openPath = (hit: { id: string; isFolder: boolean }) => `${hit.isFolder ? '/browse' : '/document'}/${hit.id}`;
+
+/** Open a hit so its page can offer "Back to search". `stateFor` is for links. */
+export function useOpenHit() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return {
+    open: (hit: { id: string; isFolder: boolean }) => navigate(openPath(hit), { state: openedFromSearch(location, hit.id) }),
+    stateFor: (id: string) => openedFromSearch(location, id),
+  };
 }
 
 /** A change of the search, applied to the search the browser shows now (see `latestSearchParams`). */
