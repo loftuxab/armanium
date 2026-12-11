@@ -2,9 +2,12 @@ import { DEFAULT_SEARCH, hasFilters, MAX_TEXT, type DateRange, type SearchParams
 import { categoryId } from '../api/categories';
 import type { RootKind } from '../api/roots';
 import { getConfig, type AppConfig, type SearchFacetConfig } from '../config/config';
+import { compactFormValues, type SearchFormValue, type SearchFormValues } from '../searchForms/compile';
+import { getSearchForm } from '../searchForms/config';
 
 // The search state lives in the URL: q, site or root (shared | my, never both), type, sort, f.<facet id> (repeated), modified, from, to,
-// mine=1, locked=1, tag, category (an id) with subcats=0 when its subcategories are left out.
+// mine=1, locked=1, tag, category (an id) with subcats=0 when its subcategories are left out,
+// form=<profile id> with sf.<field> (text) or sf.<field>.from / sf.<field>.to (date range).
 // Defaults are left out, so a plain search is just `?q=…`. `sel` (the selected hit) is kept by the page.
 
 const TYPES: SearchType[] = ['all', 'documents', 'folders'];
@@ -35,6 +38,21 @@ export function parseSearchUrl(url: URLSearchParams, facets: SearchFacetConfig[]
   const modified = facets.some((f) => f.kind === 'modified') ? pick<DateRange | ''>([...RANGES, ''], url.get('modified'), '') || null : null;
   const siteId = url.get('site') || null;
   const category = classification.categories ? categoryId(url.get('category')) : null;
+  const formIdRaw = url.get('form');
+  const formProfile = formIdRaw ? getSearchForm(formIdRaw) : undefined;
+  const form: SearchFormValues = {};
+  if (formProfile) {
+    for (const field of formProfile.fields) {
+      if (field.widget === 'dateRange') {
+        const from = isoDay(url.get(`sf.${field.id}.from`));
+        const to = isoDay(url.get(`sf.${field.id}.to`));
+        if (from || to) form[field.id] = { from, to };
+      } else {
+        const text = url.get(`sf.${field.id}`)?.trim().slice(0, MAX_TEXT);
+        if (text) form[field.id] = text;
+      }
+    }
+  }
   return {
     text: (url.get('q') ?? '').slice(0, MAX_TEXT),
     siteId,
@@ -51,6 +69,8 @@ export function parseSearchUrl(url: URLSearchParams, facets: SearchFacetConfig[]
     tag: (classification.tags && url.get('tag')?.trim().slice(0, MAX_TEXT)) || null,
     category,
     categoryOnly: !!category && url.get('subcats') === '0',
+    formId: formProfile ? formProfile.id : null,
+    form: compactFormValues(form),
   };
 }
 
@@ -70,14 +90,27 @@ export function searchUrl(p: SearchParams): URLSearchParams {
   if (p.tag) url.set('tag', p.tag);
   if (p.category) url.set('category', p.category);
   if (p.category && p.categoryOnly) url.set('subcats', '0');
+  const form = compactFormValues(p.form);
+  if (p.formId && Object.keys(form).length) {
+    url.set('form', p.formId);
+    for (const [id, value] of Object.entries(form)) writeFormValue(url, id, value);
+  }
   return url;
+}
+
+function writeFormValue(url: URLSearchParams, id: string, value: SearchFormValue) {
+  if (typeof value === 'string') url.set(`sf.${id}`, value);
+  else {
+    if (value.from) url.set(`sf.${id}.from`, value.from);
+    if (value.to) url.set(`sf.${id}.to`, value.to);
+  }
 }
 
 export { hasFilters };
 
-/** The same search without facet, date, quick-filter, tag and category selections. */
+/** The same search without facet, date, quick-filter, tag, category and advanced-form selections. */
 export const withoutFilters = (p: SearchParams): SearchParams =>
-  ({ ...p, filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null, category: null, categoryOnly: false });
+  ({ ...p, filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null, category: null, categoryOnly: false, formId: null, form: {} });
 
 /**
  * Where "Close search" goes: where the search started (router state `{ from }`), else the searched

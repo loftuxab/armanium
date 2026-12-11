@@ -65,7 +65,9 @@ export interface SearchOrigin {
 
 /** The state for a navigation to a search from `location`; from a search, that search's own origin (if any). */
 export function searchOrigin(location: Location): SearchOrigin | null {
-  if (location.pathname === '/search') return (location.state as SearchOrigin | null) ?? null;
+  if (location.pathname === '/search' || location.pathname === '/search/advanced') {
+    return (location.state as SearchOrigin | null) ?? null;
+  }
   return { from: `${location.pathname}${location.search}` };
 }
 

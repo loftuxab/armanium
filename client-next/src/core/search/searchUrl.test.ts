@@ -17,7 +17,18 @@ describe('parseSearchUrl', () => {
       text: 'x', siteId: 'swsdp', root: null, type: 'folders', sort: 'name',
       filters: { site: ['a', 'b'], fileType: ['application/pdf'] },
       modified: 'custom', from: '2024-01-01', to: '2024-02-29', mine: false, locked: false, tag: null, category: null, categoryOnly: false,
+      formId: null, form: {},
     });
+  });
+
+  it('reads an advanced search form', () => {
+    expect(parse('form=content&sf.name=plan&sf.created.from=2024-01-01&sf.created.to=2024-06-30&type=documents')).toEqual({
+      ...DEFAULT_SEARCH,
+      type: 'documents',
+      formId: 'content',
+      form: { name: 'plan', created: { from: '2024-01-01', to: '2024-06-30' } },
+    });
+    expect(parse('form=unknown&sf.name=x').formId).toBeNull();
   });
 
   it('reads the root scope, never together with a site, and drops an unknown one', () => {
@@ -50,8 +61,23 @@ describe('searchUrl', () => {
     expect(searchUrl({ ...DEFAULT_SEARCH, text: 'a b' }).toString()).toBe('q=a+b');
   });
 
+  it('writes and round-trips form fields', () => {
+    const p = {
+      ...DEFAULT_SEARCH,
+      type: 'documents' as const,
+      formId: 'content',
+      form: { name: 'plan', modified: { from: null, to: '2024-12-31' } },
+    };
+    expect(searchUrl(p).toString()).toBe('q=&type=documents&form=content&sf.name=plan&sf.modified.to=2024-12-31');
+    expect(parseSearchUrl(searchUrl(p), facets)).toEqual({
+      ...p,
+      form: { name: 'plan', modified: { from: null, to: '2024-12-31' } },
+    });
+  });
+
   it('round-trips through parseSearchUrl', () => {
     const p = {
+      ...DEFAULT_SEARCH,
       text: 'x "y z"', siteId: 's', root: null, type: 'documents' as const, sort: 'modified' as const,
       filters: { site: ['a', 'b'], creator: ['c'] }, modified: 'custom' as const, from: '2024-01-01', to: null,
       mine: true, locked: true, tag: 'q2 "plan" \\ & é', category: 'cat-1', categoryOnly: true,

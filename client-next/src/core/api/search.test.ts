@@ -278,6 +278,21 @@ describe('buildSearchRequest', () => {
     expect(extra({ type: 'all' })).toEqual([]);
   });
 
+  it('adds advanced search form filters (TYPE from the profile and field clauses)', () => {
+    const request = buildSearchRequest(params({
+      text: '',
+      type: 'documents',
+      formId: 'content',
+      form: { name: 'plan', title: 'annual' },
+    }), facets)!;
+    expect(request.filterQueries!.slice(1 + BASE_FILTERS.length)).toEqual([
+      { query: 'TYPE:"cm:content"', tags: ['type'] },
+      { query: 'TYPE:"cm:content"' },
+      { query: 'cm:name:"*plan*"' },
+      { query: 'cm:title:"*annual*"' },
+    ]);
+  });
+
   it('ORs the values of one facet and ANDs facets and dates, each tagged for its own counts', () => {
     const request = buildSearchRequest(
       params({

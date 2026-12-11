@@ -1,5 +1,7 @@
 import type { Node, RequestFilterQueriesInner, RequestSortDefinitionInner, ResultSetPaging, SearchRequest } from '@alfresco/js-api';
 import type { SearchFacetConfig } from '../config/config';
+import { compileSearchForm, hasFormValues, type SearchFormValues } from '../searchForms/compile';
+import { getSearchForm } from '../searchForms/config';
 import { apis } from './client';
 import { locateNode } from './location';
 import { mapNode, type AppNode, type Page } from './nodes';
@@ -54,16 +56,23 @@ export interface SearchParams {
   /** Only what is linked to this category (a node id, checked by `categoryId`), or to one below it unless `categoryOnly`. */
   category: string | null;
   categoryOnly: boolean;
+  /**
+   * Values from a search form profile (`sf.*` in the URL). `formId` names the profile
+   * (default `content`); empty `form` means no advanced form filters.
+   */
+  formId: string | null;
+  form: SearchFormValues;
 }
 
 export const DEFAULT_SEARCH: SearchParams = {
   text: '', siteId: null, root: null, type: 'all', sort: 'relevance', filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null,
-  category: null, categoryOnly: false,
+  category: null, categoryOnly: false, formId: null, form: {},
 };
 
 /** Any selection besides the text, type and sort; with one, a search needs no text. */
 export const hasFilters = (p: SearchParams): boolean =>
-  Object.keys(p.filters).length > 0 || p.modified !== null || p.mine || p.locked || p.tag !== null || p.category !== null;
+  Object.keys(p.filters).length > 0 || p.modified !== null || p.mine || p.locked || p.tag !== null || p.category !== null
+  || hasFormValues(p.form);
 
 /** An AFTS phrase: only `"` and `\` mean something inside the quotes. */
 export const quote = (value: string): string => `"${value.replace(/[\\"]/g, '\\$&')}"`;
@@ -189,6 +198,10 @@ export function filterQueries(p: SearchParams, facets: SearchFacetConfig[], user
   });
   const modified = modifiedQuery(p);
   if (modified && facets.some((f) => f.kind === 'modified')) fq.push({ query: modified, tags: ['modified'] });
+  const formProfile = p.formId ? getSearchForm(p.formId) : undefined;
+  if (formProfile && hasFormValues(p.form)) {
+    for (const query of compileSearchForm(formProfile, p.form)) fq.push({ query });
+  }
   return fq;
 }
 

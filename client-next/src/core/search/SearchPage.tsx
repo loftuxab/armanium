@@ -22,6 +22,8 @@ import { plainText } from '../markdown/plainText';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
+import { localText } from '../browse/listings';
+import { getSearchForm } from '../searchForms/config';
 import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
 
@@ -86,6 +88,34 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
   } else if (params.modified) {
     range = t(DATE_LABEL[params.modified]);
   }
+  const formProfile = params.formId ? getSearchForm(params.formId) : undefined;
+  const formChips = formProfile
+    ? formProfile.fields.flatMap((field) => {
+        const value = params.form[field.id];
+        if (value === undefined) return [];
+        const label = localText(field.label, language, field.property);
+        let text: string;
+        if (typeof value === 'string') {
+          if (!value.trim()) return [];
+          text = `${label}: ${value}`;
+        } else {
+          if (!value.from && !value.to) return [];
+          const from = value.from && formatDay(value.from, language);
+          const to = value.to && formatDay(value.to, language);
+          const span = from && to ? t('dateBetween', { from, to }) : from ? t('dateFromOnly', { from }) : t('dateToOnly', { to: to! });
+          text = `${label}: ${span}`;
+        }
+        return [{
+          key: `form:${field.id}`,
+          text,
+          next: (p: SearchParams) => {
+            const form = { ...p.form };
+            delete form[field.id];
+            return { ...p, form, formId: Object.keys(form).length ? p.formId : null };
+          },
+        }];
+      })
+    : [];
   // Chips in order; the quick filters read as one word each, "Modified last week" stays a Modified chip.
   const chips: { key: string; next: SearchEdit; text?: string; facet?: SearchFacetConfig; value?: string; category?: string }[] = [
     ...(params.mine ? [{ key: 'mine', text: t('quickMine'), next: (p: SearchParams) => ({ ...p, mine: false }) }] : []),
@@ -94,6 +124,7 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
     ...(params.category !== null
       ? [{ key: 'category', category: params.category, next: (p: SearchParams) => ({ ...p, category: null, categoryOnly: false }) }]
       : []),
+    ...formChips,
     ...facets.flatMap((facet) =>
       (params.filters[facet.id] ?? []).map((value) => ({ key: `${facet.id}\n${value}`, facet, value, next: (p: SearchParams) => toggleValue(p, facet.id, value, false) })),
     ),
@@ -183,7 +214,8 @@ function FilterSheet({ params, total, update }: { params: SearchParams; total: n
   const t = useT();
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
-  const count = Number(params.mine) + Number(params.locked) + Number(params.tag !== null) + Number(params.category !== null) + Number(params.modified !== null) + Object.values(params.filters).flat().length;
+  const count = Number(params.mine) + Number(params.locked) + Number(params.tag !== null) + Number(params.category !== null) + Number(params.modified !== null)
+    + Object.values(params.filters).flat().length + Object.keys(params.form).length;
   return (
     <>
       <Button className="btn filter-btn" onPress={() => setOpen(true)}>
@@ -287,6 +319,9 @@ export function SearchPage() {
       <div className="search-page">
         {close}
         <StateMessage title={t('searchTitle')} text={t('searchStartText')} />
+        <p className="advanced-search-entry">
+          <Link to="/search/advanced" state={state}>{t('advancedSearchLink')}</Link>
+        </p>
         {details}
       </div>
     );

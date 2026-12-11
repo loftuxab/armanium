@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Autocomplete, Button, Dialog, Header, Input, ListBox, ListBoxItem, ListBoxSection, ListStateContext, Modal, ModalOverlay, TextField, useFilter } from 'react-aria-components';
-import { useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useRunAction } from '../actions/ActionHost';
 import { useActions } from '../actions/ActionMenu';
 import { can } from '../actions/permissions';
@@ -16,6 +16,7 @@ import { useBrowseLocation, useNodeLocation } from '../hooks/useBrowseLocation';
 import { useDebounced } from '../hooks/useDebounced';
 import { LANGUAGE_NAMES, useLanguage, useT } from '../i18n';
 import { latestSearchParams } from '../routerLocation';
+import { searchOrigin } from '../search/common';
 import { parseSearchUrl } from '../search/searchUrl';
 import { useSubmitSearch } from '../shell/Header';
 import { useUploads } from '../upload/UploadProvider';
@@ -205,7 +206,10 @@ function PaletteList({ from, onChoose, onUpload, text, moved, folder, create, cu
   const folderName = useNodeLocation(folder).crumbs.at(-1)?.name ?? folder?.name ?? '';
 
   const roots = getConfig().roots;
-  const go = (id: string, label: string, to: string): Command => ({ id, label, run: () => navigate(to) });
+  const location = useLocation();
+  const go = (id: string, label: string, to: string, navState?: unknown): Command => ({
+    id, label, run: () => navigate(to, navState !== undefined ? { state: navState } : undefined),
+  });
   const newTab = (a: DocumentAction) => 'newTab' in a && !!a.newTab;
   const action = (where: ActionPlacement, a: DocumentAction, node: AppNode, label: string): Command => ({
     id: `${where}:${a.id}`,
@@ -229,6 +233,7 @@ function PaletteList({ from, onChoose, onUpload, text, moved, folder, create, cu
         ...(roots.myFiles ? [go('my', t('rootMyFiles'), '/my')] : []),
         go('favourites', t('navFavourites'), '/favourites'),
         go('trashcan', t('navTrashcan'), '/trashcan'),
+        go('advanced-search', t('advancedSearchLink'), '/search/advanced', searchOrigin(location)),
       ],
     },
     // An id per text too: found again for longer text, a site with the old id keeps a stale aria-activedescendant that TakeFocus cannot move.

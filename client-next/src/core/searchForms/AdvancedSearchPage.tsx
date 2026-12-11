@@ -1,0 +1,373 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Button, Input, Label, TextField } from 'react-aria-components';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { DEFAULT_SEARCH, searchQuery, type SearchHit, type SearchParams } from '../api/search';
+import { FileChip, NodeBadges } from '../browse/FileChip';
+import { FolderIcon } from '../browse/icons';
+import { localText } from '../browse/listings';
+import { ShowMore } from '../browse/ShowMore';
+import { getConfig } from '../config/config';
+import { formatDateTime, formatDay, formatNumber, formatSize } from '../format';
+import { useSearch } from '../hooks/queries';
+import { useLanguage, useT, type Translate } from '../i18n';
+import type { Language } from '../i18n/languages';
+import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
+import { StateMessage } from '../pages/StateMessage';
+import { openPath } from '../search/SearchPage';
+import { ROOT_LABEL, SiteTitle } from '../search/common';
+import { closeSearchTarget, isoDay, parseSearchUrl, searchUrl } from '../search/searchUrl';
+import { readStored, writeStored } from '../storage';
+import { compactFormValues, hasFormValues, type SearchFormValue, type SearchFormValues } from './compile';
+import { DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
+
+const FORM_OPEN_KEY = 'advancedSearch.formOpen';
+
+function emptyValues(profile: SearchFormProfile): SearchFormValues {
+  const values: SearchFormValues = {};
+  for (const field of profile.fields) {
+    values[field.id] = field.widget === 'dateRange' ? { from: null, to: null } : '';
+  }
+  return values;
+}
+
+function valuesFromParams(profile: SearchFormProfile, params: SearchParams): SearchFormValues {
+  const base = emptyValues(profile);
+  if (params.formId !== profile.id) return base;
+  return { ...base, ...params.form };
+}
+
+function toSearchParams(profile: SearchFormProfile, values: SearchFormValues): SearchParams | null {
+  const form = compactFormValues(values);
+  if (!hasFormValues(form)) return null;
+  return {
+    ...DEFAULT_SEARCH,
+    type: 'documents',
+    formId: profile.id,
+    form,
+  };
+}
+
+function readFormOpen(): boolean {
+  const raw = readStored(FORM_OPEN_KEY);
+  if (raw === '0') return false;
+  if (raw === '1') return true;
+  return true;
+}
+
+function fieldSummary(
+  field: SearchFormField,
+  value: SearchFormValue | undefined,
+  language: Language,
+  t: Translate,
+): string | null {
+  if (value === undefined) return null;
+  const label = localText(field.label, language, field.property);
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text ? `${label}: ${text}` : null;
+  }
+  if (!value.from && !value.to) return null;
+  const from = value.from && formatDay(value.from, language);
+  const to = value.to && formatDay(value.to, language);
+  const span = from && to ? t('dateBetween', { from, to }) : from ? t('dateFromOnly', { from }) : t('dateToOnly', { to: to! });
+  return `${label}: ${span}`;
+}
+
+function formSummary(profile: SearchFormProfile, values: SearchFormValues, language: Language, t: Translate): string {
+  const parts = profile.fields
+    .map((field) => fieldSummary(field, values[field.id], language, t))
+    .filter((p): p is string => !!p);
+  return parts.length ? parts.join(' · ') : t('advancedSearchNoCriteria');
+}
+
+function Chevron({ points }: { points: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points={points} />
+    </svg>
+  );
+}
+
+function TextFieldRow({
+  field,
+  value,
+  onChange,
+}: {
+  field: SearchFormField;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const { language } = useLanguage();
+  const label = localText(field.label, language, field.property);
+  return (
+    <TextField className="field" value={value} onChange={onChange}>
+      <Label>{label}</Label>
+      <Input />
+    </TextField>
+  );
+}
+
+function DateRangeRow({
+  field,
+  value,
+  onChange,
+}: {
+  field: SearchFormField;
+  value: { from: string | null; to: string | null };
+  onChange: (v: { from: string | null; to: string | null }) => void;
+}) {
+  const t = useT();
+  const { language } = useLanguage();
+  const fromId = useId();
+  const toId = useId();
+  const label = localText(field.label, language, field.property);
+  return (
+    <fieldset className="field-set advanced-search-range">
+      <legend>{label}</legend>
+      <div className="advanced-search-range-fields">
+        <div className="field">
+          <label htmlFor={fromId}>{t('advancedSearchFrom')}</label>
+          <input
+            id={fromId}
+            type="date"
+            value={value.from ?? ''}
+            onChange={(e) => onChange({ ...value, from: isoDay(e.target.value || null) })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={toId}>{t('advancedSearchTo')}</label>
+          <input
+            id={toId}
+            type="date"
+            value={value.to ?? ''}
+            onChange={(e) => onChange({ ...value, to: isoDay(e.target.value || null) })}
+          />
+        </div>
+      </div>
+    </fieldset>
+  );
+}
+
+function AdvancedHit({ hit }: { hit: SearchHit }) {
+  const t = useT();
+  const { language } = useLanguage();
+  return (
+    <Link className="hit advanced-search-hit" to={openPath(hit)}>
+      {hit.isFolder ? (
+        <span className="hit-folder"><FolderIcon /><span className="visually-hidden">{t('folder')}</span></span>
+      ) : (
+        <FileChip node={hit} />
+      )}
+      <div className="hit-body">
+        <span className="hit-name-line">
+          <span className="hit-name">{hit.name}</span>
+          <span className="hit-badges"><NodeBadges node={hit} /></span>
+        </span>
+        <div className="hit-details">
+          {hit.title && <span className="doc-sub">{hit.title}</span>}
+          <span className="hit-where">
+            {hit.siteId && <SiteTitle siteId={hit.siteId} />}
+            {hit.root && t(ROOT_LABEL[hit.root])}
+            {hit.folderPath.length > 0 && <span className="muted"> / {hit.folderPath.join(' / ')}</span>}
+          </span>
+          <span className="hit-meta">
+            <span>{t('hitModified', { date: formatDateTime(hit.modifiedAt, language), user: hit.modifiedBy })}</span>
+            {hit.isFile && <span>{formatSize(hit.sizeInBytes, language)}</span>}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Core advanced search for the default `content` profile (`cm:content`: name, title,
+ * description, created and modified ranges). The form stays on this page with the current
+ * criteria so the user can refine; it can collapse to a rail (like the side panels) to free
+ * space for results.
+ */
+export function AdvancedSearchPage() {
+  const t = useT();
+  const { language } = useLanguage();
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [url] = useSearchParams();
+  const profile = DEFAULT_CONTENT_SEARCH_FORM;
+  const params = parseSearchUrl(url, getConfig().searchFacets);
+  const [values, setValues] = useState<SearchFormValues>(() => valuesFromParams(profile, params));
+  const [formOpen, setFormOpen] = useState(readFormOpen);
+  const title = localText(profile.title, language, t('advancedSearchTitle'));
+  useDocumentTitle(title);
+
+  const formKey = searchUrl({ ...DEFAULT_SEARCH, formId: params.formId, form: params.form }).toString();
+  useEffect(() => {
+    setValues(valuesFromParams(profile, parseSearchUrl(url, getConfig().searchFacets)));
+  }, [formKey, profile, url]);
+
+  useEffect(() => {
+    writeStored(FORM_OPEN_KEY, formOpen ? '1' : '0');
+  }, [formOpen]);
+
+  // Hide/show swaps the toggle button; keep focus on it like SidePanel.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (moveFocus.current) toggleRef.current?.focus();
+    moveFocus.current = false;
+  }, [formOpen]);
+
+  const setOpen = (next: boolean) => {
+    moveFocus.current = true;
+    setFormOpen(next);
+  };
+
+  const setField = (id: string, value: SearchFormValues[string]) =>
+    setValues((prev) => ({ ...prev, [id]: value }));
+
+  const applyUrl = (next: SearchParams | null) => {
+    navigate(
+      { pathname: '/search/advanced', search: next ? `?${searchUrl(next)}` : '' },
+      { replace: false, state },
+    );
+  };
+
+  const closeTo = closeSearchTarget(state, params.siteId, params.root);
+
+  const clear = () => {
+    setValues(emptyValues(profile));
+    applyUrl(null);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const next = toSearchParams(profile, values);
+    if (!next) return;
+    applyUrl(next);
+  };
+
+  const canSubmit = hasFormValues(values);
+  const active = searchQuery(params) !== null && params.formId === profile.id;
+  const results = useSearch(active ? params : DEFAULT_SEARCH);
+  const pages = results.data?.pages ?? [];
+  const hits = pages.flatMap((p) => p.items);
+  const total = pages[0]?.totalItems ?? 0;
+  const loading = active && (results.isPending || results.isPlaceholderData);
+  const textFields = profile.fields.filter((f) => f.widget === 'text');
+  const rangeFields = profile.fields.filter((f) => f.widget === 'dateRange');
+  const summary = formSummary(profile, values, language, t);
+
+  return (
+    <div className="advanced-search-page">
+      <Link className="btn close-search" to={closeTo}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+        {t('closeSearch')}
+      </Link>
+      {formOpen ? (
+        <section className="advanced-search-panel" aria-label={title}>
+          <div className="advanced-search-panel-header">
+            <PageHeading>{title}</PageHeading>
+            <Button
+              ref={toggleRef}
+              className="icon-btn"
+              aria-label={t('hidePanel', { name: title })}
+              aria-expanded={true}
+              aria-controls="advanced-search-form-body"
+              onPress={() => setOpen(false)}
+            >
+              <Chevron points="6 9 12 15 18 9" />
+            </Button>
+          </div>
+          <div id="advanced-search-form-body">
+            <p className="muted advanced-search-lead">{t('advancedSearchLead')}</p>
+            <form className="advanced-search-form prop-form" onSubmit={submit}>
+              <div className="advanced-search-fields">
+                {textFields.map((field) => (
+                  <TextFieldRow
+                    key={field.id}
+                    field={field}
+                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                    onChange={(v) => setField(field.id, v)}
+                  />
+                ))}
+              </div>
+              <div className="advanced-search-ranges">
+                {rangeFields.map((field) => (
+                  <DateRangeRow
+                    key={field.id}
+                    field={field}
+                    value={(values[field.id] as { from: string | null; to: string | null }) ?? { from: null, to: null }}
+                    onChange={(v) => setField(field.id, v)}
+                  />
+                ))}
+              </div>
+              <div className="advanced-search-actions">
+                <Button type="submit" className="btn btn-primary" isDisabled={!canSubmit}>
+                  {t('searchButton')}
+                </Button>
+                <Button type="button" className="btn" onPress={clear}>
+                  {t('advancedSearchClear')}
+                </Button>
+                <Link className="btn" to="/search">{t('advancedSearchBack')}</Link>
+              </div>
+            </form>
+          </div>
+        </section>
+      ) : (
+        <div className="advanced-search-rail" aria-label={title}>
+          <Button
+            ref={toggleRef}
+            className="icon-btn"
+            aria-label={t('showPanel', { name: title })}
+            aria-expanded={false}
+            onPress={() => setOpen(true)}
+          >
+            <Chevron points="6 15 12 9 18 15" />
+          </Button>
+          <div className="advanced-search-rail-body">
+            <span className="advanced-search-rail-title">{title}</span>
+            <span className="advanced-search-rail-summary muted">{summary}</span>
+          </div>
+          <Link className="btn" to="/search">{t('advancedSearchBack')}</Link>
+        </div>
+      )}
+
+      {active && (
+        <section className="advanced-search-results" aria-busy={loading}>
+          <div role="status" className="search-summary">
+            <h2 className="advanced-search-results-title">
+              {loading
+                ? t('searching')
+                : t(total === 1 ? 'filterResultsOne' : 'filterResultsMany', { count: formatNumber(total, language) })}
+            </h2>
+            <span className="muted">{t('searchInAllSites')}</span>
+          </div>
+          {results.isError ? (
+            <StateMessage role="alert" title={t('searchErrorTitle')} text={t('searchErrorText')} />
+          ) : results.isPending ? (
+            <p className="loading-indicator">{t('loading')}</p>
+          ) : hits.length === 0 ? (
+            <p className="muted search-hint">{t('searchNoResultsHint')}</p>
+          ) : (
+            <>
+              <ul className="hit-list advanced-search-hit-list" aria-label={t('searchResults')}>
+                {hits.map((hit) => (
+                  <li key={hit.id}><AdvancedHit hit={hit} /></li>
+                ))}
+              </ul>
+              <ShowMore
+                shown={hits.length}
+                total={total}
+                hasMore={results.hasNextPage}
+                loading={results.isFetchingNextPage}
+                onMore={() => void results.fetchNextPage()}
+                label={t('showingRange', { shown: formatNumber(hits.length, language), total: formatNumber(total, language) })}
+              />
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

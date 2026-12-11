@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { compactFormValues, compileSearchForm, containsQuery, dateRangeQuery, hasFormValues } from './compile';
+import { DEFAULT_CONTENT_SEARCH_FORM } from './config';
+
+describe('containsQuery', () => {
+  it('wraps a term in wildcards', () => {
+    expect(containsQuery('cm:name', 'report')).toBe('cm:name:"*report*"');
+  });
+
+  it('keeps user wildcards and escapes quotes', () => {
+    expect(containsQuery('cm:title', 'a"b')).toBe('cm:title:"*a\\"b*"');
+    expect(containsQuery('cm:name', 'pre*')).toBe('cm:name:"pre*"');
+  });
+
+  it('ignores blank', () => {
+    expect(containsQuery('cm:name', '  ')).toBeNull();
+  });
+});
+
+describe('dateRangeQuery', () => {
+  it('builds an inclusive local-day range', () => {
+    const q = dateRangeQuery('cm:created', '2024-01-01', '2024-01-02');
+    expect(q).toMatch(/^cm:created:\["2024-01-01T/);
+    expect(q).toContain(' TO ');
+    expect(q?.endsWith(']')).toBe(true);
+  });
+
+  it('allows open ends', () => {
+    expect(dateRangeQuery('cm:modified', '2024-06-01', null)).toContain(' TO MAX]');
+    expect(dateRangeQuery('cm:modified', null, '2024-06-01')).toMatch(/^cm:modified:\[MIN TO /);
+  });
+
+  it('ignores empty range', () => {
+    expect(dateRangeQuery('cm:created', null, null)).toBeNull();
+  });
+});
+
+describe('compileSearchForm', () => {
+  it('returns nothing without values', () => {
+    expect(compileSearchForm(DEFAULT_CONTENT_SEARCH_FORM, {})).toEqual([]);
+    expect(hasFormValues({})).toBe(false);
+  });
+
+  it('adds TYPE for appliesTo and field clauses', () => {
+    const queries = compileSearchForm(DEFAULT_CONTENT_SEARCH_FORM, {
+      name: 'plan',
+      title: 'annual',
+      created: { from: '2024-01-01', to: null },
+    });
+    expect(queries[0]).toBe('TYPE:"cm:content"');
+    expect(queries).toContain('cm:name:"*plan*"');
+    expect(queries).toContain('cm:title:"*annual*"');
+    expect(queries.some((q) => q.startsWith('cm:created:['))).toBe(true);
+  });
+
+  it('compacts empty values', () => {
+    expect(compactFormValues({
+      name: '  ',
+      title: 'x',
+      created: { from: null, to: null },
+      modified: { from: '2024-01-01', to: null },
+    })).toEqual({ title: 'x', modified: { from: '2024-01-01', to: null } });
+  });
+});
