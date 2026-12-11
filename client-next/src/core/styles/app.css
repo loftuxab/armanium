@@ -351,7 +351,6 @@ main, .panel-body { position: relative; }
 .advanced-search-entry { margin: 0 0 24px; }
 .advanced-search-entry a { color: var(--primary-text); font-weight: 600; }
 .advanced-search-page { max-width: 960px; display: flex; flex-direction: column; gap: 0; }
-.advanced-search-page > .close-search { display: flex; width: fit-content; margin-left: auto; margin-bottom: 8px; }
 .advanced-search-panel {
   margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface);
@@ -401,7 +400,8 @@ a.advanced-search-hit:hover { background: var(--surface-2); }
   .advanced-search-ranges,
   .advanced-search-range-fields { grid-template-columns: 1fr; }
   .advanced-search-rail { flex-wrap: wrap; }
-  .advanced-search-rail .btn { margin-left: auto; }
+  .advanced-search-rail-body { flex-basis: calc(100% - 64px); }
+  .advanced-search-rail-body + .btn { margin-left: auto; }
 }
 
 /* ---- Main: toolbar, lists ---- */

@@ -311,6 +311,16 @@ export function AdvancedSearchPage() {
     applyUrl(next);
   };
 
+  // With the form's buttons, or in the rail when the form is hidden: always one Close search.
+  const closeLink = (
+    <Link className="btn close-search" to={closeTo}>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+      {t('closeSearch')}
+    </Link>
+  );
+
   const canSubmit = hasFormValues(values);
   const active = searchQuery(params) !== null && params.formId === profile.id;
   const results = useSearch(active ? params : DEFAULT_SEARCH);
@@ -336,12 +346,6 @@ export function AdvancedSearchPage() {
 
   return (
     <div className="advanced-search-page">
-      <Link className="btn close-search" to={closeTo}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-        {t('closeSearch')}
-      </Link>
       {formOpen ? (
         <section className="advanced-search-panel" aria-label={title}>
           <div className="advanced-search-panel-header">
@@ -391,6 +395,7 @@ export function AdvancedSearchPage() {
                   {t('advancedSearchClear')}
                 </Button>
                 <Link className="btn" to="/search">{t('advancedSearchBack')}</Link>
+                {closeLink}
               </div>
             </form>
           </div>
@@ -411,6 +416,7 @@ export function AdvancedSearchPage() {
             <span className="advanced-search-rail-summary muted">{summary}</span>
           </div>
           <Link className="btn" to="/search">{t('advancedSearchBack')}</Link>
+          {closeLink}
         </div>
       )}
 
