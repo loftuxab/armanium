@@ -2733,6 +2733,8 @@ function matches(q: Afts, node: MockNode, nodes: MockNode[], categories: MockCat
       if (field === 'cm:title') return containsPhrase(node.title, value);
       if (field === 'cm:description') return containsPhrase(node.description, value);
       if (field === 'cm:content') return containsPhrase(node.content, value);
+      // Advanced search's file type: an exact mimetype (ACS matches the whole value).
+      if (field === 'cm:content.mimetype') return node.mime === value;
       if (field === 'TAG') return (node.tags ?? []).includes(value.toLowerCase());
       if (field === 'ASPECT') {
         if (!(value in ASPECTS)) throw new AftsError(`mock: unknown aspect ${value}`);

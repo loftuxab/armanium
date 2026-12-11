@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compactFormValues, compileSearchForm, containsQuery, dateRangeQuery, hasFormValues, inQuery } from './compile';
-import { DEFAULT_CONTENT_SEARCH_FORM } from './config';
+import { DEFAULT_CONTENT_SEARCH_FORM, DEFAULT_FOLDER_SEARCH_FORM } from './config';
 
 describe('containsQuery', () => {
   it('wraps a term in wildcards', () => {
@@ -75,5 +75,14 @@ describe('mimetype field', () => {
 
   it('ignores a value that is not an option', () => {
     expect(compileSearchForm(DEFAULT_CONTENT_SEARCH_FORM, { mimetype: 'text/plain" OR *' })).toEqual(['TYPE:"cm:content"']);
+  });
+});
+
+describe('folder form', () => {
+  it('restricts to cm:folder and ignores fields it does not have', () => {
+    expect(compileSearchForm(DEFAULT_FOLDER_SEARCH_FORM, { name: 'case', mimetype: 'pdf' })).toEqual([
+      'TYPE:"cm:folder"',
+      'cm:name:"*case*"',
+    ]);
   });
 });

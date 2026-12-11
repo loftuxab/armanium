@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Button, Input, Label, TextField, ToggleButton } from 'react-aria-components';
+import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { AppNode } from '../api/nodes';
 import { DEFAULT_SEARCH, searchQuery, type SearchHit, type SearchParams } from '../api/search';
@@ -26,7 +26,7 @@ import { closeSearchTarget, isoDay, parseSearchUrl, searchUrl } from '../search/
 import { parseSearchView, SEARCH_VIEW_KEY } from '../search/searchView';
 import { readStored, writeStored } from '../storage';
 import { compactFormValues, hasFormValues, type SearchFormValue, type SearchFormValues } from './compile';
-import { DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
+import { DEFAULT_CONTENT_SEARCH_FORM, getSearchForm, getSearchForms, type SearchFormField, type SearchFormProfile } from './config';
 
 const NONE = new Set<string>();
 
@@ -46,12 +46,24 @@ function valuesFromParams(profile: SearchFormProfile, params: SearchParams): Sea
   return { ...base, ...params.form };
 }
 
+/** The values another form keeps when the user switches to it: those of the fields both have. */
+function carryValues(to: SearchFormProfile, values: SearchFormValues): SearchFormValues {
+  const next = emptyValues(to);
+  for (const field of to.fields) {
+    if (values[field.id] !== undefined) next[field.id] = values[field.id];
+  }
+  return next;
+}
+
+const KIND_LABEL = { documents: 'typeDocuments', folders: 'typeFolders' } as const;
+const KIND_LEAD = { documents: 'advancedSearchLead', folders: 'advancedSearchLeadFolders' } as const;
+
 function toSearchParams(profile: SearchFormProfile, values: SearchFormValues): SearchParams | null {
   const form = compactFormValues(values);
   if (!hasFormValues(form)) return null;
   return {
     ...DEFAULT_SEARCH,
-    type: 'documents',
+    type: profile.kind,
     formId: profile.id,
     form,
   };
@@ -247,10 +259,17 @@ export function AdvancedSearchPage() {
   const { state } = useLocation();
   const [url] = useSearchParams();
   const change = useChangeSearch();
-  const profile = DEFAULT_CONTENT_SEARCH_FORM;
   const params = parseSearchUrl(url, getConfig().searchFacets);
+  // The form in the URL; without a search there, the one the user picked (documents at first).
+  const [pickedId, setPickedId] = useState(params.formId ?? DEFAULT_CONTENT_SEARCH_FORM.id);
+  const profile = (params.formId && getSearchForm(params.formId)) || getSearchForm(pickedId) || DEFAULT_CONTENT_SEARCH_FORM;
+  const forms = getSearchForms();
+  const active = searchQuery(params) !== null && params.formId === profile.id;
   const selectedId = url.get('sel');
-  const [view, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
+  const [savedView, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
+  // Folders have nothing to preview: they list, and the saved choice comes back for documents.
+  const folders = profile.kind === 'folders';
+  const view = folders && savedView === 'preview' ? 'list' : savedView;
   const mobile = useIsMobile();
   const [values, setValues] = useState<SearchFormValues>(() => valuesFromParams(profile, params));
   const [formOpen, setFormOpen] = useState(readFormOpen);
@@ -266,9 +285,11 @@ export function AdvancedSearchPage() {
 
 
   const formKey = searchUrl({ ...DEFAULT_SEARCH, formId: params.formId, form: params.form }).toString();
+  // A new search in the URL (Back included) resets the form to it; picking another form does not.
   useEffect(() => {
-    setValues(valuesFromParams(profile, parseSearchUrl(url, getConfig().searchFacets)));
-  }, [formKey, profile, url]);
+    if (params.formId) setPickedId(params.formId);
+    setValues(valuesFromParams(profile, params));
+  }, [formKey]);
 
   useEffect(() => {
     writeStored(FORM_OPEN_KEY, formOpen ? '1' : '0');
@@ -299,6 +320,17 @@ export function AdvancedSearchPage() {
 
   const closeTo = closeSearchTarget(state, params.siteId, params.root);
 
+  // Another kind changes the form at once; shown results follow it, with the values the forms share.
+  const switchForm = (id: string) => {
+    const next = getSearchForm(id);
+    if (!next || next === profile) return;
+    const carried = carryValues(next, values);
+    setPickedId(next.id);
+    // With results shown the URL leads: the form follows the new search (or Back) from there.
+    if (active) applyUrl(toSearchParams(next, carried));
+    else setValues(carried);
+  };
+
   const clear = () => {
     setValues(emptyValues(profile));
     applyUrl(null);
@@ -322,7 +354,6 @@ export function AdvancedSearchPage() {
   );
 
   const canSubmit = hasFormValues(values);
-  const active = searchQuery(params) !== null && params.formId === profile.id;
   const results = useSearch(active ? params : DEFAULT_SEARCH);
   const pages = results.data?.pages ?? [];
   const hits = pages.flatMap((p) => p.items);
@@ -362,7 +393,24 @@ export function AdvancedSearchPage() {
             </Button>
           </div>
           <div id="advanced-search-form-body">
-            <p className="muted advanced-search-lead">{t('advancedSearchLead')}</p>
+            {forms.length > 1 && (
+              <ToggleButtonGroup
+                className="type-tabs advanced-search-kind"
+                aria-label={t('advancedSearchKind')}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={[profile.id]}
+                onSelectionChange={(keys) => {
+                  const id = [...keys][0];
+                  if (id !== undefined) switchForm(String(id));
+                }}
+              >
+                {forms.map((form) => (
+                  <ToggleButton key={form.id} id={form.id}>{t(KIND_LABEL[form.kind])}</ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            )}
+            <p className="muted advanced-search-lead">{t(KIND_LEAD[profile.kind])}</p>
             <form className="advanced-search-form prop-form" onSubmit={submit}>
               <div className="advanced-search-fields">
                 {textFields.map((field) => {
@@ -438,9 +486,11 @@ export function AdvancedSearchPage() {
               <ToggleButton aria-label={t('viewGrid')} isSelected={view === 'grid'} onChange={() => setView('grid')}>
                 <GridIcon />
               </ToggleButton>
-              <ToggleButton aria-label={t('viewPreview')} isSelected={view === 'preview'} onChange={() => setView('preview')}>
-                <ExpandIcon />
-              </ToggleButton>
+              {!folders && (
+                <ToggleButton aria-label={t('viewPreview')} isSelected={view === 'preview'} onChange={() => setView('preview')}>
+                  <ExpandIcon />
+                </ToggleButton>
+              )}
             </div>
           </div>
           {results.isError ? (
@@ -493,10 +543,14 @@ export function AdvancedSearchPage() {
                   onCurrent={select}
                   checked={NONE}
                   onCheck={() => {}}
-                  onOpen={(id) => navigate(`/document/${id}`)}
+                  onOpen={(id) => {
+                    const hit = hits.find((h) => h.id === id);
+                    if (hit) navigate(openPath(hit));
+                  }}
                   checkable={false}
                   location={hitLocation}
                   label={t('searchResults')}
+                  folders={folders}
                 />
               )}
               {more}

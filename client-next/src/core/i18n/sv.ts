@@ -354,6 +354,8 @@ export const sv: Messages = {
   searchStartText: 'Skriv ett eller flera ord i sökfältet. Alla ord måste finnas med; sätt ”citattecken” runt en exakt fras.',
   advancedSearchTitle: 'Avancerad sökning',
   advancedSearchLead: 'Hitta dokument efter namn, titel, beskrivning, filtyp eller skapande- och ändringsdatum. Lämna fält tomma för att ignorera dem. Efter sökning: ändra fälten och sök igen för att förfina.',
+  advancedSearchLeadFolders: 'Hitta mappar efter namn, titel eller beskrivning. Lämna fält tomma för att ignorera dem. Efter sökning: ändra fälten och sök igen för att förfina.',
+  advancedSearchKind: 'Sök efter',
   advancedSearchClear: 'Rensa',
   advancedSearchBack: 'Enkel sökning',
   advancedSearchLink: 'Avancerad sökning',

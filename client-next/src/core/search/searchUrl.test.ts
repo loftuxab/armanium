@@ -36,6 +36,12 @@ describe('parseSearchUrl', () => {
     expect(parse('form=content&sf.mimetype=application%2Fpdf').form).toEqual({});
   });
 
+  it('reads the folder form, with only its own fields', () => {
+    expect(parse('form=folder&sf.name=case&sf.mimetype=pdf&type=folders')).toMatchObject({
+      type: 'folders', formId: 'folder', form: { name: 'case' },
+    });
+  });
+
   it('reads the root scope, never together with a site, and drops an unknown one', () => {
     expect(parse('q=x&root=shared')).toEqual({ ...DEFAULT_SEARCH, text: 'x', root: 'shared' });
     expect(parse('q=x&root=my').root).toBe('my');

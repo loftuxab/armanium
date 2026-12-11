@@ -35,6 +35,8 @@ export interface SearchFormField {
 export interface SearchFormProfile {
   id: string;
   title: LocalText;
+  /** What the form finds: the advanced search offers one form per kind and lists hits as that kind. */
+  kind: 'documents' | 'folders';
   appliesTo: string[];
   fields: SearchFormField[];
 }
@@ -74,6 +76,31 @@ export const MIMETYPE_OPTIONS: SearchFormOption[] = [
   mime('mp3', { en: 'MP3 audio', sv: 'MP3-ljud', 'pt-BR': 'Áudio MP3' }, 'audio/mpeg'),
 ];
 
+/** Fields both default forms share; switching between the forms keeps their values. */
+const NAME_TITLE_DESCRIPTION: SearchFormField[] = [
+  {
+    id: 'name',
+    property: 'cm:name',
+    op: 'contains',
+    widget: 'text',
+    label: { en: 'Name', sv: 'Namn', 'pt-BR': 'Nome' },
+  },
+  {
+    id: 'title',
+    property: 'cm:title',
+    op: 'contains',
+    widget: 'text',
+    label: { en: 'Title', sv: 'Titel', 'pt-BR': 'Título' },
+  },
+  {
+    id: 'description',
+    property: 'cm:description',
+    op: 'contains',
+    widget: 'text',
+    label: { en: 'Description', sv: 'Beskrivning', 'pt-BR': 'Descrição' },
+  },
+];
+
 /** Default advanced search shipped in core: locate `cm:content` by common metadata. */
 export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
   id: 'content',
@@ -82,29 +109,10 @@ export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
     sv: 'Avancerad sökning',
     'pt-BR': 'Busca avançada',
   },
+  kind: 'documents',
   appliesTo: ['cm:content'],
   fields: [
-    {
-      id: 'name',
-      property: 'cm:name',
-      op: 'contains',
-      widget: 'text',
-      label: { en: 'Name', sv: 'Namn', 'pt-BR': 'Nome' },
-    },
-    {
-      id: 'title',
-      property: 'cm:title',
-      op: 'contains',
-      widget: 'text',
-      label: { en: 'Title', sv: 'Titel', 'pt-BR': 'Título' },
-    },
-    {
-      id: 'description',
-      property: 'cm:description',
-      op: 'contains',
-      widget: 'text',
-      label: { en: 'Description', sv: 'Beskrivning', 'pt-BR': 'Descrição' },
-    },
+    ...NAME_TITLE_DESCRIPTION,
     {
       id: 'mimetype',
       property: 'cm:content.mimetype',
@@ -130,9 +138,22 @@ export const DEFAULT_CONTENT_SEARCH_FORM: SearchFormProfile = {
   ],
 };
 
-/** Profiles available in the client. MVP: the built-in content form only. */
+/** Default advanced search for folders: `cm:folder` by name, title and description. */
+export const DEFAULT_FOLDER_SEARCH_FORM: SearchFormProfile = {
+  id: 'folder',
+  title: {
+    en: 'Advanced search',
+    sv: 'Avancerad sökning',
+    'pt-BR': 'Busca avançada',
+  },
+  kind: 'folders',
+  appliesTo: ['cm:folder'],
+  fields: [...NAME_TITLE_DESCRIPTION],
+};
+
+/** Profiles available in the client: the built-in content and folder forms. */
 export function getSearchForms(): SearchFormProfile[] {
-  return [DEFAULT_CONTENT_SEARCH_FORM];
+  return [DEFAULT_CONTENT_SEARCH_FORM, DEFAULT_FOLDER_SEARCH_FORM];
 }
 
 export function getSearchForm(id: string): SearchFormProfile | undefined {

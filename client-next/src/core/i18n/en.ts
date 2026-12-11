@@ -353,6 +353,8 @@ export const en = {
   searchStartText: 'Type one or more words in the search field. Every word must match; put "quotes" around an exact phrase.',
   advancedSearchTitle: 'Advanced search',
   advancedSearchLead: 'Find documents by name, title, description, file type, or creation and modification dates. Leave fields empty to ignore them. After searching, change the fields and search again to refine.',
+  advancedSearchLeadFolders: 'Find folders by name, title, or description. Leave fields empty to ignore them. After searching, change the fields and search again to refine.',
+  advancedSearchKind: 'Search for',
   advancedSearchClear: 'Clear',
   advancedSearchBack: 'Simple search',
   advancedSearchLink: 'Advanced search',

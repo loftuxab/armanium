@@ -71,6 +71,46 @@ test('advanced search: hits show in the folder documents table, with their locat
   await expect(page).toHaveURL(/\/document\//);
 });
 
+test('advanced search: Folders switches to the folder form, keeps shared values and searches cm:folder', async ({ page }) => {
+  await openAdvanced(page);
+  const kind = page.getByRole('main').getByRole('radiogroup', { name: 'Search for' });
+  const fileType = page.getByRole('main').getByRole('combobox', { name: 'File type' });
+  await expect(kind.getByRole('radio', { name: 'Documents' })).toBeChecked();
+  await expect(fileType).toBeVisible();
+  await nameField(page).fill('alpha');
+
+  await kind.getByRole('radio', { name: 'Folders' }).click();
+  await expect(kind.getByRole('radio', { name: 'Folders' })).toBeChecked();
+  await expect(fileType).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Created' })).toHaveCount(0);
+  await expect(nameField(page)).toHaveValue('alpha');
+
+  const request = searchRequest(page, (b) => b.filterQueries.some((f) => f.query === 'TYPE:"cm:folder"' && !f.tags));
+  await searchButton(page).click();
+  await expect(page).toHaveURL(/form=folder.*sf\.name=alpha/);
+  await request;
+  const table = resultsList(page);
+  await expect(table.getByRole('columnheader')).toContainText(['Type', 'Name', 'Location', 'Modified']);
+  await expect(table.getByRole('columnheader', { name: 'Size' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Document view' }).getByRole('button', { name: 'Large preview' })).toHaveCount(0);
+  await table.getByRole('row').filter({ hasText: 'Alpha' }).first().dblclick();
+  await expect(page).toHaveURL(/\/browse\//);
+});
+
+test('advanced search: switching kind with results shown searches again with the shared values', async ({ page }) => {
+  await login(page);
+  await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
+  await page.goto('/search/advanced?form=content&sf.name=report&sf.mimetype=pdf&type=documents');
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await page.getByRole('main').getByRole('radiogroup', { name: 'Search for' }).getByRole('radio', { name: 'Folders' }).click();
+  await expect(page).toHaveURL(/form=folder/);
+  await expect(page).not.toHaveURL(/mimetype/);
+  await expect(nameField(page)).toHaveValue('report');
+  await page.goBack();
+  await expect(page).toHaveURL(/form=content.*sf\.mimetype=pdf/);
+  await expect(page.getByRole('main').getByRole('combobox', { name: 'File type' })).toHaveValue('pdf');
+});
+
 test('advanced search: document view switch on results', async ({ page }) => {
   await openAdvanced(page);
   await nameField(page).fill('report');
