@@ -368,6 +368,7 @@ export const en = {
   searchInAllSites: 'in all sites',
   searchInSite: 'in {site}',
   searchNoResultsHint: 'Check the spelling, try fewer or other words, or remove filters.',
+  searchPreviewEmpty: 'No documents in these results to preview.',
   searchErrorTitle: 'The search could not be run',
   searchErrorText: 'Try other words, or try again later.',
   searchResults: 'Search results',

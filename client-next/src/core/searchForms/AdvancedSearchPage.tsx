@@ -1,24 +1,31 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Button, Input, Label, TextField } from 'react-aria-components';
+import { Button, Input, Label, TextField, ToggleButton } from 'react-aria-components';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DEFAULT_SEARCH, searchQuery, type SearchHit, type SearchParams } from '../api/search';
+import { DocumentPreviewView } from '../browse/DocumentPreviewView';
 import { FileChip, NodeBadges } from '../browse/FileChip';
-import { FolderIcon } from '../browse/icons';
+import { ExpandIcon, FolderIcon, GridIcon, ListIcon } from '../browse/icons';
 import { localText } from '../browse/listings';
 import { ShowMore } from '../browse/ShowMore';
 import { getConfig } from '../config/config';
 import { formatDateTime, formatDay, formatNumber, formatSize } from '../format';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { useSearch } from '../hooks/queries';
 import { useLanguage, useT, type Translate } from '../i18n';
 import type { Language } from '../i18n/languages';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { StateMessage } from '../pages/StateMessage';
+import { useChangeSearch } from '../routerLocation';
 import { openPath } from '../search/SearchPage';
+import { SearchHitGrid } from '../search/SearchHitGrid';
 import { ROOT_LABEL, SiteTitle } from '../search/common';
 import { closeSearchTarget, isoDay, parseSearchUrl, searchUrl } from '../search/searchUrl';
+import { parseSearchView, SEARCH_VIEW_KEY } from '../search/searchView';
 import { readStored, writeStored } from '../storage';
 import { compactFormValues, hasFormValues, type SearchFormValue, type SearchFormValues } from './compile';
 import { DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
+
+const NONE = new Set<string>();
 
 const FORM_OPEN_KEY = 'advancedSearch.formOpen';
 
@@ -192,12 +199,23 @@ export function AdvancedSearchPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const [url] = useSearchParams();
+  const change = useChangeSearch();
   const profile = DEFAULT_CONTENT_SEARCH_FORM;
   const params = parseSearchUrl(url, getConfig().searchFacets);
+  const selectedId = url.get('sel');
+  const [view, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
   const [values, setValues] = useState<SearchFormValues>(() => valuesFromParams(profile, params));
   const [formOpen, setFormOpen] = useState(readFormOpen);
   const title = localText(profile.title, language, t('advancedSearchTitle'));
   useDocumentTitle(title);
+
+  const select = (id: string | null) =>
+    change((latest) => {
+      if (id) latest.set('sel', id);
+      else latest.delete('sel');
+      return latest;
+    }, { replace: true, state });
+
 
   const formKey = searchUrl({ ...DEFAULT_SEARCH, formId: params.formId, form: params.form }).toString();
   useEffect(() => {
@@ -250,11 +268,23 @@ export function AdvancedSearchPage() {
   const results = useSearch(active ? params : DEFAULT_SEARCH);
   const pages = results.data?.pages ?? [];
   const hits = pages.flatMap((p) => p.items);
+  const fileHits = hits.filter((h) => h.isFile);
   const total = pages[0]?.totalItems ?? 0;
   const loading = active && (results.isPending || results.isPlaceholderData);
   const textFields = profile.fields.filter((f) => f.widget === 'text');
   const rangeFields = profile.fields.filter((f) => f.widget === 'dateRange');
   const summary = formSummary(profile, values, language, t);
+  const more = (
+    <ShowMore
+      shown={hits.length}
+      total={total}
+      hasMore={results.hasNextPage}
+      loading={results.isFetchingNextPage}
+      onMore={() => void results.fetchNextPage()}
+      label={t('showingRange', { shown: formatNumber(hits.length, language), total: formatNumber(total, language) })}
+    />
+  );
+
 
   return (
     <div className="advanced-search-page">
@@ -335,13 +365,26 @@ export function AdvancedSearchPage() {
 
       {active && (
         <section className="advanced-search-results" aria-busy={loading}>
-          <div role="status" className="search-summary">
-            <h2 className="advanced-search-results-title">
-              {loading
-                ? t('searching')
-                : t(total === 1 ? 'filterResultsOne' : 'filterResultsMany', { count: formatNumber(total, language) })}
-            </h2>
-            <span className="muted">{t('searchInAllSites')}</span>
+          <div className="advanced-search-results-bar">
+            <div role="status" className="search-summary">
+              <h2 className="advanced-search-results-title">
+                {loading
+                  ? t('searching')
+                  : t(total === 1 ? 'filterResultsOne' : 'filterResultsMany', { count: formatNumber(total, language) })}
+              </h2>
+              <span className="muted">{t('searchInAllSites')}</span>
+            </div>
+            <div role="group" aria-label={t('viewMode')} className="view-switch">
+              <ToggleButton aria-label={t('viewList')} isSelected={view === 'list'} onChange={() => setView('list')}>
+                <ListIcon />
+              </ToggleButton>
+              <ToggleButton aria-label={t('viewGrid')} isSelected={view === 'grid'} onChange={() => setView('grid')}>
+                <GridIcon />
+              </ToggleButton>
+              <ToggleButton aria-label={t('viewPreview')} isSelected={view === 'preview'} onChange={() => setView('preview')}>
+                <ExpandIcon />
+              </ToggleButton>
+            </div>
           </div>
           {results.isError ? (
             <StateMessage role="alert" title={t('searchErrorTitle')} text={t('searchErrorText')} />
@@ -349,21 +392,44 @@ export function AdvancedSearchPage() {
             <p className="loading-indicator">{t('loading')}</p>
           ) : hits.length === 0 ? (
             <p className="muted search-hint">{t('searchNoResultsHint')}</p>
-          ) : (
-            <>
-              <ul className="hit-list advanced-search-hit-list" aria-label={t('searchResults')}>
-                {hits.map((hit) => (
-                  <li key={hit.id}><AdvancedHit hit={hit} /></li>
-                ))}
-              </ul>
-              <ShowMore
-                shown={hits.length}
+          ) : view === 'preview' ? (
+            fileHits.length === 0 ? (
+              <>
+                <p className="muted search-hint">{t('searchPreviewEmpty')}</p>
+                {more}
+              </>
+            ) : (
+              <DocumentPreviewView
+                key={searchUrl(params).toString()}
+                docs={fileHits}
+                currentId={selectedId}
+                onCurrent={select}
+                checked={NONE}
+                onCheck={() => {}}
+                onOpen={(id) => navigate(`/document/${id}`)}
                 total={total}
                 hasMore={results.hasNextPage}
-                loading={results.isFetchingNextPage}
+                loadingMore={results.isFetchingNextPage}
                 onMore={() => void results.fetchNextPage()}
-                label={t('showingRange', { shown: formatNumber(hits.length, language), total: formatNumber(total, language) })}
               />
+            )
+          ) : (
+            <>
+              {view === 'grid' ? (
+                <SearchHitGrid
+                  hits={hits}
+                  selectedId={selectedId}
+                  onSelect={select}
+                  onOpen={(hit) => navigate(openPath(hit))}
+                />
+              ) : (
+                <ul className="hit-list advanced-search-hit-list" aria-label={t('searchResults')}>
+                  {hits.map((hit) => (
+                    <li key={hit.id}><AdvancedHit hit={hit} /></li>
+                  ))}
+                </ul>
+              )}
+              {more}
             </>
           )}
         </section>

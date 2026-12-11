@@ -359,6 +359,7 @@ export const ptBR: Messages = {
   searchInAllSites: 'em todos os sites',
   searchInSite: 'em {site}',
   searchNoResultsHint: 'Verifique a ortografia, tente menos ou outras palavras, ou remova filtros.',
+  searchPreviewEmpty: 'Nenhum documento nestes resultados para pré-visualizar.',
   searchErrorTitle: 'A pesquisa não pôde ser executada',
   searchErrorText: 'Tente outras palavras, ou tente novamente mais tarde.',
   searchResults: 'Resultados da pesquisa',

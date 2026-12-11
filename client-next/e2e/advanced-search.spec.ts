@@ -44,6 +44,21 @@ test('advanced search: form submits AFTS filters and shows hits on the same page
   await expect(nameField(page)).toHaveValue('report');
 });
 
+test('advanced search: document view switch on results', async ({ page }) => {
+  await openAdvanced(page);
+  await nameField(page).fill('report');
+  await searchButton(page).click();
+  await expect(resultsList(page)).toBeVisible();
+  const view = page.getByRole('group', { name: 'Document view' });
+  await view.getByRole('button', { name: 'Grid view' }).click();
+  await expect(page.getByRole('main').locator('.hit-grid')).toBeVisible();
+  await expect(resultsList(page)).toHaveCount(0);
+  await view.getByRole('button', { name: 'Large preview' }).click();
+  await expect(page.getByRole('main').locator('.preview-view')).toBeVisible();
+  await view.getByRole('button', { name: 'List view' }).click();
+  await expect(resultsList(page)).toBeVisible();
+});
+
 test('advanced search: collapse keeps criteria in the rail; expand restores the form', async ({ page }) => {
   await openAdvanced(page);
   await nameField(page).fill('report');

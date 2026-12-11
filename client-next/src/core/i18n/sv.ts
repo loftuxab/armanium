@@ -369,6 +369,7 @@ export const sv: Messages = {
   searchInAllSites: 'i alla samarbetsytor',
   searchInSite: 'i {site}',
   searchNoResultsHint: 'Kontrollera stavningen, prova färre eller andra ord, eller ta bort filter.',
+  searchPreviewEmpty: 'Inga dokument i dessa resultat att förhandsvisa.',
   searchErrorTitle: 'Sökningen kunde inte utföras',
   searchErrorText: 'Prova andra ord, eller försök igen senare.',
   searchResults: 'Sökresultat',

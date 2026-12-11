@@ -3,11 +3,13 @@ import { Button, GridList, GridListItem, ToggleButton, ToggleButtonGroup } from 
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { effectiveSort, searchQuery, stripMarks, textQuery, type HighlightField, type SearchHit, type SearchParams, type SearchSort, type SearchType } from '../api/search';
 import type { SearchFacetConfig } from '../config/config';
+import { DocumentPreviewView } from '../browse/DocumentPreviewView';
 import { InfoButton, selectedOf } from '../browse/DocumentTable';
 import { FileChip, NodeBadges } from '../browse/FileChip';
-import { FilterIcon, FolderIcon } from '../browse/icons';
+import { ExpandIcon, FilterIcon, FolderIcon, GridIcon, ListIcon } from '../browse/icons';
 import { ShowMore } from '../browse/ShowMore';
 import { formatDateTime, formatDay, formatNumber, formatSize } from '../format';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { useSearch, useSearchTypeCounts } from '../hooks/queries';
 import { useRevealSelected } from '../hooks/useRevealSelected';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -16,6 +18,7 @@ import { HeaderSearch } from '../shell/Header';
 import { closeAsking, Sheet } from '../shell/Sheet';
 import { SearchDetails } from './SearchDetails';
 import { SearchFacets } from './SearchFacets';
+import { SearchHitGrid } from './SearchHitGrid';
 import { useLanguage, useT } from '../i18n';
 import type { Messages } from '../i18n/en';
 import { plainText } from '../markdown/plainText';
@@ -26,6 +29,9 @@ import { localText } from '../browse/listings';
 import { getSearchForm } from '../searchForms/config';
 import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
+import { parseSearchView, SEARCH_VIEW_KEY } from './searchView';
+
+const NONE = new Set<string>();
 
 const SORT_LABEL: Record<SearchSort, keyof Messages> = { relevance: 'sortRelevance', modified: 'sortModified', name: 'sortName' };
 const TYPE_LABEL: Record<SearchType, keyof Messages> = { all: 'typeAll', documents: 'typeDocuments', folders: 'typeFolders' };
@@ -274,6 +280,7 @@ export function SearchPage() {
   const { params, facets, selectedId, update, rootFailed } = useSearchState();
   // On a phone the header's field is in the drawer: the page has its own, and the panels open in sheets.
   const mobile = useIsMobile();
+  const [view, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
   const [infoOpen, setInfoOpen] = useState(false);
   useOpenForDraft(mobile, [selectedId], setInfoOpen);
   const close = (
@@ -339,11 +346,23 @@ export function SearchPage() {
   const pages = results.data?.pages ?? [];
   const first = pages[0];
   const hits = pages.flatMap((p) => p.items);
+  const fileHits = hits.filter((h) => h.isFile);
   const total = first?.totalItems ?? 0;
   const loading = !noSearch && (results.isPending || results.isPlaceholderData);
   const counts = params.type === 'all' ? first?.typeCounts : typeCounts.data;
   const count = (type: SearchType) =>
     !counts ? null : type === 'all' ? counts.documents + counts.folders : counts[type];
+  const previewTotal = counts?.documents ?? (params.type === 'folders' ? 0 : total);
+  const more = (
+    <ShowMore
+      shown={hits.length}
+      total={total}
+      hasMore={results.hasNextPage}
+      loading={results.isFetchingNextPage}
+      onMore={() => void results.fetchNextPage()}
+      label={t('showingRange', { shown: formatNumber(hits.length, language), total: formatNumber(total, language) })}
+    />
+  );
 
   // Replace, not push: arrowing through rows must not fill the history.
   const select = (id: string | null) =>
@@ -391,18 +410,31 @@ export function SearchPage() {
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
-          <label className="sort-field">
-            {t('searchSort')}
-            <select value={effectiveSort(params)} onChange={(e) => {
-              const sort = e.target.value as SearchSort;
-              update((p) => ({ ...p, sort }));
-            }}>
-              {/* Without words there is no relevance to sort by. */}
-              {(Object.keys(SORT_LABEL) as SearchSort[]).filter((s) => hasWords || s !== 'relevance').map((s) => (
-                <option key={s} value={s}>{t(SORT_LABEL[s])}</option>
-              ))}
-            </select>
-          </label>
+          <div className="search-bar-tools">
+            <label className="sort-field">
+              {t('searchSort')}
+              <select value={effectiveSort(params)} onChange={(e) => {
+                const sort = e.target.value as SearchSort;
+                update((p) => ({ ...p, sort }));
+              }}>
+                {/* Without words there is no relevance to sort by. */}
+                {(Object.keys(SORT_LABEL) as SearchSort[]).filter((s) => hasWords || s !== 'relevance').map((s) => (
+                  <option key={s} value={s}>{t(SORT_LABEL[s])}</option>
+                ))}
+              </select>
+            </label>
+            <div role="group" aria-label={t('viewMode')} className="view-switch">
+              <ToggleButton aria-label={t('viewList')} isSelected={view === 'list'} onChange={() => setView('list')}>
+                <ListIcon />
+              </ToggleButton>
+              <ToggleButton aria-label={t('viewGrid')} isSelected={view === 'grid'} onChange={() => setView('grid')}>
+                <GridIcon />
+              </ToggleButton>
+              <ToggleButton aria-label={t('viewPreview')} isSelected={view === 'preview'} onChange={() => setView('preview')}>
+                <ExpandIcon />
+              </ToggleButton>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -410,38 +442,63 @@ export function SearchPage() {
         <p className="loading-indicator">{t('loading')}</p>
       ) : hits.length === 0 ? (
         <p className="muted search-hint">{t('searchNoResultsHint')}</p>
+      ) : view === 'preview' ? (
+        fileHits.length === 0 ? (
+          <>
+            <p className="muted search-hint">{t('searchPreviewEmpty')}</p>
+            {more}
+          </>
+        ) : (
+          <DocumentPreviewView
+            key={searchUrl(params).toString()}
+            docs={fileHits}
+            currentId={selectedId}
+            onCurrent={select}
+            checked={NONE}
+            onCheck={() => {}}
+            onOpen={(id) => navigate(`/document/${id}`)}
+            onInfo={mobile ? (id) => (select(id), setInfoOpen(true)) : undefined}
+            total={previewTotal}
+            hasMore={results.hasNextPage}
+            loadingMore={results.isFetchingNextPage}
+            onMore={() => void results.fetchNextPage()}
+          />
+        )
       ) : (
         <>
-          <GridList
-            aria-label={t('searchResults')}
-            className="hit-list"
-            selectionMode="single"
-            selectionBehavior="replace"
-            selectedKeys={selectedId ? [selectedId] : []}
-            onSelectionChange={(keys) => select(selectedOf(keys))}
-            onAction={(key) => {
-              const hit = hits.find((h) => h.id === key);
-              if (hit) navigate(openPath(hit));
-            }}
-            items={hits}
-            // Rows are cached per item object; the language changes their text, the layout their Details button.
-            dependencies={[language, mobile]}
-          >
-            {(hit) => (
-              <GridListItem id={hit.id} textValue={hit.name} className="hit" render={(props) => <div {...props} aria-describedby={hitDescribedBy(hit)} />}>
-                <HitRow hit={hit} />
-                {mobile && <InfoButton node={hit} onInfo={(id) => (select(id), setInfoOpen(true))} />}
-              </GridListItem>
-            )}
-          </GridList>
-          <ShowMore
-            shown={hits.length}
-            total={total}
-            hasMore={results.hasNextPage}
-            loading={results.isFetchingNextPage}
-            onMore={() => void results.fetchNextPage()}
-            label={t('showingRange', { shown: formatNumber(hits.length, language), total: formatNumber(total, language) })}
-          />
+          {view === 'grid' ? (
+            <SearchHitGrid
+              hits={hits}
+              selectedId={selectedId}
+              onSelect={select}
+              onOpen={(hit) => navigate(openPath(hit))}
+              onInfo={mobile ? (id) => (select(id), setInfoOpen(true)) : undefined}
+            />
+          ) : (
+            <GridList
+              aria-label={t('searchResults')}
+              className="hit-list"
+              selectionMode="single"
+              selectionBehavior="replace"
+              selectedKeys={selectedId ? [selectedId] : []}
+              onSelectionChange={(keys) => select(selectedOf(keys))}
+              onAction={(key) => {
+                const hit = hits.find((h) => h.id === key);
+                if (hit) navigate(openPath(hit));
+              }}
+              items={hits}
+              // Rows are cached per item object; the language changes their text, the layout their Details button.
+              dependencies={[language, mobile]}
+            >
+              {(hit) => (
+                <GridListItem id={hit.id} textValue={hit.name} className="hit" render={(props) => <div {...props} aria-describedby={hitDescribedBy(hit)} />}>
+                  <HitRow hit={hit} />
+                  {mobile && <InfoButton node={hit} onInfo={(id) => (select(id), setInfoOpen(true))} />}
+                </GridListItem>
+              )}
+            </GridList>
+          )}
+          {more}
         </>
       )}
       {details}
