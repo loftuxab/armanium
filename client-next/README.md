@@ -346,7 +346,8 @@ endpoints need **ACS 7.4 or later**.
 ## Search
 
 `/search` runs the Search API (AFTS) through `src/core/api/search.ts`; the whole state is in the URL
-(`q`, `site` or `root`, `type`, `sort`, `f.<facet id>`, `modified`, `from`, `to`, `mine`, `locked`, `tag`, `category`, `subcats`, `sel`). It searches the
+(`q`, `site` or `root`, `type`, `sort`, `f.<facet id>`, `modified`, `from`, `to`, `mine`, `locked`, `tag`, `category`, `subcats`, `sel`,
+and when an advanced form is used: `form` with `sf.<field>` or `sf.<field>.from` / `sf.<field>.to`). It searches the
 document libraries of all sites, or of one site, or Shared Files or My Files. **"All sites" means the sites only**: the two
 folders are never part of it (the scope is the sites' document libraries), so a document in My Files is found only by
 searching My Files. `root=shared` or `root=my` is the scope of Shared Files or My Files; it is never combined with `site` (the
@@ -357,6 +358,17 @@ no request sent (another scope would answer a question nobody asked), the header
 as the scope (so searching again does not widen it), and the root is asked for again on the next load. Words are optional when a filter is set (e.g. only
 `mine=1`: what the signed-in user created or last modified; `locked=1`: locked or checked-out documents; `tag` and
 `category`, see "Tags and categories"). A tag filter matches the tag exactly: `*` and `?` in its name are escaped.
+
+### Advanced search
+
+`/search/advanced` is a form-driven search for documents (`cm:content`). The core ships one built-in profile (`content`
+in `src/core/searchForms/config.ts`) with fields: name, title and description (contains), and creation and modification
+date ranges. Empty fields are ignored. Submitting keeps the user on this page: the URL holds `form=content` and the
+filled `sf.*` values, the form stays filled so criteria can be refined, and results load below (paged with Show more).
+The form can collapse to a compact bar (like the side panels), with open/closed state in `localStorage`
+(`armanium.advancedSearch.formOpen`). **Close search** leaves the page the same way as on `/search` (back to where the
+search started). Entry points: the empty `/search` page, the command palette, or the route itself. The same `form` /
+`sf.*` parameters also work on `/search` (filter chips can remove individual fields).
 
 In the search text `*` and `?` are wildcards (`Lor*`, `pr?ject`), also inside a "quoted phrase". The operators `AND`, `OR` and `NOT`
 must be in upper case: words are joined with AND by default, `a OR b` finds either, `NOT b` leaves out what has `b`, and AND is

@@ -54,6 +54,8 @@ export interface MockNode {
   workingCopyOwner?: string;
   /** allowableOperations for every user; default see `defaultOps`. */
   ops?: string[];
+  /** Creation instant for search ranges; default used in the API mapping when unset. */
+  createdAt?: string;
   modifiedAt?: string;
   modifiedBy?: string;
   /** Username of the creator (default admin); see CREATORS. */
@@ -2717,8 +2719,12 @@ function matches(q: Afts, node: MockNode, nodes: MockNode[], categories: MockCat
     case 'or': return q.items.some((i) => matches(i, node, nodes, categories));
     case 'not': return !matches(q.item, node, nodes, categories);
     case 'range': {
-      if (q.field !== 'cm:modified') throw new AftsError(`mock: no range on ${q.field}`);
-      const at = Date.parse((node.modifiedAt ?? '2024-01-02T00:00:00.000+0000').replace('+0000', 'Z'));
+      // ACS answers ranges on created and modified; the client uses both in advanced search.
+      if (q.field !== 'cm:modified' && q.field !== 'cm:created') throw new AftsError(`mock: no range on ${q.field}`);
+      const raw = q.field === 'cm:created'
+        ? (node.createdAt ?? node.modifiedAt ?? '2024-01-01T00:00:00.000+0000')
+        : (node.modifiedAt ?? '2024-01-02T00:00:00.000+0000');
+      const at = Date.parse(raw.replace('+0000', 'Z'));
       return at >= dayBound(q.from) && at <= dayBound(q.to);
     }
     case 'phrase': {

@@ -1256,17 +1256,17 @@ a.class-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; whi
   /* Touch targets: 44 x 44 CSS px at least. */
   .btn, .bar-btn, .link-btn, .tab, .menu-item, .header-search-btn, .nav-section-toggle, .tree-item, .nav-site, .nav-favourite,
   .quick-filters a, .radio, .field-check, .lang-switch button, .version-actions .btn, .message-buttons .btn,
-  .notice .notice-action, .create-btn, .upload-btn, .dialog-buttons .btn, .perm-pick {
+  .notice .notice-action, .create-btn, .upload-btn, .dialog-buttons .btn, .perm-pick, .advanced-search-entry a {
     min-height: 44px;
   }
-  .btn, .link-btn, .lang-switch button { min-width: 44px; }
+  .btn, .link-btn, .lang-switch button, .advanced-search-entry a { min-width: 44px; }
   .icon-btn, .pin-btn, .check, .view-switch button, .nav-filter-clear, .filter-chip-remove, .class-chip-remove { width: 44px; height: 44px; }
   .group-toggle { min-height: 44px; }
   a.class-chip-text { min-width: 44px; line-height: 44px; text-align: center; }
   input:not([type='checkbox'], [type='radio'], [type='file']), select, .nav-filter input, .nav-filter-search input, .sort-field select, .header-scope {
     min-height: 44px;
   }
-  .tab, .menu-item, .quick-filters a, .link-btn { display: inline-flex; align-items: center; }
+  .tab, .menu-item, .quick-filters a, .link-btn, .advanced-search-entry a { display: inline-flex; align-items: center; }
   .picker-item { min-height: 44px; display: flex; align-items: center; }
   .nav-site { justify-content: center; }
   .tree-chevron { width: 44px; height: 44px; }

@@ -1,0 +1,112 @@
+import { expect, test, type Page, type Request } from '@playwright/test';
+import { axe, login, setLanguage } from './helpers';
+
+test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 720 } });
+
+const SEARCH = /\/search\/versions\/1\/search$/;
+type Body = { query: { query: string }; filterQueries: { query: string; tags?: string[] }[] };
+
+const heading = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
+const closeSearch = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Close search' });
+const nameField = (page: Page) => page.getByRole('main').getByRole('textbox', { name: 'Name' });
+const searchButton = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Search', exact: true });
+const resultsList = (page: Page) => page.getByRole('main').getByRole('list', { name: 'Search results' });
+const resultsSummary = (page: Page) => page.locator('.advanced-search-results .search-summary');
+const collapseForm = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Hide Advanced search' });
+const expandForm = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Show Advanced search' });
+
+const searchRequest = (page: Page, test: (body: Body) => boolean = () => true) =>
+  page.waitForRequest((r: Request) => SEARCH.test(r.url()) && test(r.postDataJSON() as Body));
+
+async function openAdvanced(page: Page) {
+  await login(page);
+  await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
+  await page.goto('/search/advanced');
+  await expect(heading(page)).toHaveText('Advanced search');
+  await expect(nameField(page)).toBeVisible();
+}
+
+test('advanced search: form submits AFTS filters and shows hits on the same page', async ({ page }) => {
+  await openAdvanced(page);
+  const request = searchRequest(page, (b) =>
+    b.filterQueries.some((f) => f.query === 'cm:name:"*report*"')
+    && b.filterQueries.some((f) => f.query === 'TYPE:"cm:content"'));
+  await nameField(page).fill('report');
+  await searchButton(page).click();
+  await expect(page).toHaveURL(/\/search\/advanced\?.*form=content.*sf\.name=report/);
+  const body = (await request).postDataJSON() as Body;
+  expect(body.filterQueries.some((f) => f.query === 'TYPE:"cm:content"')).toBe(true);
+  expect(body.filterQueries.some((f) => f.query === 'cm:name:"*report*"')).toBe(true);
+  expect(body.filterQueries.some((f) => f.tags?.includes('type') && f.query === 'TYPE:"cm:content"')).toBe(true);
+
+  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(resultsSummary(page)).toContainText(/result/);
+  await expect(nameField(page)).toHaveValue('report');
+});
+
+test('advanced search: collapse keeps criteria in the rail; expand restores the form', async ({ page }) => {
+  await openAdvanced(page);
+  await nameField(page).fill('report');
+  await searchButton(page).click();
+  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+
+  await collapseForm(page).click();
+  await expect(expandForm(page)).toBeVisible();
+  await expect(page.getByRole('main').getByText('Name: report')).toBeVisible();
+  await expect(nameField(page)).toHaveCount(0);
+  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+
+  await expandForm(page).click();
+  await expect(nameField(page)).toHaveValue('report');
+  await expect(collapseForm(page)).toBeVisible();
+});
+
+test('advanced search: Close search returns to where the user started', async ({ page }) => {
+  await login(page);
+  await page.getByRole('main').getByRole('link', { name: 'Alpha', exact: true }).click();
+  await expect(heading(page)).toHaveText('Alpha');
+  const mac = process.platform === 'darwin';
+  await page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  await expect(palette).toBeVisible();
+  await palette.getByRole('textbox').fill('Advanced search');
+  await palette.getByRole('option', { name: 'Advanced search', exact: true }).click();
+  await expect(heading(page)).toHaveText('Advanced search');
+  await expect(closeSearch(page)).toHaveAttribute('href', '/browse/alpha');
+  await closeSearch(page).click();
+  await expect(page).toHaveURL(/\/browse\/alpha$/);
+  await expect(heading(page)).toHaveText('Alpha');
+});
+
+test('advanced search: Clear drops the URL filters and the results', async ({ page }) => {
+  await login(page);
+  await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
+  await page.goto('/search/advanced?form=content&sf.name=report&type=documents');
+  await expect(heading(page)).toHaveText('Advanced search');
+  await expect(nameField(page)).toHaveValue('report');
+  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Clear' }).click();
+  await expect(page).toHaveURL(/\/search\/advanced\/?$/);
+  await expect(nameField(page)).toHaveValue('');
+  await expect(resultsList(page)).toHaveCount(0);
+});
+
+for (const language of ['en', 'sv'] as const) {
+  test(`axe finds nothing on the advanced search form and results (${language})`, async ({ page }) => {
+    await login(page);
+    if (language === 'sv') await setLanguage(page, 'Svenska');
+    await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
+    await page.goto('/search/advanced');
+    const title = language === 'sv' ? 'Avancerad sökning' : 'Advanced search';
+    await expect(heading(page)).toHaveText(title);
+    expect((await axe(page)).violations).toEqual([]);
+
+    const name = language === 'sv' ? 'Namn' : 'Name';
+    const search = language === 'sv' ? 'Sök' : 'Search';
+    const resultsName = language === 'sv' ? 'Sökresultat' : 'Search results';
+    await page.getByRole('main').getByRole('textbox', { name }).fill('report');
+    await page.getByRole('main').getByRole('button', { name: search, exact: true }).click();
+    await expect(page.getByRole('main').getByRole('list', { name: resultsName })).toBeVisible();
+    expect((await axe(page)).violations).toEqual([]);
+  });
+}
