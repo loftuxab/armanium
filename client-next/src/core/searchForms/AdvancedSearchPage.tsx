@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Input, Label, TextField, ToggleButton } from 'react-aria-components';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import type { AppNode } from '../api/nodes';
 import { DEFAULT_SEARCH, searchQuery, type SearchHit, type SearchParams } from '../api/search';
 import { DocumentPreviewView } from '../browse/DocumentPreviewView';
+import { DocumentTable } from '../browse/DocumentTable';
 import { FileChip, NodeBadges } from '../browse/FileChip';
 import { ExpandIcon, FolderIcon, GridIcon, ListIcon } from '../browse/icons';
 import { localText } from '../browse/listings';
@@ -11,6 +13,7 @@ import { getConfig } from '../config/config';
 import { formatDateTime, formatDay, formatNumber, formatSize } from '../format';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { useSearch } from '../hooks/queries';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { useLanguage, useT, type Translate } from '../i18n';
 import type { Language } from '../i18n/languages';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
@@ -188,6 +191,21 @@ function DateRangeRow({
   );
 }
 
+/** Where a hit is: its site or root, then its folders. */
+function HitWhere({ hit }: { hit: SearchHit }) {
+  const t = useT();
+  return (
+    <>
+      {hit.siteId && <SiteTitle siteId={hit.siteId} />}
+      {hit.root && t(ROOT_LABEL[hit.root])}
+      {hit.folderPath.length > 0 && <span className="muted"> / {hit.folderPath.join(' / ')}</span>}
+    </>
+  );
+}
+
+const hitLocation = (doc: AppNode) => <HitWhere hit={doc as SearchHit} />;
+
+/** Phone layout: a card per hit, as on the mobile search page. */
 function AdvancedHit({ hit }: { hit: SearchHit }) {
   const t = useT();
   const { language } = useLanguage();
@@ -205,11 +223,7 @@ function AdvancedHit({ hit }: { hit: SearchHit }) {
         </span>
         <div className="hit-details">
           {hit.title && <span className="doc-sub">{hit.title}</span>}
-          <span className="hit-where">
-            {hit.siteId && <SiteTitle siteId={hit.siteId} />}
-            {hit.root && t(ROOT_LABEL[hit.root])}
-            {hit.folderPath.length > 0 && <span className="muted"> / {hit.folderPath.join(' / ')}</span>}
-          </span>
+          <span className="hit-where"><HitWhere hit={hit} /></span>
           <span className="hit-meta">
             <span>{t('hitModified', { date: formatDateTime(hit.modifiedAt, language), user: hit.modifiedBy })}</span>
             {hit.isFile && <span>{formatSize(hit.sizeInBytes, language)}</span>}
@@ -237,6 +251,7 @@ export function AdvancedSearchPage() {
   const params = parseSearchUrl(url, getConfig().searchFacets);
   const selectedId = url.get('sel');
   const [view, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
+  const mobile = useIsMobile();
   const [values, setValues] = useState<SearchFormValues>(() => valuesFromParams(profile, params));
   const [formOpen, setFormOpen] = useState(readFormOpen);
   const title = localText(profile.title, language, t('advancedSearchTitle'));
@@ -458,12 +473,25 @@ export function AdvancedSearchPage() {
                   onSelect={select}
                   onOpen={(hit) => navigate(openPath(hit))}
                 />
-              ) : (
+              ) : mobile ? (
                 <ul className="hit-list advanced-search-hit-list" aria-label={t('searchResults')}>
                   {hits.map((hit) => (
                     <li key={hit.id}><AdvancedHit hit={hit} /></li>
                   ))}
                 </ul>
+              ) : (
+                // The same table as a folder's documents, with where each one is.
+                <DocumentTable
+                  docs={hits}
+                  currentId={selectedId}
+                  onCurrent={select}
+                  checked={NONE}
+                  onCheck={() => {}}
+                  onOpen={(id) => navigate(`/document/${id}`)}
+                  checkable={false}
+                  location={hitLocation}
+                  label={t('searchResults')}
+                />
               )}
               {more}
             </>

@@ -10,7 +10,7 @@ const heading = (page: Page) => page.getByRole('main').getByRole('heading', { le
 const closeSearch = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Close search' });
 const nameField = (page: Page) => page.getByRole('main').getByRole('textbox', { name: 'Name' });
 const searchButton = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Search', exact: true });
-const resultsList = (page: Page) => page.getByRole('main').getByRole('list', { name: 'Search results' });
+const resultsList = (page: Page) => page.getByRole('main').getByRole('grid', { name: 'Search results' }).and(page.locator('table'));
 const resultsSummary = (page: Page) => page.locator('.advanced-search-results .search-summary');
 const collapseForm = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Hide Advanced search' });
 const expandForm = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Show Advanced search' });
@@ -39,7 +39,7 @@ test('advanced search: form submits AFTS filters and shows hits on the same page
   expect(body.filterQueries.some((f) => f.query === 'cm:name:"*report*"')).toBe(true);
   expect(body.filterQueries.some((f) => f.tags?.includes('type') && f.query === 'TYPE:"cm:content"')).toBe(true);
 
-  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
   await expect(resultsSummary(page)).toContainText(/result/);
   await expect(nameField(page)).toHaveValue('report');
 });
@@ -57,6 +57,18 @@ test('advanced search: file type adds a mimetype filter and shows in the rail', 
   await expect(page.getByRole('main').getByText('File type: PDF')).toBeVisible();
   await expandForm(page).click();
   await expect(fileType).toHaveValue('pdf');
+});
+
+test('advanced search: hits show in the folder documents table, with their location', async ({ page }) => {
+  await openAdvanced(page);
+  await nameField(page).fill('report');
+  await searchButton(page).click();
+  const table = resultsList(page);
+  await expect(table.getByRole('columnheader')).toContainText(['Type', 'Name', 'Location', 'Modified', 'Version', 'Size']);
+  await expect(table.getByRole('checkbox')).toHaveCount(0);
+  const row = table.getByRole('row').filter({ hasText: 'report.pdf' });
+  await row.dblclick();
+  await expect(page).toHaveURL(/\/document\//);
 });
 
 test('advanced search: document view switch on results', async ({ page }) => {
@@ -78,13 +90,13 @@ test('advanced search: collapse keeps criteria in the rail; expand restores the 
   await openAdvanced(page);
   await nameField(page).fill('report');
   await searchButton(page).click();
-  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
 
   await collapseForm(page).click();
   await expect(expandForm(page)).toBeVisible();
   await expect(page.getByRole('main').getByText('Name: report')).toBeVisible();
   await expect(nameField(page)).toHaveCount(0);
-  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
 
   await expandForm(page).click();
   await expect(nameField(page)).toHaveValue('report');
@@ -108,13 +120,25 @@ test('advanced search: Close search returns to where the user started', async ({
   await expect(heading(page)).toHaveText('Alpha');
 });
 
+test('advanced search: the header search control opens it, and Close search returns', async ({ page }) => {
+  await login(page);
+  await page.getByRole('main').getByRole('link', { name: 'Alpha', exact: true }).click();
+  await expect(heading(page)).toHaveText('Alpha');
+  const entry = page.getByRole('search').getByRole('link', { name: 'Advanced search' });
+  await expect(entry).not.toHaveAttribute('aria-current', 'page');
+  await entry.click();
+  await expect(heading(page)).toHaveText('Advanced search');
+  await expect(entry).toHaveAttribute('aria-current', 'page');
+  await expect(closeSearch(page)).toHaveAttribute('href', '/browse/alpha');
+});
+
 test('advanced search: Clear drops the URL filters and the results', async ({ page }) => {
   await login(page);
   await page.evaluate(() => localStorage.setItem('armanium.advancedSearch.formOpen', '1'));
   await page.goto('/search/advanced?form=content&sf.name=report&type=documents');
   await expect(heading(page)).toHaveText('Advanced search');
   await expect(nameField(page)).toHaveValue('report');
-  await expect(resultsList(page).getByRole('link').filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: 'Clear' }).click();
   await expect(page).toHaveURL(/\/search\/advanced\/?$/);
   await expect(nameField(page)).toHaveValue('');
@@ -136,7 +160,7 @@ for (const language of ['en', 'sv'] as const) {
     const resultsName = language === 'sv' ? 'Sökresultat' : 'Search results';
     await page.getByRole('main').getByRole('textbox', { name }).fill('report');
     await page.getByRole('main').getByRole('button', { name: search, exact: true }).click();
-    await expect(page.getByRole('main').getByRole('list', { name: resultsName })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('grid', { name: resultsName })).toBeVisible();
     expect((await axe(page)).violations).toEqual([]);
   });
 }
