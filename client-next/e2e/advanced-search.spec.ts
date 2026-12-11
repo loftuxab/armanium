@@ -37,7 +37,9 @@ test('advanced search: form submits AFTS filters and shows hits on the same page
   const body = (await request).postDataJSON() as Body;
   expect(body.filterQueries.some((f) => f.query === 'TYPE:"cm:content"')).toBe(true);
   expect(body.filterQueries.some((f) => f.query === 'cm:name:"*report*"')).toBe(true);
-  expect(body.filterQueries.some((f) => f.tags?.includes('type') && f.query === 'TYPE:"cm:content"')).toBe(true);
+  // Only documents are asked for: the form's type, once, also in the query.
+  expect(body.query.query).toBe('TYPE:"cm:content"');
+  expect(body.filterQueries.filter((f) => f.query.startsWith('TYPE:')).map((f) => f.query)).toEqual(['TYPE:"cm:content"']);
 
   await expect(resultsList(page).getByRole('rowheader').filter({ hasText: 'report.pdf' })).toBeVisible();
   await expect(resultsSummary(page)).toContainText(/result/);
@@ -92,7 +94,10 @@ test('advanced search: Folders switches to the folder form, keeps shared values 
   const request = searchRequest(page, (b) => b.filterQueries.some((f) => f.query === 'TYPE:"cm:folder"' && !f.tags));
   await searchButton(page).click();
   await expect(page).toHaveURL(/form=folder.*sf\.name=alpha/);
-  await request;
+  const body = (await request).postDataJSON() as Body;
+  // Only folders are asked for: no documents in the query or the filters.
+  expect(body.query.query).toBe('TYPE:"cm:folder"');
+  expect(body.filterQueries.filter((f) => f.query.startsWith('TYPE:')).map((f) => f.query)).toEqual(['TYPE:"cm:folder"']);
   const table = resultsList(page);
   await expect(table.getByRole('columnheader')).toContainText(['Type', 'Name', 'Location', 'Modified']);
   await expect(table.getByRole('columnheader', { name: 'Size' })).toHaveCount(0);
