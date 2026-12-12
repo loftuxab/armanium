@@ -26,7 +26,7 @@ import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
 import { localText } from '../browse/listings';
-import { getSearchForm } from '../searchForms/config';
+import { getSearchForm } from '../searchForms/registry';
 import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useOpenHit, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
 import { parseSearchView, SEARCH_VIEW_KEY } from './searchView';

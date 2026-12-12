@@ -81,7 +81,9 @@ test('advanced search: Folders switches to the folder form, keeps shared values 
   const kind = page.getByRole('main').getByRole('combobox', { name: 'Search for' });
   const fileType = page.getByRole('main').getByRole('combobox', { name: 'File type' });
   await expect(kind).toHaveValue('content');
-  await expect(kind.getByRole('option')).toHaveText(['Documents', 'Folders']);
+  // The core forms come first; a fork's forms from src/custom follow them.
+  await expect(kind.getByRole('option').nth(0)).toHaveText('Documents');
+  await expect(kind.getByRole('option').nth(1)).toHaveText('Folders');
   await expect(fileType).toBeVisible();
   await nameField(page).fill('alpha');
 

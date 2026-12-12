@@ -53,13 +53,14 @@ After the merge, run the checks in "Before merging upstream" (the list is meant 
 
 ## Extension points that exist today
 
-There are two code extension points, both in `src/custom/index.ts`, typed by `CustomExtensions` in
+There are three code extension points, all in `src/custom/index.ts`, typed by `CustomExtensions` in
 `src/core/extensions.ts`:
 
 ```ts
 export interface CustomExtensions {
   messages: Partial<Record<Language, Partial<Messages>>>;
   documentActions?: DocumentAction[];
+  searchForms?: SearchFormProfile[];
 }
 ```
 
@@ -160,7 +161,76 @@ export const custom: CustomExtensions = {
 
 A key that is not in `Messages` is a type error. A language you leave out keeps the core texts.
 
-### 3. Configuration files
+### 3. Advanced search forms
+
+The advanced search (`/search/advanced`) offers core's two forms, **Documents** (`cm:content`) and **Folders**
+(`cm:folder`), in its **Search for** list. `searchForms` adds forms for your own types after them.
+`SearchFormProfile` is defined in `src/core/searchForms/config.ts`.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `id` | `string` | Unique; letters, digits, `_` and `-`. In the URL as `form=<id>`. Do not reuse `content` or `folder`. |
+| `label` | `LocalText` | The form's name in the **Search for** list. |
+| `title` | `LocalText` | The page heading. |
+| `lead` | `LocalText` | Optional. The text above the fields; default the core text for its kind. |
+| `kind` | `'documents' \| 'folders'` | What the hits are listed as. |
+| `appliesTo` | `string[]` | Types, prefixed. A hit has one of them or a subtype (`TYPE:` in the query). |
+| `fields` | `SearchFormField[]` | The fields, in this order. |
+
+A field:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `id` | `string` | Unique in the form; in the URL as `sf.<id>`. Switching forms keeps the values of fields with the same `id`: use `name` for `cm:name` as core does. |
+| `property` | `string` | Prefixed (`cm:name`, `cm:content.mimetype`). It must be indexed. |
+| `op` and `widget` | `'contains'` and `'text'`, `'range'` and `'dateRange'`, or `'in'` and `'select'` | Contains: the value with `*` around it unless the user typed `*` or `?`. Range: a from/to pair of local days, inclusive. In: one of `options`. |
+| `label` | `LocalText` | The field's label. |
+| `options` | `SearchFormOption[]` | `in` only: `value` (in the URL), `label`, and `terms`, the property values it matches (any of them). |
+
+`LocalText` is a text per language, `{ 'pt-BR': '…', en: '…' }`; a language that is missing shows the first one given.
+A form whose id is taken, or that has no type, no field, a field id twice or an `in` field without options, is left out
+with a warning in the browser console. A `contains` on a property indexed as one whole value (`tokenised` `false`)
+matches its case exactly.
+
+Put the forms in their own file, `src/custom/searchForms.ts`:
+
+```ts
+import type { SearchFormProfile } from '../core/searchForms/config';
+
+export const searchForms: SearchFormProfile[] = [
+  {
+    id: 'case',
+    title: { en: 'Find cases' },
+    label: { en: 'Case folders' },
+    kind: 'folders',
+    appliesTo: ['acme:caseFolder'],
+    fields: [
+      { id: 'name', property: 'cm:name', op: 'contains', widget: 'text', label: { en: 'Name' } },
+      { id: 'caseNumber', property: 'acme:caseNumber', op: 'contains', widget: 'text', label: { en: 'Case number' } },
+      {
+        id: 'status', property: 'acme:caseStatus', op: 'in', widget: 'select', label: { en: 'Status' },
+        options: [
+          { value: 'active', label: { en: 'Open or on hold' }, terms: ['Open', 'OnHold'] },
+          { value: 'closed', label: { en: 'Closed' }, terms: ['Closed'] },
+        ],
+      },
+      { id: 'created', property: 'cm:created', op: 'range', widget: 'dateRange', label: { en: 'Created' } },
+    ],
+  },
+];
+```
+
+Register them:
+
+```ts
+import { searchForms } from './searchForms';
+// in custom:
+searchForms,
+```
+
+`MIMETYPE_OPTIONS` in the same core file is the file type list of the Documents form, for a `cm:content.mimetype` field of your own.
+
+### 4. Configuration files
 
 | File | What it does | Reference |
 |------|--------------|-----------|

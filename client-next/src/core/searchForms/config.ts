@@ -157,11 +157,5 @@ export const DEFAULT_FOLDER_SEARCH_FORM: SearchFormProfile = {
   fields: [...NAME_TITLE_DESCRIPTION],
 };
 
-/** Profiles available in the client: the built-in content and folder forms. */
-export function getSearchForms(): SearchFormProfile[] {
-  return [DEFAULT_CONTENT_SEARCH_FORM, DEFAULT_FOLDER_SEARCH_FORM];
-}
-
-export function getSearchForm(id: string): SearchFormProfile | undefined {
-  return getSearchForms().find((p) => p.id === id);
-}
+/** The forms core ships; `searchForms` in src/custom adds more after them (see registry.ts). */
+export const CORE_SEARCH_FORMS: SearchFormProfile[] = [DEFAULT_CONTENT_SEARCH_FORM, DEFAULT_FOLDER_SEARCH_FORM];

@@ -3,7 +3,7 @@ import { categoryId } from '../api/categories';
 import type { RootKind } from '../api/roots';
 import { getConfig, type AppConfig, type SearchFacetConfig } from '../config/config';
 import { compactFormValues, type SearchFormValue, type SearchFormValues } from '../searchForms/compile';
-import { getSearchForm } from '../searchForms/config';
+import { getSearchForm } from '../searchForms/registry';
 
 // The search state lives in the URL: q, site or root (shared | my, never both), type, sort, f.<facet id> (repeated), modified, from, to,
 // mine=1, locked=1, tag, category (an id) with subcats=0 when its subcategories are left out,

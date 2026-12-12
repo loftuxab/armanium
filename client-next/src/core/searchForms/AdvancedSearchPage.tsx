@@ -25,7 +25,8 @@ import { closeSearchTarget, isoDay, parseSearchUrl, searchUrl } from '../search/
 import { parseSearchView, SEARCH_VIEW_KEY } from '../search/searchView';
 import { readStored, writeStored } from '../storage';
 import { compactFormValues, hasFormValues, type SearchFormValue, type SearchFormValues } from './compile';
-import { DEFAULT_CONTENT_SEARCH_FORM, getSearchForm, getSearchForms, type SearchFormField, type SearchFormProfile } from './config';
+import { DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
+import { getSearchForm, getSearchForms } from './registry';
 
 const NONE = new Set<string>();
 

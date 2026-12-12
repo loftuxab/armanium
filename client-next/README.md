@@ -361,9 +361,11 @@ as the scope (so searching again does not widen it), and the root is asked for a
 
 ### Advanced search
 
-`/search/advanced` is a form-driven search for documents (`cm:content`). The core ships one built-in profile (`content`
-in `src/core/searchForms/config.ts`) with fields: name, title and description (contains), and creation and modification
-date ranges. Empty fields are ignored. Submitting keeps the user on this page: the URL holds `form=content` and the
+`/search/advanced` is a form-driven search. The core ships two forms (`CORE_SEARCH_FORMS` in
+`src/core/searchForms/config.ts`): `content` for documents (`cm:content`: name, title and description (contains), file
+type, and creation and modification date ranges) and `folder` for folders (`cm:folder`: name, title and description).
+A fork adds forms for its own types from `src/custom/` (`searchForms`, see `docs/FORK-GUIDE.md`, "Advanced search
+forms"); `getSearchForms` in `src/core/searchForms/registry.ts` offers core's first, then those. Empty fields are ignored. Submitting keeps the user on this page: the URL holds `form=content` and the
 filled `sf.*` values, the form stays filled so criteria can be refined, and results load below (paged with Show more).
 The form can collapse to a compact bar (like the side panels), with open/closed state in `localStorage`
 (`armanium.advancedSearch.formOpen`). **Close search** leaves the page the same way as on `/search` (back to where the

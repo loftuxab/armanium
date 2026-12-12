@@ -1,7 +1,7 @@
 import type { Node, RequestFilterQueriesInner, RequestSortDefinitionInner, ResultSetPaging, SearchRequest } from '@alfresco/js-api';
 import type { SearchFacetConfig } from '../config/config';
 import { compileSearchForm, hasFormValues, type SearchFormValues } from '../searchForms/compile';
-import { getSearchForm } from '../searchForms/config';
+import { getSearchForm } from '../searchForms/registry';
 import { apis } from './client';
 import { locateNode } from './location';
 import { mapNode, type AppNode, type Page } from './nodes';
