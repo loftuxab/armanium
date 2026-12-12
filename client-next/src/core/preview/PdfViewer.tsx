@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { openPdf, pdfjsLib, trackRequests } from './pdfjs';
 import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
+import type { AppNode } from '../api/nodes';
 import { useLanguage, useT } from '../i18n';
 import { PdfL10n } from './pdfL10n';
 import { PreviewMessage } from './PreviewMessage';
@@ -24,7 +25,7 @@ function Icon({ children }: { children: ReactNode }) {
  * Remount it (key) for another URL. `onLoadFailed`: called instead of showing the error when the
  * document cannot be loaded (the caller tries again).
  */
-export default function PdfViewer({ url, downloadUrl, onLoadFailed }: { url: string; downloadUrl: string; onLoadFailed?: () => void }) {
+export default function PdfViewer({ url, download, onLoadFailed }: { url: string; download: AppNode; onLoadFailed?: () => void }) {
   const t = useT();
   const { language } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -186,7 +187,7 @@ export default function PdfViewer({ url, downloadUrl, onLoadFailed }: { url: str
         </div>
         {state === 'loading' && <PreviewMessage role="status" title={t('pdfLoading')} />}
         {(state === 'error' || state === 'password') && (
-          <PreviewMessage role="alert" title={t(state === 'password' ? 'pdfPassword' : 'pdfError')} downloadUrl={downloadUrl} />
+          <PreviewMessage role="alert" title={t(state === 'password' ? 'pdfPassword' : 'pdfError')} download={download} />
         )}
       </div>
     </div>

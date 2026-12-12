@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { contentPath, contentUrl, renditionPath } from '../api/content';
+import { contentPath, renditionPath } from '../api/content';
 import type { AppNode } from '../api/nodes';
 import { queryKeys, useRendition } from '../hooks/queries';
 import { useT } from '../i18n';
@@ -28,7 +28,6 @@ export function Preview({ node }: { node: AppNode }) {
   const [failed, setFailed] = useState<{ stamp: string | null; count: number; waiting: boolean }>({ stamp: null, count: 0, waiting: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const downloadUrl = contentUrl(node.id);
   // A new version changes modifiedAt, so the new content is loaded, not the cached one; a retry gets
   // its own URL too, so nothing the browser kept from the failed attempt is reused.
   const mine = failed.stamp === node.modifiedAt ? failed : { stamp: node.modifiedAt, count: 0, waiting: false };
@@ -54,7 +53,7 @@ export function Preview({ node }: { node: AppNode }) {
     return rendition === 'pending' || mine.waiting ? (
       <PreviewMessage role="status" title={t('previewPreparing')} />
     ) : (
-      <PreviewMessage role="status" title={t('previewUnavailable')} text={t('previewUnavailableText')} downloadUrl={downloadUrl} />
+      <PreviewMessage role="status" title={t('previewUnavailable')} text={t('previewUnavailableText')} download={node} />
     );
   }
   if (plan.viewer === 'image') {
@@ -66,7 +65,7 @@ export function Preview({ node }: { node: AppNode }) {
   }
   return (
     <Suspense fallback={<PreviewMessage role="status" title={t('pdfLoading')} />}>
-      <PdfViewer key={url} url={url} downloadUrl={downloadUrl} onLoadFailed={retry} />
+      <PdfViewer key={url} url={url} download={node} onLoadFailed={retry} />
     </Suspense>
   );
 }

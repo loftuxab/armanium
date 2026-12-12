@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pdf } from './fixtures/make-fixtures.mjs';
 import { checkView } from './mobile-helpers';
-import { axe, file, historyOf, login, mockBackend, panelAction, panelHasItem, panelMenuItems, panelMore, signIn, type MockState, setLanguage } from './helpers';
+import { axe, contentReads, file, historyOf, login, mockBackend, panelAction, panelHasItem, panelMenuItems, panelMore, signIn, type MockState, setLanguage } from './helpers';
 
 const main = (page: Page) => page.getByRole('main');
 const table = (page: Page) => page.locator('table.doc-table');
@@ -14,6 +14,8 @@ const confirm = (page: Page) => page.getByRole('alertdialog');
 const menuItems = (page: Page) => page.getByRole('menu').getByRole('menuitem');
 const versionsTab = (page: Page) => details(page).getByRole('tab', { name: /^(Versions|Versioner)$/ });
 const history = (page: Page) => details(page).getByRole('list', { name: /^(Version history|Versionshistorik)$/ });
+/** The history's buttons that change something: all but each version's Download. */
+const changes = (page: Page) => history(page).getByRole('button').filter({ hasNotText: /^(Download|Ladda ner)$/ });
 const versions = (page: Page) => history(page).getByRole('listitem');
 const labels = (page: Page) => versions(page).locator('.version-label');
 const preview = (page: Page) => page.getByRole('region', { name: /^(Preview|Förhandsgranskning)$/ });
@@ -111,17 +113,19 @@ test.describe('version history', () => {
     await expect(history(page)).toHaveCount(0);
   });
 
-  test('on the document page too; a version is downloaded by a real link', async ({ page }) => {
+  test('on the document page too; a version is read with the ticket in the header and saved', async ({ page }) => {
+    const reads = contentReads(page);
     await login(page, state(), '/document/report');
     await openVersions(page);
     await expect(labels(page)).toHaveText(['1.2', '1.1', '1.0']);
-    const link = history(page).getByRole('link', { name: 'Download version 1.0' });
-    await expect(link).toHaveAttribute('href', /\/nodes\/report\/versions\/1\.0\/content\?attachment=true/);
+    const button = history(page).getByRole('button', { name: 'Download version 1.0' });
     const download = page.waitForEvent('download');
-    await link.click();
+    await button.click();
     const done = await download;
     expect(done.suggestedFilename()).toBe('report.pdf');
     expect(readFileSync((await done.path())!, 'utf8')).toBe('Content of report.pdf 1.0');
+    expect(reads.filter((r) => r.path.endsWith('/nodes/report/versions/1.0/content'))).toContainEqual({ path: expect.any(String), header: true, inUrl: false });
+    expect(reads.every((r) => !r.inUrl)).toBe(true);
   });
 
   test('a reader sees the history and downloads, nothing that changes', async ({ page }) => {
@@ -129,11 +133,12 @@ test.describe('version history', () => {
     await mockBackend(page, s);
     await page.goto('/browse/lib?sel=report');
     await signIn(page, 'rita');
-    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View', 'Download']);
+    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View']);
     await openVersions(page);
     await expect(labels(page)).toHaveText(['1.2', '1.1', '1.0']);
-    await expect(history(page).getByRole('link')).toHaveText(['Download', 'Download', 'Download']);
-    await expect(details(page).getByRole('tabpanel').getByRole('button')).toHaveCount(0);
+    await expect(history(page).getByRole('button', { name: /^Download version/ })).toHaveText(['Download', 'Download', 'Download']);
+    // Only the downloads: nothing that changes.
+    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More actions for report.pdf' }).click();
     await expect(menuItems(page)).toHaveText(['View', 'Download', 'Copy to…']);
     expect(s.writes).toEqual([]);
@@ -289,7 +294,7 @@ test.describe('revert', () => {
     await login(page, s, '/browse/lib?sel=report');
     await openVersions(page);
     // The current version cannot be reverted to.
-    await expect(history(page).getByRole('button')).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
+    await expect(changes(page)).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
     await history(page).getByRole('button', { name: 'Revert to version 1.0' }).click();
     await expect(dialog(page).getByRole('heading')).toHaveText('Revert “report.pdf” to version 1.0?');
     await expect(dialog(page)).toContainText('Version 1.0 is restored as a new version on top: its content together with its properties, the name and title included. No version is removed.');
@@ -320,21 +325,21 @@ test.describe('revert', () => {
     s.ops = { report: [] };
     await tryRevert('1.1');
     await expect(notices(page).getByRole('alert')).toHaveText('You are not allowed to change “report.pdf” (any more). The view has been updated.');
-    await expect(history(page).getByRole('button')).toHaveCount(0);
+    await expect(changes(page)).toHaveCount(0);
 
     s.ops = {};
     await page.reload();
     await openVersions(page);
-    await expect(history(page).getByRole('button')).toHaveCount(4);
+    await expect(changes(page)).toHaveCount(4);
     node(s, 'report').locked = true;
     await tryRevert('1.1');
     await expect(notices(page).getByRole('alert').last()).toHaveText('“report.pdf” is locked. The view has been updated.');
-    await expect(history(page).getByRole('button')).toHaveCount(0);
+    await expect(changes(page)).toHaveCount(0);
 
     node(s, 'report').locked = false;
     await page.reload();
     await openVersions(page);
-    await expect(history(page).getByRole('button')).toHaveCount(4);
+    await expect(changes(page)).toHaveCount(4);
     const all = historyOf(s, node(s, 'report'));
     all.splice(all.findIndex((v) => v.label === '1.0'), 1);
     await tryRevert('1.0');
@@ -349,7 +354,7 @@ test.describe('delete version', () => {
     const s = state({ extraNodes: [file('single', 'single.txt', 'lib', { mime: 'text/plain', size: 5, version: '1.0' })] });
     await login(page, s, '/browse/lib?sel=report');
     await openVersions(page);
-    await expect(history(page).getByRole('button')).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
+    await expect(changes(page)).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
     await expect(deleteButton(page, '1.2')).toHaveCount(0);
     await expect(deleteButton(page, '1.1')).toBeVisible();
     await expect(deleteButton(page, '1.0')).toBeVisible();
@@ -357,7 +362,7 @@ test.describe('delete version', () => {
     await page.goto('/browse/lib?sel=single');
     await openVersions(page);
     await expect(labels(page)).toHaveText(['1.0']);
-    await expect(history(page).getByRole('button')).toHaveCount(0);
+    await expect(changes(page)).toHaveCount(0);
   });
 
   // Cora changes documents but may not delete them; Rita only reads.
@@ -368,7 +373,7 @@ test.describe('delete version', () => {
       await signIn(page, user);
       await openVersions(page);
       await expect(labels(page)).toHaveText(['1.2', '1.1', '1.0']);
-      await expect(history(page).getByRole('button')).toHaveText(buttons);
+      await expect(changes(page)).toHaveText(buttons);
     });
   }
 
@@ -398,7 +403,7 @@ test.describe('delete version', () => {
     await confirm(page).getByRole('button', { name: 'Delete' }).click();
     await expect(labels(page)).toHaveText(['1.2']);
     await expect(versions(page).first()).toBeFocused();
-    await expect(history(page).getByRole('button')).toHaveCount(0);
+    await expect(changes(page)).toHaveCount(0);
   });
 
   test('Cancel and Escape send nothing and focus goes back to the button', async ({ page }) => {
@@ -550,7 +555,7 @@ test.describe('delete version', () => {
     await expect(history(page).getByRole('button', { name: 'Revert to version 1.3' })).toHaveCount(0);
     // The node's own label (1.2) is guarded as well.
     await expect(deleteButton(page, '1.2')).toHaveCount(0);
-    await expect(history(page).getByRole('button')).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
+    await expect(changes(page)).toHaveText(['Revert', 'Delete', 'Revert', 'Delete']);
     expect(s.writes).toEqual([]);
   });
 
@@ -922,7 +927,8 @@ test.describe('locked by another user', () => {
     await expect.poll(() => panelMenuItems(page)).toEqual(['Unlock', 'Copy to…']);
     await openVersions(page);
     await expect(labels(page)).toHaveText(['2.0', '1.2', '1.1', '1.0']);
-    await expect(details(page).getByRole('tabpanel').getByRole('button')).toHaveCount(0);
+    // Only the downloads: nothing that changes.
+    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More actions for minutes.docx' }).click();
     await expect(menuItems(page)).toHaveText(['View', 'Download', 'Unlock', 'Copy to…']);
     await page.keyboard.press('Escape');
@@ -935,7 +941,8 @@ test.describe('locked by another user', () => {
     await expect(main(page).locator('.lock-badge')).toHaveText('Locked by Carl Creator');
     await expect(details(page).getByRole('button')).not.toHaveText([/Upload new version|Edit properties|Delete/]);
     await openVersions(page);
-    await expect(details(page).getByRole('tabpanel').getByRole('button')).toHaveCount(0);
+    // Only the downloads: nothing that changes.
+    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
 
     // The upload conflict dialog offers no new version of it either.
     await page.goto('/browse/lib');
@@ -957,7 +964,7 @@ test.describe('locked by another user', () => {
     await expect(details(page).locator('.lock-badge')).toHaveText('Locked by you');
     await expect.poll(() => panelMenuItems(page)).toEqual(['Unlock', 'Upload new version', 'Copy to…', 'Move to…', 'Delete']);
     await openVersions(page);
-    await expect(history(page).getByRole('button')).toHaveText(['Revert', 'Delete', 'Revert', 'Delete', 'Revert', 'Delete']);
+    await expect(changes(page)).toHaveText(['Revert', 'Delete', 'Revert', 'Delete', 'Revert', 'Delete']);
   });
 });
 
@@ -969,7 +976,7 @@ test('Swedish: Versioner, Ladda upp ny version, Återställ, låst av', async ({
   await openVersions(page);
   await expect(versions(page).first()).toContainText('Delversion');
   await expect(versions(page).first()).toContainText('Aktuell');
-  await expect(history(page).getByRole('link', { name: 'Ladda ner version 1.1' })).toHaveText('Ladda ner');
+  await expect(history(page).getByRole('button', { name: 'Ladda ner version 1.1' })).toHaveText('Ladda ner');
   await details(page).getByRole('tabpanel').getByRole('button', { name: 'Ladda upp ny version' }).click();
   await expect(dialog(page).getByRole('heading')).toHaveText('Ladda upp ny version av ”report.pdf”');
   await expect(dialog(page).getByRole('radiogroup', { name: 'Versionstyp' })).toBeVisible();
@@ -1019,7 +1026,7 @@ test('keyboard only: open the Versions tab, upload a major version, revert, down
   await expect(upload).toBeFocused();
 
   const revert = history(page).getByRole('button', { name: 'Revert to version 1.2' });
-  await tabTo(page, history(page).getByRole('link', { name: 'Download version 1.2' }));
+  await tabTo(page, history(page).getByRole('button', { name: 'Download version 1.2' }));
   await page.keyboard.press('Tab');
   await expect(revert).toBeFocused();
   await page.keyboard.press('Enter');

@@ -8,10 +8,7 @@ import { apis, httpStatus, ticketFetch } from './client';
  */
 const stamped = (url: string, stamp?: string | null) => (stamp ? `${url}&v=${encodeURIComponent(stamp)}` : url);
 
-/** Content URL of a document as a download (the file is saved, not shown). */
-export const contentUrl = (nodeId: string): string => apis.content.getContentUrl(nodeId, true);
-
-const NODES = '/alfresco/api/-default-/public/alfresco/versions/1/nodes';
+export const NODES = '/alfresco/api/-default-/public/alfresco/versions/1/nodes';
 
 /**
  * Inline content of a document, without the session ticket: read it with the ticket in the Authorization header

@@ -145,7 +145,7 @@ test.describe('on the document page (the folder is not cached)', () => {
     const s = fixtures();
     const read = folderRead(page);
     await open(page, s, '/document/repo', { user: 'rita' });
-    await expect(panelActions(page).getByRole('link', { name: 'Download' })).toBeVisible();
+    await expect(panelActions(page).getByRole('button', { name: 'Download', exact: true })).toBeVisible();
     await read;
     await expect.poll(() => panelHasItem(page, 'Convert format')).toBe(false);
     expect(requests(s, 'download-as')).toEqual([]);
@@ -187,7 +187,7 @@ test.describe('on the document page (the folder is not cached)', () => {
     });
     const settings = page.waitForResponse((r) => r.url().includes('onlyoffice-settings'));
     await open(page, s, '/document/repo');
-    await expect(panelActions(page).getByRole('link', { name: 'Download' })).toBeVisible();
+    await expect(panelActions(page).getByRole('button', { name: 'Download', exact: true })).toBeVisible();
     await settings;
     // Two frames: what the settings answer changed has been rendered, so the absence below is not just "too early".
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

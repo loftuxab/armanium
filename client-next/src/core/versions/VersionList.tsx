@@ -7,7 +7,9 @@ import { refreshVersions } from '../actions/mutations';
 import { can } from '../actions/permissions';
 import { httpStatus } from '../api/client';
 import type { AppNode } from '../api/nodes';
-import { deleteVersion, listVersions, revertVersion, versionContentUrl, VERSIONS_PAGE_SIZE, type AppVersion, type VersionInput } from '../api/versions';
+import { versionDownloadPath } from '../api/downloads';
+import { SaveDialog } from '../actions/DownloadDialog';
+import { deleteVersion, listVersions, revertVersion, VERSIONS_PAGE_SIZE, type AppVersion, type VersionInput } from '../api/versions';
 import { useAuth } from '../auth/AuthContext';
 import { ShowMore } from '../browse/ShowMore';
 import { formatDateTime, formatSize } from '../format';
@@ -130,6 +132,7 @@ function VersionItem({ node, version, current, canRevert, canDelete, onRevert, o
   const t = useT();
   const { language } = useLanguage();
   const vars = { version: version.label };
+  const [saving, setSaving] = useState(false);
   const about = [t('dateBy', { date: formatDateTime(version.modifiedAt, language), user: version.modifiedBy }), formatSize(version.sizeInBytes, language)];
   return (
     <li className={current ? 'version current' : 'version'} tabIndex={-1} data-version={version.label}>
@@ -141,7 +144,15 @@ function VersionItem({ node, version, current, canRevert, canDelete, onRevert, o
       <span className="muted version-about">{about.filter(Boolean).join(' · ')}</span>
       {version.comment && <p className="version-comment">{version.comment}</p>}
       <div className="version-actions">
-        <a className="btn" href={versionContentUrl(node.id, version.label)} aria-label={t('versionDownloadLabel', vars)}>{t('actionDownload')}</a>
+        <Button className="btn" aria-label={t('versionDownloadLabel', vars)} onPress={() => setSaving(true)}>{t('actionDownload')}</Button>
+        {saving && (
+          <SaveDialog
+            title={t('versionDownloadLabel', vars)}
+            path={versionDownloadPath(node.id, version.label)}
+            fallbackName={node.name}
+            onClose={() => setSaving(false)}
+          />
+        )}
         {canRevert && (
           <Button className="btn" aria-label={t('versionRevertLabel', vars)} onPress={onRevert}>{t('versionRevert')}</Button>
         )}

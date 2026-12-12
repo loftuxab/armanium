@@ -58,9 +58,9 @@ test.describe('what a user may do decides what is offered', () => {
     await expect(details(page).getByRole('list', { name: 'Folder actions' })).toHaveCount(0);
     await row(page, 'report.pdf').click();
     const actions = details(page).getByRole('list', { name: 'Document actions' });
-    await expect(actions.getByRole('link')).toHaveText(['View', 'Download']);
+    await expect(actions.getByRole('link')).toHaveText(['View']);
     // The only button is More…, which holds Copy to… (into My Files).
-    await expect(actions.getByRole('button')).toHaveText(['More…']);
+    await expect(actions.getByRole('button')).toHaveText(['Download', 'More…']);
     await page.goto('/document/report');
     await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('listitem')).toHaveText(['Download', 'More…']);
     await page.goto('/search?q=report&sel=report');
@@ -98,7 +98,7 @@ test.describe('what a user may do decides what is offered', () => {
     await expect(details(page).getByText('Locked')).toBeVisible();
     await expect(details(page).getByRole('button', { name: /Edit properties|Delete/ })).toHaveCount(0);
     await page.goto('/browse/lib?sel=report');
-    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View', 'Download']);
+    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View']);
     expect(await panelMenuItems(page)).toEqual(['Check out', 'Upload new version', 'Copy to…']);
     // `update` without a lock: the name and properties can be changed in the Properties tab.
     await expect(editProperties(page)).toBeVisible();

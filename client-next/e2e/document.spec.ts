@@ -40,7 +40,7 @@ test('a PDF opens with breadcrumb, heading, title, preview and details', async (
   const panel = details(page);
   await expect(panel.getByRole('heading', { level: 3 })).toHaveText('report.pdf');
   await expect(panel.getByRole('button', { name: 'Favourite', exact: true })).toBeVisible();
-  await expect(panel.getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['Download']);
+  await expect(panel.getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveCount(0);
   await expect(panel.getByText('Annual report')).toBeVisible();
   await expect(panel.getByText('application/pdf')).toBeVisible();
 
@@ -150,11 +150,13 @@ test('an Office document is previewed through its pdf rendition', async ({ page 
   expect(pdfReads.every((r) => r.header && !r.inUrl)).toBe(true);
 });
 
-test('without a rendition: a message and a Download link', async ({ page }) => {
+test('without a rendition: a message and a Download button', async ({ page }) => {
   await login(page, undefined, '/document/budget');
   const message = preview(page).getByRole('status');
   await expect(message).toContainText('No preview available');
-  await expect(message.getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/nodes\/budget\/content\?attachment=true/);
+  const download = page.waitForEvent('download');
+  await message.getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('budget.xlsx');
 });
 
 test('a PDF that cannot be loaded shows an error', async ({ page }) => {
@@ -194,7 +196,7 @@ for (const language of ['en', 'sv'] as const) {
     });
     test('no preview available', async ({ page }) => {
       await prepare(page, '/document/budget');
-      await expect(preview(page).getByRole('link')).toBeVisible();
+      await expect(preview(page).getByRole('button', { name: /^(Download|Ladda ner)$/ })).toBeVisible();
       await clean(page);
     });
   });

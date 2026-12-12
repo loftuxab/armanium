@@ -10,7 +10,6 @@ import { AspectsDialog } from './forms/AspectsDialog';
 import { getFormsConfig } from './forms/formsConfig';
 import { CancelCheckOutDialog, CheckInDialog, CheckOutDialog, UnlockAction } from './checkout/CheckoutDialogs';
 import { mayCancelCheckOut, mayCheckIn, mayCheckOut, mayUnlock } from './checkout/checkoutRules';
-import { contentUrl } from './api/content';
 import { ConvertDialog } from './onlineEdit/ConvertDialog';
 import { DownloadAsDialog } from './onlineEdit/DownloadAsDialog';
 import { convertWays, downloadAsFormats, mayEditOnline, newDocumentPath, type ConvertTarget, type CreateType } from './onlineEdit/rules';
@@ -68,7 +67,8 @@ export const coreDocumentActions: DocumentAction[] = [
   createOnline('pptx', 'actionCreatePresentation'),
   createOnline('pdf', 'actionCreatePdfForm'),
   { id: 'view', label: 'actionView', placements: ['row', 'panel'], isAvailable: isFile, href: (n) => `/document/${n.id}` },
-  { id: 'download', label: 'actionDownload', placements: ['row', 'panel'], isAvailable: isFile, href: (n) => contentUrl(n.id) },
+  // Read with the ticket in a header and saved from the browser's memory, never an address with the ticket (DownloadDialog).
+  { id: 'download', label: 'actionDownload', placements: ['row', 'panel'], isAvailable: isFile, dialog: DownloadDialog },
   { id: 'downloadZip', label: 'actionDownloadZip', placements: ['row', 'panel'], isAvailable: (n) => n.isFolder && !isBrowseRoot(n), dialog: DownloadDialog },
   // One checked document downloads directly, anything else as a zip (not a root: see downloadZip).
   { id: 'downloadSelection', label: 'actionDownload', placements: ['selection'], isAvailable: (n) => !isBrowseRoot(n), dialog: DownloadDialog },
@@ -142,3 +142,6 @@ export function getSelectionActions(nodes: AppNode[], user: ActionUser, actions:
 }
 
 export const actionLabel = (a: DocumentAction, t: Translate, node: AppNode) => (typeof a.label === 'function' ? a.label(t, node) : t(a.label));
+
+/** Download one document: also offered where no action list is (a preview that cannot be shown). */
+export const downloadAction = coreDocumentActions.find((a) => a.id === 'download')!;

@@ -173,7 +173,8 @@ test.describe('working copy', () => {
     await details(page).getByRole('tab', { name: /Comments/ }).click();
     await expect(details(page).getByRole('tabpanel').getByRole('textbox')).toHaveCount(0);
     await details(page).getByRole('tab', { name: 'Versions' }).click();
-    await expect(details(page).getByRole('tabpanel').getByRole('button')).toHaveText(['Check in']);
+    // Besides each version's Download, only Check in.
+    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: /^Download$/ })).toHaveText(['Check in']);
     // In the selection bar a working copy blocks copy, move and delete.
     await row(page, 'report (Working Copy).pdf').locator('label.check').click();
     await expect(page.getByRole('group', { name: 'Actions for the checked items' })).toContainText('Copy to…, Move to…, Delete: not possible for 1 of the checked items');

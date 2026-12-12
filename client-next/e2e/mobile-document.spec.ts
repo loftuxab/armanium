@@ -59,7 +59,7 @@ test.describe('views: overflow, touch targets and axe', () => {
       await checkView(page);
 
       await page.goto('/document/budget');
-      await expect(preview(page).getByRole('link', { name: /^(Download|Ladda ner)$/ })).toBeVisible();
+      await expect(preview(page).getByRole('button', { name: /^(Download|Ladda ner)$/ })).toBeVisible();
       await checkView(page);
     });
   }
@@ -97,7 +97,7 @@ test('focus rings stand out (3:1) on the dark page, the light toolbar, the bar a
     next: preview(page).getByRole('button', { name: 'Next page' }),
     pageField: preview(page).getByRole('textbox', { name: 'Page' }),
     pages: page.locator('.pdf-container'),
-    download: bar(page).getByRole('link', { name: 'Download' }),
+    download: bar(page).getByRole('button', { name: 'Download', exact: true }),
     favourite: bar(page).getByRole('button', { name: 'Favourite' }),
     more: more(page),
   };
@@ -105,7 +105,7 @@ test('focus rings stand out (3:1) on the dark page, the light toolbar, the bar a
     expect.soft(await focusRingContrast(page, control), name).toBeGreaterThanOrEqual(3);
   }
   await page.goto('/document/budget');
-  const card = preview(page).getByRole('link', { name: 'Download' });
+  const card = preview(page).getByRole('button', { name: 'Download', exact: true });
   await expect(card).toBeVisible();
   expect(await focusRingContrast(page, card)).toBeGreaterThanOrEqual(3);
 });
@@ -115,8 +115,8 @@ test('the preview takes the full width and the height between the name and the b
   // No side panels, no bottom navigation: the bar is at the bottom of the screen.
   await expect(page.getByRole('complementary')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
-  await expect(bar(page).getByRole('link')).toHaveText(['Download']);
-  await expect(bar(page).getByRole('button')).toHaveText(['Favourite', 'Details', 'More…']);
+  await expect(bar(page).getByRole('link')).toHaveCount(0);
+  await expect(bar(page).getByRole('button')).toHaveText(['Download', 'Favourite', 'Details', 'More…']);
   const barBox = await box(bar(page));
   expect(barBox.y + barBox.height).toBeCloseTo(844, 0);
 
@@ -134,8 +134,10 @@ test('the preview takes the full width and the height between the name and the b
   await preview(page).getByRole('button', { name: 'Next page' }).click();
   await expect(preview(page).getByRole('textbox', { name: 'Page' })).toHaveValue('2');
 
-  // Download is the content as an attachment.
-  await expect(bar(page).getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/nodes\/report\/content\?attachment=true/);
+  // Download saves the content.
+  const download = page.waitForEvent('download');
+  await bar(page).getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('report.pdf');
 });
 
 test('header: Back to the folder and the name, cut off with the whole name for assistive technology', async ({ page }) => {
@@ -169,7 +171,7 @@ for (const user of ['admin', 'rita']) {
     await signIn(page, user);
     const panel = page.getByRole('complementary');
     const quick = panel.getByRole('list', { name: 'Document actions' });
-    await expect(quick.getByRole('link', { name: 'Download' })).toBeVisible();
+    await expect(quick.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
     await expect(panel.getByText('Annual report')).toBeVisible();
     // The panel keeps Download as a link; the rest is in its More menu.
     const desktop = (await panelMenuItems(page)) ?? [];

@@ -305,15 +305,18 @@ test('the row action (double-click) and View open the document view', async ({ p
   await expect(page).toHaveURL(/\/document\/report$/);
 });
 
-test('Download links to the content as an attachment; folders get no document actions', async ({ page }) => {
+test('Download reads the content with the ticket in the header and saves it; folders get no document actions', async ({ page }) => {
+  const reads = contentReads(page);
   await login(page, undefined, '/browse/lib?sel=report');
   const actions = details(page).getByRole('list', { name: 'Document actions' });
-  await expect(actions.getByRole('link')).toHaveText(['View', 'Download']);
+  await expect(actions.getByRole('link')).toHaveText(['View']);
   await expect(actions.getByRole('link', { name: 'View', exact: true })).toHaveAttribute('href', /\/document\/report$/);
-  await expect(actions.getByRole('link', { name: 'Download' })).toHaveAttribute(
-    'href',
-    /\/alfresco\/api\/-default-\/public\/alfresco\/versions\/1\/nodes\/report\/content\?attachment=true&alf_ticket=TICKET_test$/,
-  );
+  const download = page.waitForEvent('download');
+  await actions.getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('report.pdf');
+  expect((await download).url()).toMatch(/^blob:/);
+  expect(reads.filter((r) => r.path.endsWith('/nodes/report/content'))).toContainEqual({ path: expect.any(String), header: true, inUrl: false });
+  expect(reads.every((r) => !r.inUrl)).toBe(true);
   await page.goto('/browse/lib?sel=alpha');
   await expect(details(page).getByRole('heading', { level: 3 })).toHaveText('Alpha');
   await expect(details(page).getByRole('list', { name: 'Document actions' })).toHaveCount(0);

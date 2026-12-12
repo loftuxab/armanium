@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
+import { useRunAction } from '../actions/ActionHost';
 import { ActionMenu, MoreIcon, useActions } from '../actions/ActionMenu';
 import type { AppNode } from '../api/nodes';
 import { DocumentPanel, FavouriteToggle, requestEditDetails } from '../browse/DetailsPanel';
@@ -16,6 +17,7 @@ import { closeAsking, Sheet } from '../shell/Sheet';
  */
 export function DocumentBar({ node }: { node: AppNode }) {
   const t = useT();
+  const run = useRunAction();
   const download = useActions(node, 'panel', false).find((a) => a.id === 'download');
   const [info, setInfo] = useState(false);
   useOpenForDraft(true, [node.id], setInfo);
@@ -31,11 +33,11 @@ export function DocumentBar({ node }: { node: AppNode }) {
   ];
   return (
     <div className="action-bar" role="group" aria-label={t('documentActions')}>
-      {download && 'href' in download && (
-        <a className="action-bar-btn" href={download.href(node)}>
+      {download && (
+        <Button className="action-bar-btn" onPress={(e) => run(download, node, e.target as HTMLElement)}>
           <DownloadIcon />
           {t('actionDownload')}
-        </a>
+        </Button>
       )}
       <FavouriteToggle node={node} text={t('favourite')} className="action-bar-btn" />
       <Button className="action-bar-btn" onPress={() => setInfo(true)}>

@@ -44,8 +44,8 @@ test('Create: New folder first, then Document, Spreadsheet, Presentation and PDF
 test('the panel: View and Download, then More with the other actions in order; the row menu has the same order', async ({ page }) => {
   await open(page, fixtures(), '/browse/lib?sel=repo');
   const actions = details(page).getByRole('list', { name: 'Document actions' });
-  await expect(actions.getByRole('link')).toHaveText(['View', 'Download']);
-  await expect(actions.getByRole('button')).toHaveText(['More…']);
+  await expect(actions.getByRole('link')).toHaveText(['View']);
+  await expect(actions.getByRole('button')).toHaveText(['Download', 'More…']);
   await expect(panelMore(page)).toHaveAttribute('aria-haspopup', 'true');
   await expect(panelMore(page)).toHaveAccessibleName('More…', { exact: true });
   await expect.poll(() => panelMenuItems(page)).toEqual(ODT_ITEMS);
@@ -71,8 +71,8 @@ test('a folder: Download as zip stays a button, the rest is in More', async ({ p
 test('the document page keeps Download and More', async ({ page }) => {
   await open(page, fixtures(), '/document/repo');
   const actions = details(page).getByRole('list', { name: 'Document actions' });
-  await expect(actions.getByRole('link')).toHaveText(['Download']);
-  await expect(actions.getByRole('button')).toHaveText(['More…']);
+  await expect(actions.getByRole('link')).toHaveCount(0);
+  await expect(actions.getByRole('button')).toHaveText(['Download', 'More…']);
   await expect.poll(() => panelMenuItems(page)).toEqual(ODT_ITEMS);
 });
 
@@ -91,7 +91,7 @@ test('a reader sees View, Download and a More with Download as and Copy to… (i
   await expect.poll(() => panelMenuItems(page)).toEqual(['Download as…', 'Copy to…']);
   await page.goto('/browse/lib?sel=photo');
   await expect(details(page).getByRole('heading', { name: 'photo.png' })).toBeVisible();
-  await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View', 'Download']);
+  await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['View']);
   await expect.poll(() => panelMenuItems(page)).toEqual(['Copy to…']);
 });
 
