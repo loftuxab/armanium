@@ -109,7 +109,14 @@ export function DocumentPreviewView({
     }
     if (asked() !== waitingFrom) setWaitingFrom(null);
     else if (docs.length > waitingFrom + 1) go(waitingFrom + 1);
-  }, [waitingFrom, index, docs, hasMore, onCurrent]);
+    // Search (and any filtered list) may load a page with no new documents: keep asking while
+    // more pages exist, otherwise drop the wait so Next is not stuck pending.
+    else if (loadingMore) return;
+    else if (hasMore && onMore) {
+      asking.current = true;
+      onMore();
+    } else setWaitingFrom(null);
+  }, [waitingFrom, index, docs, hasMore, loadingMore, onCurrent, onMore]);
   const waiting = waitingFrom !== null || loadingMore;
 
   const goNext = () => {

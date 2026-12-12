@@ -260,6 +260,34 @@ test('a new page opens at its top, also after a long list was scrolled down', as
   expect(await main.evaluate((m) => m.scrollTop)).toBe(0);
 });
 
+test('document view switch: list, grid and large preview; the choice survives a reload', async ({ page }) => {
+  await login(page, undefined, '/search?q=annual');
+  const view = page.getByRole('group', { name: 'Document view' });
+  const list = view.getByRole('button', { name: 'List view' });
+  const grid = view.getByRole('button', { name: 'Grid view' });
+  const preview = view.getByRole('button', { name: 'Large preview' });
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').locator('.hit-list')).toBeVisible();
+
+  await grid.click();
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').locator('.hit-grid')).toBeVisible();
+  await expect(page.getByRole('main').locator('.hit-list')).toHaveCount(0);
+
+  await page.reload();
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').locator('.hit-grid')).toBeVisible();
+
+  await preview.click();
+  await expect(preview).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').locator('.preview-view')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Previous document' })).toBeVisible();
+
+  await list.click();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').locator('.hit-list')).toBeVisible();
+});
+
 for (const language of ['en', 'sv'] as const) {
   test(`axe finds nothing on a long result list and a long folder list (${language})`, async ({ page }) => {
     await login(page, undefined, '/search?q=doc');

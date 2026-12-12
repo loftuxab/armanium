@@ -1,5 +1,7 @@
 import type { Node, RequestFilterQueriesInner, RequestSortDefinitionInner, ResultSetPaging, SearchRequest } from '@alfresco/js-api';
 import type { SearchFacetConfig } from '../config/config';
+import { compileSearchForm, hasFormValues, type SearchFormValues } from '../searchForms/compile';
+import { getSearchForm } from '../searchForms/registry';
 import { apis } from './client';
 import { locateNode } from './location';
 import { mapNode, type AppNode, type Page } from './nodes';
@@ -54,16 +56,23 @@ export interface SearchParams {
   /** Only what is linked to this category (a node id, checked by `categoryId`), or to one below it unless `categoryOnly`. */
   category: string | null;
   categoryOnly: boolean;
+  /**
+   * Values from a search form profile (`sf.*` in the URL). `formId` names the profile
+   * (default `content`); empty `form` means no advanced form filters.
+   */
+  formId: string | null;
+  form: SearchFormValues;
 }
 
 export const DEFAULT_SEARCH: SearchParams = {
   text: '', siteId: null, root: null, type: 'all', sort: 'relevance', filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null,
-  category: null, categoryOnly: false,
+  category: null, categoryOnly: false, formId: null, form: {},
 };
 
 /** Any selection besides the text, type and sort; with one, a search needs no text. */
 export const hasFilters = (p: SearchParams): boolean =>
-  Object.keys(p.filters).length > 0 || p.modified !== null || p.mine || p.locked || p.tag !== null || p.category !== null;
+  Object.keys(p.filters).length > 0 || p.modified !== null || p.mine || p.locked || p.tag !== null || p.category !== null
+  || hasFormValues(p.form);
 
 /** An AFTS phrase: only `"` and `\` mean something inside the quotes. */
 export const quote = (value: string): string => `"${value.replace(/[\\"]/g, '\\$&')}"`;
@@ -135,6 +144,22 @@ export const BASE_FILTERS = [
 ];
 
 const TYPE_FILTER = { documents: 'TYPE:"cm:content"', folders: 'TYPE:"cm:folder"' };
+
+/** The advanced search form a search uses, when it has values. */
+const formOf = (p: SearchParams) => {
+  const form = p.formId ? getSearchForm(p.formId) : undefined;
+  return form && hasFormValues(p.form) ? form : undefined;
+};
+
+/**
+ * What a search can find: the types of its advanced search form (only folders, say), else documents
+ * and folders. Both the query without words and the first base filter use it, so a form search never
+ * asks for other types.
+ */
+export const searchTypes = (p: SearchParams): string => {
+  const types = formOf(p)?.appliesTo ?? [];
+  return types.length ? types.map((name) => `TYPE:${quote(name)}`).join(' OR ') : DOCUMENTS_AND_FOLDERS;
+};
 /** Local midnight of a `YYYY-MM-DD` day, `days` later. */
 const localDay = (day: string, days = 0) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -177,7 +202,8 @@ const facetTag = (index: number) => `facet${index}`;
 export function filterQueries(p: SearchParams, facets: SearchFacetConfig[], userId: string | null, root: BrowseRoot | null = null): RequestFilterQueriesInner[] {
   // Never a query without the scope the user chose: that would list everything in the sites instead.
   if (p.root && root?.kind !== p.root) throw new Error('search in a root that is not resolved');
-  const fq: RequestFilterQueriesInner[] = [{ query: scopeQuery(p.siteId, p.root && root ? root.id : null) }, ...BASE_FILTERS.map((query) => ({ query }))];
+  const base = [searchTypes(p), ...BASE_FILTERS.slice(1)];
+  const fq: RequestFilterQueriesInner[] = [{ query: scopeQuery(p.siteId, p.root && root ? root.id : null) }, ...base.map((query) => ({ query }))];
   if (p.type !== 'all') fq.push({ query: TYPE_FILTER[p.type], tags: ['type'] });
   if (p.mine && userId) fq.push({ query: mineQuery(userId) });
   if (p.locked) fq.push({ query: LOCKED_QUERY });
@@ -189,7 +215,12 @@ export function filterQueries(p: SearchParams, facets: SearchFacetConfig[], user
   });
   const modified = modifiedQuery(p);
   if (modified && facets.some((f) => f.kind === 'modified')) fq.push({ query: modified, tags: ['modified'] });
-  return fq;
+  const formProfile = formOf(p);
+  if (formProfile) {
+    for (const query of compileSearchForm(formProfile, p.form)) fq.push({ query });
+  }
+  // A form's TYPE repeats the types above (and the type chip): send each filter once.
+  return fq.filter((f, i) => fq.findIndex((g) => g.query === f.query) === i);
 }
 
 /** Relevance means nothing without words: such searches list the most recently modified first. */
@@ -217,7 +248,7 @@ const TYPE_COUNTS = [
 ];
 
 /** The user's terms; without any, everything in scope when a filter narrows it, else null (no search). */
-export const searchQuery = (p: SearchParams): string | null => textQuery(p.text) ?? (hasFilters(p) ? DOCUMENTS_AND_FOLDERS : null);
+export const searchQuery = (p: SearchParams): string | null => textQuery(p.text) ?? (hasFilters(p) ? searchTypes(p) : null);
 
 /** The request for one page of hits; facets and type counts come with the first page only. Null without a search. */
 export function buildSearchRequest(

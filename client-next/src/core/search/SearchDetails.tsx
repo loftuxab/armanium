@@ -6,14 +6,15 @@ import { DocumentDetails, FolderDetails, Row } from '../browse/DetailsPanel';
 import { useNode, useSearch } from '../hooks/queries';
 import { useNodeLocation } from '../hooks/useBrowseLocation';
 import { useT } from '../i18n';
-import { Highlight, ROOT_LABEL, useSearchState, useSiteTitle } from './common';
-import { MATCH_LABEL, openPath } from './SearchPage';
+import { Highlight, openPath, ROOT_LABEL, useOpenHit, useSearchState, useSiteTitle } from './common';
+import { MATCH_LABEL } from './SearchPage';
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Right panel on the search page: the hit in `?sel=`, with its snippets when it is among the loaded hits. */
 export function SearchDetails() {
   const t = useT();
+  const { stateFor } = useOpenHit();
   const headingId = useId();
   const { params, selectedId } = useSearchState();
   const results = useSearch(params);
@@ -41,7 +42,7 @@ export function SearchDetails() {
   const lead = (
     <>
       <div className="search-actions">
-        <Link className="btn btn-primary" to={openPath(node)}>{t('actionOpen')}</Link>
+        <Link className="btn btn-primary" to={openPath(node)} state={stateFor(node.id)}>{t('actionOpen')}</Link>
         {parentId && <Link className="btn" to={`/browse/${parentId}?sel=${node.id}`}>{t('showInFolder')}</Link>}
       </div>
       {snippets.length > 0 && (

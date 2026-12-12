@@ -14,7 +14,8 @@ import { NodeIndicators, PropertyLines } from './Indicator';
  * The file-type chip until the thumbnail has loaded. When it does not exist, it is asked for (`useThumbnail`)
  * and loaded again once made.
  */
-function Thumbnail({ node }: { node: AppNode }) {
+/** Thumbnail for a document card; reused by the search grid. */
+export function Thumbnail({ node }: { node: AppNode }) {
   const [image, setImage] = useState<'loading' | 'loaded' | 'missing'>('loading');
   const made = useThumbnail(node.id, image === 'missing');
   const loaded = image === 'loaded';

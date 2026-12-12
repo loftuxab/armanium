@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps, type FocusEvent, type MouseEvent } from 'react';
+import { useRef, type ComponentProps, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button, Cell, Checkbox, Column, Row, Table, TableBody, TableHeader, type Key, type Selection } from 'react-aria-components';
 import type { AppNode } from '../api/nodes';
 import { getConfig } from '../config/config';
@@ -7,7 +7,7 @@ import { useLanguage, useT } from '../i18n';
 import { RowActions } from '../actions/ActionMenu';
 import { DescriptionTooltip } from './DescriptionTooltip';
 import { FileChip, NodeBadges } from './FileChip';
-import { InfoIcon } from './icons';
+import { FolderIcon, InfoIcon } from './icons';
 import { NodeIndicators, PropertyLines } from './Indicator';
 import { columnsFor, formatValue, hasIndicators, localText } from './listings';
 
@@ -73,7 +73,18 @@ export function useCurrentFollowsFocus({ onCurrent, onOpen, onInfo }: Pick<Docum
   };
 }
 
-export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, onOpen, onInfo }: DocumentListProps) {
+export interface DocumentTableProps extends DocumentListProps {
+  /** False where nothing acts on checked documents (search results): no checkboxes. */
+  checkable?: boolean;
+  /** A Location column after Name (search results, which come from many folders). */
+  location?: (doc: AppNode) => ReactNode;
+  /** The table's name; default "Documents". */
+  label?: string;
+  /** Folder hits (advanced search for folders): a folder icon, no version or size. */
+  folders?: boolean;
+}
+
+export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, onOpen, onInfo, checkable = true, location, label, folders = false }: DocumentTableProps) {
   const t = useT();
   const { language } = useLanguage();
   const { wrapperProps, onAction } = useCurrentFollowsFocus({ onCurrent, onOpen, onInfo });
@@ -86,27 +97,28 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
   return (
     <div className="table-wrap" {...wrapperProps}>
       <Table
-        aria-label={t('documentsHeading')}
+        aria-label={label ?? t('documentsHeading')}
         className={wide ? 'doc-table' : 'doc-table doc-table-compact'}
-        selectionMode="multiple"
+        selectionMode={checkable ? 'multiple' : 'none'}
         selectionBehavior="toggle"
         selectedKeys={checked}
         onSelectionChange={(keys) => onCheck(checkedOf(keys, docs))}
         onRowAction={onAction}
       >
         <TableHeader>
-          <Column className="check-col"><Checkbox slot="selection" className="check"><CheckBox /></Checkbox></Column>
+          {checkable && <Column className="check-col"><Checkbox slot="selection" className="check"><CheckBox /></Checkbox></Column>}
           <Column>{t('colType')}</Column>
           {indicatorCol && <Column className="indicator-col"><span className="visually-hidden">{t('colStatus')}</span></Column>}
           <Column isRowHeader>{t('colName')}</Column>
+          {wide && location && <Column>{t('detailLocation')}</Column>}
           {wide && <Column>{t('colModified')}</Column>}
-          {wide && <Column>{t('colVersion')}</Column>}
-          {wide && <Column className="num">{t('colSize')}</Column>}
+          {wide && !folders && <Column>{t('colVersion')}</Column>}
+          {wide && !folders && <Column className="num">{t('colSize')}</Column>}
           {columns.map((c) => <Column key={c.property}>{localText(c.label, language, c.property)}</Column>)}
           <Column className="actions-col"><span className="visually-hidden">{t('colActions')}</span></Column>
         </TableHeader>
         {/* Rows are cached per item object; the language and the current item change them without changing the items. */}
-        <TableBody items={docs} dependencies={[language, currentId, wide, indicatorCol, columns.map((c) => c.property).join()]}>
+        <TableBody items={docs} dependencies={[language, currentId, wide, indicatorCol, checkable, location, folders, columns.map((c) => c.property).join()]}>
           {(d) => (
             <Row
               id={d.id}
@@ -120,8 +132,8 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                 </DescriptionTooltip>
               )}
             >
-              <Cell><Checkbox slot="selection" className="check"><CheckBox /></Checkbox></Cell>
-              <Cell><FileChip node={d} /></Cell>
+              {checkable && <Cell><Checkbox slot="selection" className="check"><CheckBox /></Checkbox></Cell>}
+              <Cell>{folders ? <span className="folder-icon"><FolderIcon /></span> : <FileChip node={d} />}</Cell>
               {indicatorCol && <Cell><NodeIndicators node={d} view="list" /></Cell>}
               <Cell>
                 <span className="doc-name">
@@ -130,9 +142,11 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                   {!wide && <NodeIndicators node={d} view="list" />}
                 </span>
                 {d.title && <span className="doc-sub">{d.title}</span>}
-                {!wide && <span className="doc-sub">{formatDateTime(d.modifiedAt, language)} · {formatSize(d.sizeInBytes, language)}</span>}
+                {!wide && <span className="doc-sub">{formatDateTime(d.modifiedAt, language)}{!folders && ` · ${formatSize(d.sizeInBytes, language)}`}</span>}
+                {!wide && location && <span className="doc-sub">{location(d)}</span>}
                 {!wide && <PropertyLines node={d} view="list" />}
               </Cell>
+              {wide && location && <Cell><span className="doc-sub doc-location">{location(d)}</span></Cell>}
               {wide && (
                 <Cell>
                   <span className="doc-stack">
@@ -141,8 +155,8 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                   </span>
                 </Cell>
               )}
-              {wide && <Cell><span className="mono">{d.versionLabel}</span></Cell>}
-              {wide && <Cell className="num">{formatSize(d.sizeInBytes, language)}</Cell>}
+              {wide && !folders && <Cell><span className="mono">{d.versionLabel}</span></Cell>}
+              {wide && !folders && <Cell className="num">{formatSize(d.sizeInBytes, language)}</Cell>}
               {columns.map((c) => <Cell key={c.property}>{formatValue(c, d, language, words)}</Cell>)}
               <Cell>{onInfo ? <InfoButton node={d} onInfo={onInfo} /> : <RowActions node={d} />}</Cell>
             </Row>

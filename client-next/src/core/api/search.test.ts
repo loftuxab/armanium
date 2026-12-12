@@ -278,6 +278,32 @@ describe('buildSearchRequest', () => {
     expect(extra({ type: 'all' })).toEqual([]);
   });
 
+  it('adds advanced search form filters (TYPE from the profile and field clauses)', () => {
+    const request = buildSearchRequest(params({
+      text: '',
+      type: 'documents',
+      formId: 'content',
+      form: { name: 'plan', title: 'annual' },
+    }), facets)!;
+    // Only the form's type, once: in the query and as the first base filter, not documents OR folders.
+    expect(request.query.query).toBe('TYPE:"cm:content"');
+    expect(request.filterQueries![1]).toEqual({ query: 'TYPE:"cm:content"' });
+    expect(request.filterQueries!.slice(1 + BASE_FILTERS.length)).toEqual([
+      { query: 'cm:name:"*plan*"' },
+      { query: 'cm:title:"*annual*"' },
+    ]);
+    expect(request.filterQueries!.filter((f) => f.query?.includes('TYPE:"cm:folder"'))).toEqual([]);
+  });
+
+  it('asks only for folders with the folder form', () => {
+    const request = buildSearchRequest(params({ text: '', type: 'folders', formId: 'folder', form: { name: 'case' } }), facets)!;
+    expect(request.query.query).toBe('TYPE:"cm:folder"');
+    const queries = request.filterQueries!.map((f) => f.query ?? '');
+    expect(queries.filter((q) => q.startsWith('TYPE:'))).toEqual(['TYPE:"cm:folder"']);
+    expect(queries.some((q) => q.includes('cm:content"'))).toBe(false);
+    expect(queries).toContain('cm:name:"*case*"');
+  });
+
   it('ORs the values of one facet and ANDs facets and dates, each tagged for its own counts', () => {
     const request = buildSearchRequest(
       params({
