@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pdf } from './fixtures/make-fixtures.mjs';
-import { axe, BIG_PDF, fulfillPdf, login, setLanguage } from './helpers';
+import { axe, BIG_PDF, contentReads, fulfillPdf, login, setLanguage } from './helpers';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
@@ -19,6 +19,7 @@ async function expectPdfShown(page: Page) {
 }
 
 test('a PDF opens with breadcrumb, heading, title, preview and details', async ({ page }) => {
+  const reads = contentReads(page);
   await login(page, undefined, '/document/report');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('report.pdf');
@@ -30,6 +31,10 @@ test('a PDF opens with breadcrumb, heading, title, preview and details', async (
 
   await expectPdfShown(page);
   await expect(page.locator('.textLayer').first()).toContainText('Fixture page 1');
+  // pdf.js reads the content with the ticket in the header, never in the address.
+  const pdfReads = reads.filter((r) => r.path.endsWith('/nodes/report/content'));
+  expect(pdfReads.length).toBeGreaterThan(0);
+  expect(pdfReads.every((r) => r.header && !r.inUrl)).toBe(true);
 
   // The right panel: header, favourite, actions without View, details.
   const panel = details(page);
@@ -133,12 +138,16 @@ test('an image is shown with its name as alt text', async ({ page }) => {
 });
 
 test('an Office document is previewed through its pdf rendition', async ({ page }) => {
+  const reads = contentReads(page);
   const created = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/nodes/minutes/renditions'));
   await login(page, undefined, '/document/minutes');
   await expect(preview(page).getByRole('status')).toHaveText('Preparing preview…');
   expect((await created).postDataJSON()).toEqual({ id: 'pdf' });
   await expectPdfShown(page);
   await expect(canvas(page)).toBeVisible();
+  const pdfReads = reads.filter((r) => r.path.endsWith('/nodes/minutes/renditions/pdf/content'));
+  expect(pdfReads.length).toBeGreaterThan(0);
+  expect(pdfReads.every((r) => r.header && !r.inUrl)).toBe(true);
 });
 
 test('without a rendition: a message and a Download link', async ({ page }) => {

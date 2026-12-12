@@ -36,7 +36,7 @@ export const getZip = async (id: string): Promise<ZipJob> => toJob((await apis.d
 export const cancelZip = (id: string): Promise<unknown> => apis.downloads.cancelDownload(id);
 
 /** The finished zip, as an attachment. */
-export const zipUrl = (id: string): string => contentUrl(id, true);
+export const zipUrl = (id: string): string => contentUrl(id);
 
 /** Done, or stopped for good. */
 export const isFinished = (job: ZipJob) => job.status !== 'PENDING' && job.status !== 'IN_PROGRESS';

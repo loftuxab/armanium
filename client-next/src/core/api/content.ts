@@ -8,19 +8,14 @@ import { apis, httpStatus, ticketFetch } from './client';
  */
 const stamped = (url: string, stamp?: string | null) => (stamp ? `${url}&v=${encodeURIComponent(stamp)}` : url);
 
-/** Content URL of a document; `attachment` makes the browser download instead of display. */
-export const contentUrl = (nodeId: string, attachment = false, stamp?: string | null): string =>
-  stamped(apis.content.getContentUrl(nodeId, attachment), stamp);
+/** Content URL of a document as a download (the file is saved, not shown). */
+export const contentUrl = (nodeId: string): string => apis.content.getContentUrl(nodeId, true);
 
-/** Inline content URL of a rendition (e.g. `pdf`, `imgpreview`). */
-export const renditionUrl = (nodeId: string, renditionId: string, stamp?: string | null): string =>
-  stamped(apis.content.getRenditionUrl(nodeId, renditionId, false), stamp);
-
-const NODES ='/alfresco/api/-default-/public/alfresco/versions/1/nodes';
+const NODES = '/alfresco/api/-default-/public/alfresco/versions/1/nodes';
 
 /**
  * Inline content of a document, without the session ticket: read it with the ticket in the Authorization header
- * (`ticketFetch`, `useContentObjectUrl`, pdf.js `httpHeaders`), never as an address the browser opens by itself.
+ * (`ContentImage`, pdf.js `httpHeaders`, `ticketFetch`), never as an address the browser opens by itself.
  */
 export const contentPath = (nodeId: string, stamp?: string | null): string =>
   stamped(`${NODES}/${encodeURIComponent(nodeId)}/content?attachment=false`, stamp);

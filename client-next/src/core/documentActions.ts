@@ -68,7 +68,7 @@ export const coreDocumentActions: DocumentAction[] = [
   createOnline('pptx', 'actionCreatePresentation'),
   createOnline('pdf', 'actionCreatePdfForm'),
   { id: 'view', label: 'actionView', placements: ['row', 'panel'], isAvailable: isFile, href: (n) => `/document/${n.id}` },
-  { id: 'download', label: 'actionDownload', placements: ['row', 'panel'], isAvailable: isFile, href: (n) => contentUrl(n.id, true) },
+  { id: 'download', label: 'actionDownload', placements: ['row', 'panel'], isAvailable: isFile, href: (n) => contentUrl(n.id) },
   { id: 'downloadZip', label: 'actionDownloadZip', placements: ['row', 'panel'], isAvailable: (n) => n.isFolder && !isBrowseRoot(n), dialog: DownloadDialog },
   // One checked document downloads directly, anything else as a zip (not a root: see downloadZip).
   { id: 'downloadSelection', label: 'actionDownload', placements: ['selection'], isAvailable: (n) => !isBrowseRoot(n), dialog: DownloadDialog },

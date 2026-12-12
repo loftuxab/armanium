@@ -27,7 +27,7 @@ function DirectDownload({ nodes, onClose, onDone }: ActionDialogProps) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    window.location.assign(contentUrl(nodes[0].id, true));
+    window.location.assign(contentUrl(nodes[0].id));
     onDone?.();
     onClose();
   }, [nodes, onClose, onDone]);
