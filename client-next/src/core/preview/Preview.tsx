@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { contentUrl, renditionUrl } from '../api/content';
+import { contentPath, contentUrl, renditionPath, renditionUrl } from '../api/content';
 import type { AppNode } from '../api/nodes';
 import { queryKeys, useRendition } from '../hooks/queries';
 import { useT } from '../i18n';
 import { POLL_DELAYS, previewPlan } from './previewPlan';
+import { ContentImage } from './ContentImage';
 import { PreviewMessage } from './PreviewMessage';
 
 // pdf.js is large; it loads only when a PDF is shown.
@@ -57,9 +58,10 @@ export function Preview({ node }: { node: AppNode }) {
     );
   }
   if (plan.viewer === 'image') {
+    const path = plan.rendition ? renditionPath(node.id, plan.rendition, stamp) : contentPath(node.id, stamp);
     return (
       <div className="preview-image">
-        <img src={url} alt={node.title || node.name} onError={() => (retry ? retry() : setImageFailed(url))} />
+        <ContentImage key={path} path={path} alt={node.title || node.name} onError={() => (retry ? retry() : setImageFailed(url))} />
       </div>
     );
   }

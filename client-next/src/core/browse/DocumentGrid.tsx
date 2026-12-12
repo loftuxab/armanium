@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Checkbox, GridList, GridListItem, Text } from 'react-aria-components';
-import { thumbnailUrl } from '../api/content';
+import { thumbnailPath } from '../api/content';
 import type { AppNode } from '../api/nodes';
 import { useThumbnail } from '../hooks/queries';
+import { ContentImage } from '../preview/ContentImage';
 import { useLanguage, useT } from '../i18n';
 import { CheckBox, checkedOf, InfoButton, useCurrentFollowsFocus, type DocumentListProps } from './DocumentTable';
 import { RowActions } from '../actions/ActionMenu';
@@ -22,13 +23,13 @@ function Thumbnail({ node }: { node: AppNode }) {
     <div className="thumb">
       {!loaded && <FileChip node={node} large />}
       {(image !== 'missing' || made) && (
-        <img
-          // Mounted again once made: the browser does not retry a failed image by itself.
+        <ContentImage
+          // Mounted again once made: a failed image is not read again by itself.
           key={String(made)}
           className={loaded ? undefined : 'thumb-loading'}
-          src={thumbnailUrl(node.id, node.modifiedAt)}
+          path={thumbnailPath(node.id, node.modifiedAt)}
           alt=""
-          loading="lazy"
+          lazy
           onLoad={() => setImage('loaded')}
           onError={() => setImage('missing')}
         />

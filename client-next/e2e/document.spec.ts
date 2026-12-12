@@ -128,7 +128,7 @@ test('the page area is focusable and scrolls with the keyboard', async ({ page }
 test('an image is shown with its name as alt text', async ({ page }) => {
   await login(page, undefined, '/document/photo');
   const img = preview(page).getByRole('img', { name: 'photo.png' });
-  await expect(img).toHaveAttribute('src', /\/nodes\/photo\/content\?attachment=false/);
+  await expect(img).toHaveAttribute('src', /^blob:/);
   await expect(img).toHaveJSProperty('naturalWidth', 4);
 });
 

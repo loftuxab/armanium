@@ -1,5 +1,5 @@
 import type { RenditionStatus } from '../preview/previewPlan';
-import { apis, httpStatus } from './client';
+import { apis, httpStatus, ticketFetch } from './client';
 
 /**
  * `stamp` (e.g. the node's modifiedAt) makes the URL change with the content. Checked on ACS 26.1: a
@@ -12,13 +12,34 @@ const stamped = (url: string, stamp?: string | null) => (stamp ? `${url}&v=${enc
 export const contentUrl = (nodeId: string, attachment = false, stamp?: string | null): string =>
   stamped(apis.content.getContentUrl(nodeId, attachment), stamp);
 
-/** The `doclib` rendition (small preview image). May 404 if the repository has not created it. */
-export const thumbnailUrl = (nodeId: string, stamp?: string | null): string =>
-  stamped(apis.content.getRenditionUrl(nodeId, 'doclib', false), stamp);
-
 /** Inline content URL of a rendition (e.g. `pdf`, `imgpreview`). */
 export const renditionUrl = (nodeId: string, renditionId: string, stamp?: string | null): string =>
   stamped(apis.content.getRenditionUrl(nodeId, renditionId, false), stamp);
+
+const NODES ='/alfresco/api/-default-/public/alfresco/versions/1/nodes';
+
+/**
+ * Inline content of a document, without the session ticket: read it with the ticket in the Authorization header
+ * (`ticketFetch`, `useContentObjectUrl`, pdf.js `httpHeaders`), never as an address the browser opens by itself.
+ */
+export const contentPath = (nodeId: string, stamp?: string | null): string =>
+  stamped(`${NODES}/${encodeURIComponent(nodeId)}/content?attachment=false`, stamp);
+
+/** Inline content of a rendition (e.g. `doclib`, `pdf`, `imgpreview`), without the session ticket (see `contentPath`). */
+export const renditionPath = (nodeId: string, renditionId: string, stamp?: string | null): string =>
+  stamped(`${NODES}/${encodeURIComponent(nodeId)}/renditions/${encodeURIComponent(renditionId)}/content?attachment=false`, stamp);
+
+/** The `doclib` rendition (small preview image). May 404 if the repository has not created it. */
+export const thumbnailPath = (nodeId: string, stamp?: string | null): string => renditionPath(nodeId, 'doclib', stamp);
+
+/**
+ * Reads a repository address with the ticket in the header and resolves to an object URL of its content, which the
+ * caller revokes (`URL.revokeObjectURL`). Fails as `ticketFetch` does (a 401 ends the session).
+ */
+export async function readObjectUrl(path: string, signal?: AbortSignal): Promise<string> {
+  const blob = await (await ticketFetch(path, { signal })).blob();
+  return URL.createObjectURL(blob);
+}
 
 /** 404/400 mean the rendition does not apply to this mimetype (e.g. `pdf` for a video). */
 export async function getRenditionStatus(nodeId: string, renditionId: string): Promise<RenditionStatus> {

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from 'react-aria-components';
-import { renditionUrl } from '../api/content';
+import { renditionPath } from '../api/content';
 import type { AppNode } from '../api/nodes';
 import { RowActions } from '../actions/ActionMenu';
 import { useRendition } from '../hooks/queries';
+import { ContentImage } from '../preview/ContentImage';
 import { useT } from '../i18n';
 import { latestSearchParams } from '../routerLocation';
 import { InfoButton, type DocumentListProps } from './DocumentTable';
@@ -28,7 +29,7 @@ export interface PreviewPaging {
 function Slide({ doc, onOpen }: { doc: AppNode; onOpen: (id: string) => void }) {
   const t = useT();
   const rendition = useRendition(doc.id, 'imgpreview');
-  const url = renditionUrl(doc.id, 'imgpreview', doc.modifiedAt);
+  const url = renditionPath(doc.id, 'imgpreview', doc.modifiedAt);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const state = rendition === 'ready' && failedUrl !== url ? 'ready' : rendition === 'pending' ? 'pending' : 'unavailable';
   const note = t(state === 'pending' ? 'previewPreparing' : 'previewUnavailable');
@@ -41,7 +42,7 @@ function Slide({ doc, onOpen }: { doc: AppNode; onOpen: (id: string) => void }) 
       onClick={() => state === 'ready' && onOpen(doc.id)}
     >
       {state === 'ready' ? (
-        <img key={url} src={url} alt={doc.name} onError={() => setFailedUrl(url)} />
+        <ContentImage key={url} path={url} alt={doc.name} onError={() => setFailedUrl(url)} />
       ) : (
         <span className="preview-note">
           <span className="visually-hidden">{doc.name}, </span>

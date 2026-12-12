@@ -867,15 +867,17 @@ test('the open document shows the new content after a new version and after a re
   await expect(preview(page).getByText('of 3')).toBeVisible();
   await expect(labels(page)).toHaveText(['1.4', '1.3', '1.2', '1.1', '1.0']);
 
-  // Grid view: the thumbnail URL follows the content.
+  // Grid view: the thumbnail is read again for the new content (its address has the new stamp, so a new object URL).
   await page.goto('/browse/lib?sel=photo');
   await page.getByRole('button', { name: 'Grid view' }).click();
   const thumb = main(page).locator('.doc-card').filter({ hasText: 'photo.png' }).locator('img');
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
   const before = await thumb.getAttribute('src');
   await panelAction(page, 'Upload new version');
   await fileField(page).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('png') });
   await dialog(page).getByRole('button', { name: 'Upload' }).click();
   await expect(notices(page).getByRole('status').last()).toContainText('Version 1.1 of “photo.png”');
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
   await expect(thumb).not.toHaveAttribute('src', before!);
 });
 

@@ -2893,6 +2893,20 @@ export async function serveUnder(page: Pick<Page, 'route'>, base: string) {
   );
 }
 
+/**
+ * Records every read of content from the REST API (`…/content`): its path, whether the ticket was in the header and
+ * whether it was in the address. The ticket must never be in an address (logs, the clipboard and the download list keep it).
+ */
+export function contentReads(page: Page) {
+  const reads: { path: string; header: boolean; inUrl: boolean }[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (!url.pathname.startsWith('/alfresco/api/') || !url.pathname.endsWith('/content')) return;
+    reads.push({ path: url.pathname, header: !!r.headers().authorization?.startsWith('Basic '), inUrl: /ticket/i.test(url.search) });
+  });
+  return reads;
+}
+
 export async function login(page: Page, state?: MockState, path = '/') {
   await mockBackend(page, state);
   await page.goto(path);
