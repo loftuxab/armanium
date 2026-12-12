@@ -892,6 +892,11 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
     (route) => {
       const url = new URL(route.request().url());
       const { pathname } = url;
+      // The real API accepts it, but the client must never put the session ticket in an address: logs, the download
+      // list and copied links keep it. A request that does fails here, whatever the test checks.
+      if (url.searchParams.has('alf_ticket') || url.searchParams.has('ticket')) {
+        return route.fulfill(json({ error: { statusCode: 400, briefSummary: 'mock: the session ticket must not be in the address' } }, 400));
+      }
       if (state.expired) return route.fulfill(json({ error: { statusCode: 401 } }, 401));
       const method = route.request().method();
       if (pathname === `${API}/authentication/versions/1/tickets` && method === 'POST') {

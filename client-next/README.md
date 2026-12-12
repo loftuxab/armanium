@@ -419,6 +419,14 @@ PDFs open in pdf.js (`pdfjs-dist`, loaded lazily in its own chunk); browser-nati
 everything else through the `pdf` rendition. A missing rendition is requested and polled for
 about 30 s ("Preparing preview…"), then the page offers a download instead.
 
+The session ticket is never in an address. js-api's `getContentUrl` and `getRenditionUrl` add it as `alf_ticket`,
+and an address with the ticket ends up in server and proxy logs, the browser's download list and copied links, so
+the client builds its own (`contentPath`, `renditionPath`, `thumbnailPath` in `src/core/api/content.ts`) and sends
+the ticket in the `Authorization` header: images (thumbnails, `imgpreview`, image content) are read by
+`ContentImage` and shown from an object URL, thumbnails only once their card comes near the viewport; pdf.js gets
+the header through `httpHeaders` on every request, range requests included. The e2e mock answers 400 to any address
+with `alf_ticket`.
+
 The build copies pdf.js cMaps, standard fonts, wasm decoders and ICC profiles to
 `assets/pdfjs-<version>/` and names the worker `.js` (nginx serves `.mjs` without a JavaScript
 type); both resolve against `<base href>`, so a sub-path works. In dev they come from `node_modules`.
