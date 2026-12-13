@@ -24,7 +24,8 @@ test.describe('download', () => {
     const download = page.waitForEvent('download');
     await bar(page).getByRole('button', { name: 'Download' }).click();
     expect((await download).suggestedFilename()).toBe('photo.png');
-    expect((await download).url()).toMatch(/\/nodes\/photo\/content\?attachment=true/);
+    // Saved from an object URL: the content was read with the ticket in the header, not in an address.
+    expect((await download).url()).toMatch(/^blob:/);
     await expect(bar(page)).toHaveCount(0);
     await expect(dialog(page)).toHaveCount(0);
     expect(writes(s)).toEqual([]);

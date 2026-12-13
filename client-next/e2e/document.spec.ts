@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pdf } from './fixtures/make-fixtures.mjs';
-import { axe, BIG_PDF, fulfillPdf, login, setLanguage } from './helpers';
+import { axe, BIG_PDF, contentReads, fulfillPdf, login, setLanguage } from './helpers';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
@@ -19,6 +19,7 @@ async function expectPdfShown(page: Page) {
 }
 
 test('a PDF opens with breadcrumb, heading, title, preview and details', async ({ page }) => {
+  const reads = contentReads(page);
   await login(page, undefined, '/document/report');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('report.pdf');
@@ -30,12 +31,16 @@ test('a PDF opens with breadcrumb, heading, title, preview and details', async (
 
   await expectPdfShown(page);
   await expect(page.locator('.textLayer').first()).toContainText('Fixture page 1');
+  // pdf.js reads the content with the ticket in the header, never in the address.
+  const pdfReads = reads.filter((r) => r.path.endsWith('/nodes/report/content'));
+  expect(pdfReads.length).toBeGreaterThan(0);
+  expect(pdfReads.every((r) => r.header && !r.inUrl)).toBe(true);
 
   // The right panel: header, favourite, actions without View, details.
   const panel = details(page);
   await expect(panel.getByRole('heading', { level: 3 })).toHaveText('report.pdf');
   await expect(panel.getByRole('button', { name: 'Favourite', exact: true })).toBeVisible();
-  await expect(panel.getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveText(['Download']);
+  await expect(panel.getByRole('list', { name: 'Document actions' }).getByRole('link')).toHaveCount(0);
   await expect(panel.getByText('Annual report')).toBeVisible();
   await expect(panel.getByText('application/pdf')).toBeVisible();
 
@@ -128,24 +133,30 @@ test('the page area is focusable and scrolls with the keyboard', async ({ page }
 test('an image is shown with its name as alt text', async ({ page }) => {
   await login(page, undefined, '/document/photo');
   const img = preview(page).getByRole('img', { name: 'photo.png' });
-  await expect(img).toHaveAttribute('src', /\/nodes\/photo\/content\?attachment=false/);
+  await expect(img).toHaveAttribute('src', /^blob:/);
   await expect(img).toHaveJSProperty('naturalWidth', 4);
 });
 
 test('an Office document is previewed through its pdf rendition', async ({ page }) => {
+  const reads = contentReads(page);
   const created = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/nodes/minutes/renditions'));
   await login(page, undefined, '/document/minutes');
   await expect(preview(page).getByRole('status')).toHaveText('Preparing preview…');
   expect((await created).postDataJSON()).toEqual({ id: 'pdf' });
   await expectPdfShown(page);
   await expect(canvas(page)).toBeVisible();
+  const pdfReads = reads.filter((r) => r.path.endsWith('/nodes/minutes/renditions/pdf/content'));
+  expect(pdfReads.length).toBeGreaterThan(0);
+  expect(pdfReads.every((r) => r.header && !r.inUrl)).toBe(true);
 });
 
-test('without a rendition: a message and a Download link', async ({ page }) => {
+test('without a rendition: a message and a Download button', async ({ page }) => {
   await login(page, undefined, '/document/budget');
   const message = preview(page).getByRole('status');
   await expect(message).toContainText('No preview available');
-  await expect(message.getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/nodes\/budget\/content\?attachment=true/);
+  const download = page.waitForEvent('download');
+  await message.getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('budget.xlsx');
 });
 
 test('a PDF that cannot be loaded shows an error', async ({ page }) => {
@@ -185,7 +196,7 @@ for (const language of ['en', 'sv'] as const) {
     });
     test('no preview available', async ({ page }) => {
       await prepare(page, '/document/budget');
-      await expect(preview(page).getByRole('link')).toBeVisible();
+      await expect(preview(page).getByRole('button', { name: /^(Download|Ladda ner)$/ })).toBeVisible();
       await clean(page);
     });
   });

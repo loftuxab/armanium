@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, login, type MockState, setLanguage } from './helpers';
+import { axe, contentReads, login, type MockState, setLanguage } from './helpers';
 
 // Dates are formatted in the viewer's time zone and language; pin both.
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
@@ -86,6 +86,7 @@ test('the sort control re-requests with the matching orderBy and is remembered',
 });
 
 test('the list/grid switch exposes its state, persists and shows thumbnails with a fallback', async ({ page }) => {
+  const reads = contentReads(page);
   await login(page);
   const list = page.getByRole('button', { name: 'List view' });
   const grid = page.getByRole('button', { name: 'Grid view' });
@@ -106,8 +107,12 @@ test('the list/grid switch exposes its state, persists and shows thumbnails with
 
   const photo = cards(page).getByRole('row', { name: /photo\.png/ });
   const img = photo.locator('img');
-  await expect(img).toHaveAttribute('src', /\/nodes\/photo\/renditions\/doclib\/content\?attachment=false/);
+  // Read with the ticket in the header and shown from an object URL: the ticket is in no address.
+  await expect(img).toHaveAttribute('src', /^blob:/);
   await expect(img).toHaveJSProperty('naturalWidth', 1);
+  expect(reads.filter((r) => r.path.endsWith('/nodes/photo/renditions/doclib/content'))).toContainEqual({
+    path: expect.any(String), header: true, inUrl: false,
+  });
   await expect(photo.locator('.chip')).toHaveCount(0);
   // The others have no thumbnail yet: it is asked for and shown once made, the file-type chip until then.
   const report = cards(page).getByRole('row', { name: /report\.pdf/ });
@@ -300,15 +305,18 @@ test('the row action (double-click) and View open the document view', async ({ p
   await expect(page).toHaveURL(/\/document\/report$/);
 });
 
-test('Download links to the content as an attachment; folders get no document actions', async ({ page }) => {
+test('Download reads the content with the ticket in the header and saves it; folders get no document actions', async ({ page }) => {
+  const reads = contentReads(page);
   await login(page, undefined, '/browse/lib?sel=report');
   const actions = details(page).getByRole('list', { name: 'Document actions' });
-  await expect(actions.getByRole('link')).toHaveText(['View', 'Download']);
+  await expect(actions.getByRole('link')).toHaveText(['View']);
   await expect(actions.getByRole('link', { name: 'View', exact: true })).toHaveAttribute('href', /\/document\/report$/);
-  await expect(actions.getByRole('link', { name: 'Download' })).toHaveAttribute(
-    'href',
-    /\/alfresco\/api\/-default-\/public\/alfresco\/versions\/1\/nodes\/report\/content\?attachment=true&alf_ticket=TICKET_test$/,
-  );
+  const download = page.waitForEvent('download');
+  await actions.getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('report.pdf');
+  expect((await download).url()).toMatch(/^blob:/);
+  expect(reads.filter((r) => r.path.endsWith('/nodes/report/content'))).toContainEqual({ path: expect.any(String), header: true, inUrl: false });
+  expect(reads.every((r) => !r.inUrl)).toBe(true);
   await page.goto('/browse/lib?sel=alpha');
   await expect(details(page).getByRole('heading', { level: 3 })).toHaveText('Alpha');
   await expect(details(page).getByRole('list', { name: 'Document actions' })).toHaveCount(0);

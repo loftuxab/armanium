@@ -51,10 +51,6 @@ export async function listVersions(nodeId: string, skipCount = 0, maxItems = VER
   };
 }
 
-/** Content of one version as a download (works with read permission only). */
-export const versionContentUrl = (nodeId: string, label: string): string =>
-  apis.content.getVersionContentUrl(nodeId, label, true);
-
 /**
  * POST /nodes/{id}/versions/{label}/revert. Checked on ACS 26.1: the old version's content AND its
  * properties (name and title included) become a new version on top (from 2.0: 2.1 minor, 3.0 major);

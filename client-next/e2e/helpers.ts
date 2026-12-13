@@ -892,6 +892,11 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
     (route) => {
       const url = new URL(route.request().url());
       const { pathname } = url;
+      // The real API accepts it, but the client must never put the session ticket in an address: logs, the download
+      // list and copied links keep it. A request that does fails here, whatever the test checks.
+      if (url.searchParams.has('alf_ticket') || url.searchParams.has('ticket')) {
+        return route.fulfill(json({ error: { statusCode: 400, briefSummary: 'mock: the session ticket must not be in the address' } }, 400));
+      }
       if (state.expired) return route.fulfill(json({ error: { statusCode: 401 } }, 401));
       const method = route.request().method();
       if (pathname === `${API}/authentication/versions/1/tickets` && method === 'POST') {
@@ -2891,6 +2896,20 @@ export async function serveUnder(page: Pick<Page, 'route'>, base: string) {
       return route.fulfill({ response, body: html });
     },
   );
+}
+
+/**
+ * Records every read of content from the REST API (`…/content`): its path, whether the ticket was in the header and
+ * whether it was in the address. The ticket must never be in an address (logs, the clipboard and the download list keep it).
+ */
+export function contentReads(page: Page) {
+  const reads: { path: string; header: boolean; inUrl: boolean }[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (!url.pathname.startsWith('/alfresco/api/') || !url.pathname.endsWith('/content')) return;
+    reads.push({ path: url.pathname, header: !!r.headers().authorization?.startsWith('Basic '), inUrl: /ticket/i.test(url.search) });
+  });
+  return reads;
 }
 
 export async function login(page: Page, state?: MockState, path = '/') {

@@ -5,6 +5,7 @@
  */
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import { ticketHeaders } from '../api/client';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 (globalThis as unknown as { pdfjsLib: typeof pdfjsLib }).pdfjsLib = pdfjsLib;
@@ -17,7 +18,8 @@ const assetBase = new URL(
 ).href;
 
 /**
- * Opens a PDF with range requests, without fetching the whole file up front.
+ * Opens a PDF with range requests, without fetching the whole file up front. `url` is a repository address without
+ * the session ticket (`contentPath`, `renditionPath`): every request sends the ticket in the Authorization header.
  * The worker is created here, so `close(force)` can end it: `close()` destroys the document first
  * (once nothing is pending); `close(true)` terminates the worker at once. Destroying a document
  * with work pending makes pdf.js raise errors inside the worker that no one can catch, and a thread
@@ -27,6 +29,7 @@ export function openPdf(url: string) {
   const port = new Worker(workerUrl, { type: 'module' });
   const task = pdfjsLib.getDocument({
     url,
+    httpHeaders: ticketHeaders(),
     worker: pdfjsLib.PDFWorker.create({ port }),
     disableAutoFetch: true,
     disableStream: true,

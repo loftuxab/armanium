@@ -260,7 +260,7 @@ test('details sheet: same content as the panel, an action dialog that fits, a pr
   await info.click();
   await expect(sheet(page).getByRole('heading', { name: 'report.pdf' })).toBeVisible();
   await expect(sheet(page).getByRole('tab')).toHaveText(['Properties', 'Permissions', 'Versions', /^Comments/]);
-  await expect(sheet(page).getByRole('list', { name: 'Document actions' }).getByRole('link', { name: 'Download' })).toBeVisible();
+  await expect(sheet(page).getByRole('list', { name: 'Document actions' }).getByRole('button', { name: 'Download', exact: true })).toBeVisible();
   const sheetBox = await box(sheet(page));
   expect(sheetBox.height).toBeGreaterThan(844 * 0.8);
 

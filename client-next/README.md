@@ -419,6 +419,14 @@ PDFs open in pdf.js (`pdfjs-dist`, loaded lazily in its own chunk); browser-nati
 everything else through the `pdf` rendition. A missing rendition is requested and polled for
 about 30 s ("Preparing preview…"), then the page offers a download instead.
 
+The session ticket is never in an address. js-api's `getContentUrl` and `getRenditionUrl` add it as `alf_ticket`,
+and an address with the ticket ends up in server and proxy logs, the browser's download list and copied links, so
+the client builds its own (`contentPath`, `renditionPath`, `thumbnailPath` in `src/core/api/content.ts`) and sends
+the ticket in the `Authorization` header: images (thumbnails, `imgpreview`, image content) are read by
+`ContentImage` and shown from an object URL, thumbnails only once their card comes near the viewport; pdf.js gets
+the header through `httpHeaders` on every request, range requests included. The e2e mock answers 400 to any address
+with `alf_ticket`.
+
 The build copies pdf.js cMaps, standard fonts, wasm decoders and ICC profiles to
 `assets/pdfjs-<version>/` and names the worker `.js` (nginx serves `.mjs` without a JavaScript
 type); both resolve against `<base href>`, so a sub-path works. In dev they come from `node_modules`.
@@ -518,10 +526,14 @@ Checked on ACS 26.1:
 
 ### Download
 
-Download of one document goes straight to the browser. Several checked items, or any folder ("Download as zip"
-in its ⋯ menu and panel), become a zip (`src/core/actions/DownloadDialog.tsx`): a dialog shows the repository's
-progress (files and bytes added, announced) and Cancel (or Escape) cancels it; when it is ready the zip downloads.
-Available to readers. Checked on ACS 26.1:
+Download of one document reads its content with the ticket in the `Authorization` header (`fetchFile` in
+`src/core/api/downloads.ts`) and saves it from an object URL under the name in Content-Disposition (`saveFile`): never an
+address with the ticket (see Document preview). A read that takes more than 0.4 s shows a dialog with its progress
+(bytes, against the length when the answer gives one) and Cancel; a failed one says why. The whole file is held in
+memory until it is saved. Several checked items, or any folder ("Download as zip" in its ⋯ menu and panel), become a
+zip (`src/core/actions/DownloadDialog.tsx`): a dialog shows the repository's progress (files and bytes added,
+announced) and Cancel (or Escape) cancels it; when it is ready the zip is read and saved the same way, its progress in
+the same dialog. Available to readers. Checked on ACS 26.1:
 
 - `POST /downloads {nodeIds}` is 202 PENDING; `GET /downloads/{id}` gives IN_PROGRESS with `filesAdded`,
   `totalFiles`, `bytesAdded`, `totalBytes`, then DONE; the zip is `GET /nodes/{downloadId}/content`
@@ -1062,8 +1074,8 @@ Upload is a multipart `POST /nodes/{id}/children` (`src/core/api/upload.ts`). Ch
 
 A document's details (right panel on browse, search and the document page) have the tabs **Details** and
 **Versions**. The Versions tab lists the history newest first, ten at a time (Show more): label, major or minor,
-date, modifier, size and comment, the current version marked. Each version has a Download link (read permission
-is enough), with `can(node, 'update')` Revert and with `can(node, 'delete')` Delete (neither on the current one, which is
+date, modifier, size and comment, the current version marked. Each version has a Download button (read permission
+is enough; read and saved as Download is), with `can(node, 'update')` Revert and with `can(node, 'delete')` Delete (neither on the current one, which is
 the newest entry of the list, also when the cached node is older, and neither on the node's own label; with only one
 version there is no Revert or Delete). A version added between two pages is shown once. **Upload new version** is a registry
 action (row menu, quick actions, Versions tab), so a lock removes it everywhere (someone else's lock, and also the

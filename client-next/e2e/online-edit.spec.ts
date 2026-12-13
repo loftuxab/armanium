@@ -120,7 +120,7 @@ test.describe('the switch', () => {
   test('a user who may not update does not get the action', async ({ page }) => {
     await open(page, fixtures(), '/browse/lib?sel=budget', { config: ON, user: 'rita' });
     // The panel's actions have rendered (the reader's Download) before the absence of Edit online means anything.
-    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('link', { name: 'Download' })).toBeVisible();
+    await expect(details(page).getByRole('list', { name: 'Document actions' }).getByRole('button', { name: 'Download', exact: true })).toBeVisible();
     expect(await hasEdit(page)).toBe(false);
     expect(await menuOf(page, 'budget.xlsx')).toEqual(['View', 'Download', 'Download as…', 'Copy to…']);
   });

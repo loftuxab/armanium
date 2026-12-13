@@ -40,8 +40,8 @@ test('the third toggle shows one document at a time and Next and Previous move t
 
   // Sorted by name, the first is shown without changing the URL; the Folders section is as in every view.
   await expect(page.getByRole('main').getByRole('region', { name: /^Folders/ }).getByRole('link')).toHaveText(['Alpha', 'Beta', 'Big']);
-  await expect(image(page)).toHaveAttribute('src', /\/nodes\/budget\/renditions\/imgpreview\/content/, SLOW);
   await expect(image(page)).toHaveAttribute('alt', 'budget.xlsx');
+  await expect(image(page)).toHaveAttribute('src', /^blob:/, SLOW);
   await expect(image(page)).toHaveJSProperty('naturalWidth', 1, SLOW);
   await expect(caption(page)).toContainText('budget.xlsx');
   await expect(caption(page).locator('.preview-count')).toHaveText('1 / 5');
@@ -57,7 +57,8 @@ test('the third toggle shows one document at a time and Next and Previous move t
   await expect(caption(page)).toContainText('deck.pptx');
   await expect(caption(page).locator('.preview-count')).toHaveText('2 / 5');
   await expect(view(page).getByRole('status')).toHaveText('Document 2 of 5');
-  await expect(image(page)).toHaveAttribute('src', /\/nodes\/deck\/renditions\/imgpreview\/content/, SLOW);
+  await expect(image(page)).toHaveAttribute('alt', 'deck.pptx');
+  await expect(image(page)).toHaveAttribute('src', /^blob:/, SLOW);
   await expect(previous(page)).toBeEnabled();
 
   // Title and lock badge of the shown document are in the caption.

@@ -89,13 +89,16 @@ export function getStoredUsername(): string | null {
   return readStored('user');
 }
 
+/** The session ticket as an Authorization header, for requests made outside js-api (`ticketFetch`, pdf.js). */
+export const ticketHeaders = (): { Authorization: string } => ({ Authorization: `Basic ${btoa(getStoredTicket() ?? '')}` });
+
 /**
  * `fetch` for calls that bypass js-api (the plugin's webscripts, a content PUT): the session ticket authenticates in the
  * header, never in the URL. A refusal throws an Error with the HTTP `status` and the response text as message, as js-api
  * does, and a 401 ends the session like a 401 from js-api (see `onUnauthorized`).
  */
 export async function ticketFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Basic ${btoa(getStoredTicket() ?? '')}` } });
+  const res = await fetch(url, { ...init, headers: { ...init.headers, ...ticketHeaders() } });
   if (res.status === 401) sessionEnded();
   if (!res.ok) throw Object.assign(new Error(await res.text()), { status: res.status });
   return res;
