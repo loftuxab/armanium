@@ -932,6 +932,32 @@ setting for it (and the browser must be able to reach that address).
   repository, comparing or mail merge, sharing and favourite from the editor, and a view-only mode for users who
   cannot edit (they have no action).
 
+## Home page
+
+`/home` (`src/core/home/DashboardPage.tsx`), the first row of the left panel (**Home**, with a house icon, current there)
+and the first item of the mobile bottom navigation. Switched by `home` in `app.config.json`: `enabled` (default on) offers
+it, `start` (default off) makes `/` open it instead of the site visited last (see `docs/CONFIG.md`, Features). Three
+sections (`region`s named by their `h2`), side by side as far as the page is wide (at least 320px each), stacked on a phone:
+
+- **My recent documents**: documents the signed-in user created or modified in the last 30 days, newest first, 10 at a
+  time with Show more. One Search API request (`buildRecentRequest` in `src/core/api/home.ts`): `TYPE:"cm:content"`,
+  `cm:creator` or `cm:modifier` the user's id, `cm:modified` from local midnight 30 days ago, no working copies (the
+  original is listed), scoped like every search: the sites' document libraries plus Shared Files and My Files as far as
+  they are enabled and resolved (the request waits for the roots). Each row: type chip, name (opens the document page),
+  location (site title or root, then the folders) and how long ago it changed (the full date and time in `title`).
+- **Site activities**: the repository's activity feed of the user's sites (`GET /people/-me-/activities`, 20 at a time
+  with Show more), filtered by **Show**: Everyone, Mine (`who=me`) or Others (`who=others`). Each activity is a sentence
+  ("Ann Andersson added a document", "Bo Berg now has the role Site Collaborator"), the item's name, linked while it can
+  still exist (not after a delete; folders to the browse page, the rest to the document page), the site (linked) and how
+  long ago. The types shown in words are the document library's (file and folder added, updated, deleted, liked; the
+  batched `files-added`), comments and site membership (`mapActivity`); any other type reads "… did something in the
+  site". The feed is filled by the repository's activity jobs, so a change shows up after a short delay; an installation
+  with the feed switched off shows "Could not load this" in this section only.
+- **Favourites**: the navigation panel's paged favourites list.
+
+Not included: My tasks (workflows are deferred), My sites (the left panel lists them), arranging or hiding sections per
+user, activities of other kinds in words (wiki, blog, calendar, data lists).
+
 ## Trashcan
 
 The last section of the left panel (and of the mobile drawer) is **Trashcan**: one sentence saying that deleted
@@ -1154,9 +1180,9 @@ changes. What moves where:
 - **Drawer** (hamburger): the search field, the navigation panel (sites with pin, filter and more; folder tree;
   favourites; site filter; the Trashcan section), the language switch and Log out, in a modal from the left. It closes on Escape, the
   close button, a tap on the scrim and any navigation.
-- **Bottom navigation**: Browse (back to the folder browsed last), Search (the search page) and Favourites (the
-  `/favourites` page: the navigation panel's paged favourites list; it also works on a desktop, unlinked there).
-  Recent and Share are not included.
+- **Bottom navigation**: Home (the Home page, while `home.enabled`), Browse (back to the folder browsed last), Search
+  (the search page) and Favourites (the `/favourites` page: the navigation panel's paged favourites list; it also works on
+  a desktop, unlinked there). Share is not included.
 - **Browse**: no side panels. The breadcrumb shows the parent and the current folder; documents are a compact list
   (type, name, modified · size) or a two-column grid. A tap opens a document or folder; each row and card has a
   details button (and the toolbar one for the folder itself) in place of the ⋯ menu, which opens the details panel's
