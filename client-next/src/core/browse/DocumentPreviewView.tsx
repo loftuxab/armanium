@@ -103,6 +103,9 @@ export function DocumentPreviewView({
   const [waitingFrom, setWaitingFrom] = useState<number | null>(null);
   // Set at once when the page is asked for: presses in the same task still see the old state.
   const asking = useRef(false);
+  // The list when the page was asked for: until another list arrives the request is still on its way
+  // (loadingMore may only turn true a render later), so it is not asked for again.
+  const askedWith = useRef<typeof docs | null>(null);
   useEffect(() => {
     if (waitingFrom === null) {
       asking.current = false;
@@ -112,9 +115,10 @@ export function DocumentPreviewView({
     else if (docs.length > waitingFrom + 1) go(waitingFrom + 1);
     // Search (and any filtered list) may load a page with no new documents: keep asking while
     // more pages exist, otherwise drop the wait so Next is not stuck pending.
-    else if (loadingMore) return;
+    else if (loadingMore || docs === askedWith.current) return;
     else if (hasMore && onMore) {
       asking.current = true;
+      askedWith.current = docs;
       onMore();
     } else setWaitingFrom(null);
   }, [waitingFrom, index, docs, hasMore, loadingMore, onCurrent, onMore]);
@@ -126,6 +130,7 @@ export function DocumentPreviewView({
     if (from < docs.length - 1) go(from + 1);
     else if (hasMore && onMore) {
       asking.current = true;
+      askedWith.current = docs;
       setWaitingFrom(from);
       onMore();
     }
