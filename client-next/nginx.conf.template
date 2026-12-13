@@ -2,9 +2,19 @@ upstream alfresco_backend {
     server ${ALFRESCO_UPSTREAM};
 }
 
+# The access log leaves out query strings (of the request and of the referrer): they can carry
+# secrets, such as a session ticket from another client (alf_ticket) or a sign-in code.
+map $http_referer $referer_path {
+    "~^(?<path>[^?]*)" $path;
+}
+log_format noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" '
+                   '$status $body_bytes_sent "$referer_path" "$http_user_agent"';
+
 server {
     listen 80;
     server_name _;
+    # Set here, not beside log_format: at that level it would add to the image's default log, not replace it.
+    access_log /var/log/nginx/access.log noquery;
 
     root /usr/share/nginx/html;
     index index.html;
