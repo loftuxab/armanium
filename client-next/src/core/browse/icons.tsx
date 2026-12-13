@@ -19,6 +19,7 @@ export const ExpandIcon = () => <Icon><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20
 export const ChevronLeftIcon = () => <Icon size={22}><path d="M15 6l-6 6 6 6" /></Icon>;
 export const ChevronRightIcon = () => <Icon size={22}><path d="M9 6l6 6-6 6" /></Icon>;
 export const FolderIcon = () => <Icon size={18}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Icon>;
+export const HomeIcon = () => <Icon size={18}><path d="M3 11l9-7 9 7" /><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9" /></Icon>;
 export const LockIcon = () => <Icon size={11}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>;
 export const StarIcon = ({ filled }: { filled: boolean }) => (
   <Icon size={18} fill={filled ? 'currentColor' : 'none'}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" /></Icon>

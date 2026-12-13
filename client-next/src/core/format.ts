@@ -50,3 +50,20 @@ export function fileChip(mimeType: string | null, name: string, words = { image:
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).slice(0, 4).toUpperCase() : '';
   return { kind, label: ext || words.file };
 }
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['second', 60], ['minute', 60], ['hour', 24], ['day', 7], ['week', 4.35], ['month', 12], ['year', Infinity],
+];
+
+/** How long ago, for the UI language ("5 minutes ago", "för 2 timmar sedan", "há 3 dias"); '' without a date. */
+export function formatRelative(iso: string | null, language: Language, now = new Date()): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  let value = (date.getTime() - now.getTime()) / 1000;
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (Math.abs(value) < size) return format.format(Math.round(value), unit);
+    value /= size;
+  }
+  return '';
+}

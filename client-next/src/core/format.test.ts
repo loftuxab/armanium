@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileChip, formatDateTime, formatDay, formatNumber, formatSize } from './format';
+import { fileChip, formatDateTime, formatDay, formatNumber, formatRelative, formatSize } from './format';
 
 describe('formatSize', () => {
   it('scales to the largest fitting unit', () => {
@@ -68,5 +68,16 @@ describe('formatNumber and formatDay', () => {
     expect(formatDay('2024-01-31', 'en')).toBe('Jan 31, 2024');
     expect(formatDay('2024-01-31', 'sv')).toBe('31 jan. 2024');
     expect(formatDay('2024-01-31', 'pt-BR')).toBe('31 de jan. de 2024');
+  });
+});
+
+describe('formatRelative', () => {
+  const now = new Date('2026-12-13T12:00:00Z');
+  it('says how long ago in the UI language', () => {
+    expect(formatRelative('2026-12-13T11:55:00Z', 'en', now)).toBe('5 minutes ago');
+    expect(formatRelative('2026-12-10T12:00:00Z', 'en', now)).toBe('3 days ago');
+    expect(formatRelative('2026-12-12T12:00:00Z', 'pt-BR', now)).toBe('ontem');
+    expect(formatRelative(null, 'en', now)).toBe('');
+    expect(formatRelative('not a date', 'en', now)).toBe('');
   });
 });

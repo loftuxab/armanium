@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Link, useLocation } from 'react-router-dom';
-import { FolderIcon, MenuIcon, SearchIcon, StarIcon } from '../browse/icons';
+import { FolderIcon, HomeIcon, MenuIcon, SearchIcon, StarIcon } from '../browse/icons';
+import { getConfig } from '../config/config';
 import { useT } from '../i18n';
 import { NavPanel } from '../nav/NavPanel';
 import { searchOrigin } from '../search/common';
@@ -40,6 +41,7 @@ export function BottomNav() {
   const { pathname } = location;
   if (pathname.startsWith('/browse/')) lastFolder = pathname;
   const items = [
+    ...(getConfig().home.enabled ? [{ id: 'home', to: '/home', label: t('navHome'), icon: <HomeIcon />, current: pathname === '/home' }] : []),
     { id: 'browse', to: lastFolder, label: t('navBrowse'), icon: <FolderIcon />, current: pathname === '/' || /^\/(browse|site)\//.test(pathname) },
     {
       id: 'search',

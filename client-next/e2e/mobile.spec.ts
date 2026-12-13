@@ -183,10 +183,10 @@ test('drawer: navigating to a folder, a site or a favourite closes it', async ({
   await expect(drawer(page)).toBeVisible();
 });
 
-test('bottom navigation: three destinations, the current one marked, content never behind it', async ({ page }) => {
+test('bottom navigation: four destinations, the current one marked, content never behind it', async ({ page }) => {
   await open(page, '/browse/alpha');
   const links = bottomNav(page).getByRole('link');
-  await expect(links).toHaveText(['Browse', 'Search', 'Favourites']);
+  await expect(links).toHaveText(['Home', 'Browse', 'Search', 'Favourites']);
   await expect(bottomNav(page).getByRole('link', { name: 'Browse' })).toHaveAttribute('aria-current', 'page');
   await expect(bottomNav(page).locator('[aria-current]')).toHaveCount(1);
 

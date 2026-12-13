@@ -65,6 +65,13 @@ describe('parseConfig', () => {
     expect(warn).toHaveBeenCalledTimes(5);
   });
 
+  it('offers the Home page unless switched off, starts on it only when asked, and never starts on a page that is off', () => {
+    expect(DEFAULT_CONFIG.home).toEqual({ enabled: true, start: false });
+    expect(parseConfig({ home: { start: true } }).home).toEqual({ enabled: true, start: true });
+    expect(parseConfig({ home: { enabled: false, start: true } }).home).toEqual({ enabled: false, start: false });
+    for (const bad of [false, null, [], { enabled: 'no' }]) expect(parseConfig({ home: bad }).home).toEqual({ enabled: true, start: false });
+  });
+
   it('shows folder rules unless switched off, and refuses anything but { enabled: boolean }', () => {
     expect(DEFAULT_CONFIG.rules).toEqual({ enabled: true });
     expect(parseConfig({ rules: { enabled: false } }).rules).toEqual({ enabled: false });
@@ -82,11 +89,11 @@ describe('parseConfig', () => {
       defaultLanguage: 'sv',
       theme: { '--header-bg': '#003300', '--primary': '#005500' },
     };
-    // searchFacets, formsConfig, onlineEdit, sites, roots, auth, listings, classification and rules were added later; leaving them out keeps the defaults.
+    // searchFacets, formsConfig, onlineEdit, sites, roots, auth, listings, classification, rules and home were added later; leaving them out keeps the defaults.
     expect(parseConfig(json)).toEqual({
       ...json, searchFacets: DEFAULT_CONFIG.searchFacets, formsConfig: 'forms.config.json', onlineEdit: { enabled: false }, sites: DEFAULT_CONFIG.sites,
       roots: DEFAULT_CONFIG.roots, auth: { type: 'basic' }, listings: { columns: [], indicators: [] }, classification: { tags: true, categories: true },
-      rules: { enabled: true },
+      rules: { enabled: true }, home: { enabled: true, start: false },
     });
     expect(warn).not.toHaveBeenCalled();
   });
