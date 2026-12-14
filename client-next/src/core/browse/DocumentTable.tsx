@@ -135,7 +135,7 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
               )}
             >
               {checkable && <Cell><Checkbox slot="selection" className="check"><CheckBox /></Checkbox></Cell>}
-              <Cell>{folders ? <span className="folder-icon"><FolderIcon /></span> : <FileChip node={d} />}</Cell>
+              <Cell>{folders || d.isFolder ? <span className="folder-icon"><FolderIcon /></span> : <FileChip node={d} />}</Cell>
               {indicatorCol && <Cell><NodeIndicators node={d} view="list" /></Cell>}
               <Cell>
                 <span className="doc-name">
@@ -144,7 +144,7 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                   {!wide && <NodeIndicators node={d} view="list" />}
                 </span>
                 {d.title && <span className="doc-sub">{d.title}</span>}
-                {!wide && <span className="doc-sub">{formatDateTime(d.modifiedAt, language)}{!folders && ` · ${formatSize(d.sizeInBytes, language)}`}</span>}
+                {!wide && <span className="doc-sub">{formatDateTime(d.modifiedAt, language)}{!folders && !d.isFolder && ` · ${formatSize(d.sizeInBytes, language)}`}</span>}
                 {!wide && location && <span className="doc-sub">{location(d)}</span>}
                 {!wide && <PropertyLines node={d} view="list" />}
               </Cell>
@@ -157,8 +157,8 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                   </span>
                 </Cell>
               )}
-              {wide && !folders && <Cell><span className="mono">{d.versionLabel}</span></Cell>}
-              {wide && !folders && <Cell className="num">{formatSize(d.sizeInBytes, language)}</Cell>}
+              {wide && !folders && <Cell><span className="mono">{d.isFolder ? '' : d.versionLabel}</span></Cell>}
+              {wide && !folders && <Cell className="num">{d.isFolder ? '' : formatSize(d.sizeInBytes, language)}</Cell>}
               {columns.map((c) => <Cell key={c.property}>{formatValue(c, d, language, words)}</Cell>)}
               <Cell>{onInfo ? <InfoButton node={d} onInfo={onInfo} /> : <RowActions node={d} />}</Cell>
             </Row>

@@ -12,6 +12,9 @@ export const ListIcon = () => <Icon><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 1
 export const GridIcon = () => (
   <Icon><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></Icon>
 );
+export const TableIcon = () => (
+  <Icon><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M3 10h18M3 15h18M9 4v16" /></Icon>
+);
 export const CompactIcon = () => (
   <Icon><rect x="3" y="3" width="18" height="5" rx="1" /><rect x="3" y="9.5" width="18" height="5" rx="1" /><rect x="3" y="16" width="18" height="5" rx="1" /></Icon>
 );

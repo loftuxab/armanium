@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useSearchParams, type Location } from 'react-router-dom';
-import { parseHighlight, type SearchParams } from '../api/search';
+import { parseHighlight, type SearchHit, type SearchParams } from '../api/search';
 import type { RootKind } from '../api/roots';
 import { getConfig, type SearchFacetConfig } from '../config/config';
 import { useBrowseRoots, useCategory, useSite } from '../hooks/queries';
@@ -38,6 +38,18 @@ export function SiteTitle({ siteId }: { siteId: string }) {
 
 /** The name of a root in the UI language. */
 export const ROOT_LABEL: Record<RootKind, keyof Messages> = { shared: 'rootSharedFiles', my: 'rootMyFiles' };
+
+/** Where a hit is: its site or root, then its folders. */
+export function HitWhere({ hit }: { hit: SearchHit }) {
+  const t = useT();
+  return (
+    <>
+      {hit.siteId && <SiteTitle siteId={hit.siteId} />}
+      {hit.root && t(ROOT_LABEL[hit.root])}
+      {hit.folderPath.length > 0 && <span className="muted"> / {hit.folderPath.join(' / ')}</span>}
+    </>
+  );
+}
 
 const BUILT_IN_LABEL = {
   site: 'facetSite',

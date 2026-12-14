@@ -361,16 +361,22 @@ as the scope (so searching again does not widen it), and the root is asked for a
 
 ### Advanced search
 
-`/search/advanced` is a form-driven search. The core ships two forms (`CORE_SEARCH_FORMS` in
-`src/core/searchForms/config.ts`): `content` for documents (`cm:content`: name, title and description (contains), file
-type, and creation and modification date ranges) and `folder` for folders (`cm:folder`: name, title and description).
-A fork adds forms for its own types from `src/custom/` (`searchForms`, see `docs/FORK-GUIDE.md`, "Advanced search
-forms"); `getSearchForms` in `src/core/searchForms/registry.ts` offers core's first, then those. Empty fields are ignored. Submitting keeps the user on this page: the URL holds `form=content` and the
-filled `sf.*` values, the form stays filled so criteria can be refined, and results load below (paged with Show more).
-The form can collapse to a compact bar (like the side panels), with open/closed state in `localStorage`
-(`armanium.advancedSearch.formOpen`). **Close search** leaves the page the same way as on `/search` (back to where the
-search started). Entry points: the empty `/search` page, the command palette, or the route itself. The same `form` /
-`sf.*` parameters also work on `/search` (filter chips can remove individual fields).
+The advanced search is a collapsible section at the top of `/search`, not a page of its own: a form search is a search like any
+other, so it has the words, scope, facets (Refine), sort and the right panel (Details) of the page, and the same four views of
+the hits: **list** (with the hit highlights), **table** (the property columns; not on a phone), **grid** and **large preview**.
+Everything that defines the search is in the address, so it can be shared as a link: the form is `form=<id>` with `sf.<field>` or
+`sf.<field>.from` / `sf.<field>.to`, next to `q`, `site`, `f.<facet>` and the rest. A form search finds its form's kind of hits only
+(the document/folder chips are left out), and each filled field is a chip that can be removed.
+
+The core ships two forms (`CORE_SEARCH_FORMS` in `src/core/searchForms/config.ts`): `content` for documents (`cm:content`: name,
+title and description (contains), file type, and creation and modification date ranges) and `folder` for folders (`cm:folder`:
+name, title and description). An installation adds forms for its own types in `app.config.json` (`searchForms`, read at runtime,
+validated like `listings`; see `docs/CONFIG.md`), each with its own table `columns` if it wants; a fork can also register them
+from `src/custom/` (`searchForms`, see `docs/FORK-GUIDE.md`). `getSearchForms` in `src/core/searchForms/registry.ts` offers
+core's first, then the configured ones, then those. Empty fields are ignored. Submitting keeps the user on the page with the
+form filled so the criteria can be refined; results load below (paged with Show more). The section opens from the header's
+advanced search button, the command palette, the **Advanced search** button of the page, or a form search in the address; the old
+`/search/advanced` address redirects there. **Close search** leaves the page as on any search (back to where the search started).
 
 In the search text `*` and `?` are wildcards (`Lor*`, `pr?ject`), also inside a "quoted phrase". The operators `AND`, `OR` and `NOT`
 must be in upper case: words are joined with AND by default, `a OR b` finds either, `NOT b` leaves out what has `b`, and AND is

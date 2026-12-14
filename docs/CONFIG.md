@@ -56,6 +56,59 @@ A field facet in full:
 { "type": "field", "field": "cm:author", "label": { "en": "Author", "sv": "Författare" }, "size": 10 }
 ```
 
+### Advanced search forms
+
+`searchForms` adds forms for the repository's own types to the **Advanced search** section of the search page, after the
+built-in **Documents** (`cm:content`) and **Folders** (`cm:folder`) forms. It is read at runtime: no rebuild is needed. A form
+that cannot work is dropped with a warning in the browser console and the others stay. Forms can also be added in code from
+`src/custom/` (see `docs/FORK-GUIDE.md`); an id used twice keeps the first.
+
+| Key | Type | Default | Allowed values | What it does | Example |
+|-----|------|---------|----------------|--------------|---------|
+| `searchForms` | array of objects | `[]` | An array. Not an array: `[]`, with a warning. | The extra forms, in this order | `"searchForms": [ ... ]` |
+| `searchForms[].id` | string | none (required) | Letters, digits, `_` and `-`; not used by another form (`content` and `folder` are taken). | The form's id, in the URL as `form=<id>` | `"id": "case"` |
+| `searchForms[].label` | object, language to string | none (required) | As a `listings` label | The form's name in the **Search for** list | `"label": { "en": "Case folders" }` |
+| `searchForms[].title` | object, language to string | the `label` | As `label` | The heading of the form | `"title": { "en": "Find cases" }` |
+| `searchForms[].lead` | object, language to string | the text for its kind | As `label` | The text above the fields | |
+| `searchForms[].kind` | string | `"documents"` | `"documents"`, `"folders"` | What the hits are: a form of folders finds only folders | `"kind": "folders"` |
+| `searchForms[].appliesTo` | array of strings | none (required) | Prefixed type names, at least one. A name that is not prefixed drops the whole form (it would widen the search). | The types searched (`TYPE:`), subtypes included | `"appliesTo": ["acme:caseFolder"]` |
+| `searchForms[].fields` | array of objects | none (required) | At least one valid field | The fields, in this order | see below |
+| `searchForms[].fields[].id` | string | none (required) | Letters, digits, `_` and `-`; unique in the form | In the URL as `sf.<id>`. Switching forms keeps the values of fields with the same `id`. | `"id": "name"` |
+| `searchForms[].fields[].property` | string | none (required) | A prefixed property name; it must be indexed | The property searched | `"property": "acme:caseNumber"` |
+| `searchForms[].fields[].label` | object, language to string | none (required) | As `label` | The field's label | `"label": { "en": "Case number" }` |
+| `searchForms[].fields[].widget` | string | `"text"` | `"text"` (contains: the value with `*` around it unless the user typed `*` or `?`), `"dateRange"` (a from and to day, inclusive), `"select"` (one of `options`) | How the field is filled and searched | `"widget": "select"` |
+| `searchForms[].fields[].options` | array of objects, or `"mimetypes"` | none | Required for `select`. Each: `value` (in the URL), `label`, and `terms`, the property values the option matches (any of them). `"mimetypes"`: the file formats of the built-in file type field. | The choices | `[{ "value": "open", "label": { "en": "Open" }, "terms": ["Open", "OnHold"] }]` |
+| `searchForms[].columns` | array of objects | none: the `listings.columns` | As `listings.columns` | The property columns of the table view of this form's hits, instead of `listings.columns`. A column's `views` is not used there. | `"columns": [{ "property": "acme:caseNumber", "label": { "en": "Case number" } }]` |
+
+```json
+{
+  "searchForms": [
+    {
+      "id": "case",
+      "label": { "en": "Case folders", "pt-BR": "Pastas de caso" },
+      "kind": "folders",
+      "appliesTo": ["acme:caseFolder"],
+      "fields": [
+        { "id": "name", "property": "cm:name", "label": { "en": "Name", "pt-BR": "Nome" } },
+        { "id": "caseNumber", "property": "acme:caseNumber", "label": { "en": "Case number" } },
+        { "id": "created", "property": "cm:created", "widget": "dateRange", "label": { "en": "Created" } },
+        {
+          "id": "status", "property": "acme:caseStatus", "widget": "select", "label": { "en": "Status" },
+          "options": [
+            { "value": "active", "label": { "en": "Open or on hold" }, "terms": ["Open", "OnHold"] },
+            { "value": "closed", "label": { "en": "Closed" }, "terms": ["Closed"] }
+          ]
+        }
+      ],
+      "columns": [
+        { "property": "acme:caseNumber", "label": { "en": "Case number" } },
+        { "property": "acme:caseStatus", "label": { "en": "Status" } }
+      ]
+    }
+  ]
+}
+```
+
 ## Forms
 
 | Key | Type | Default | Allowed values | What it does | Example |
@@ -81,7 +134,8 @@ A field facet in full:
 
 ## Listings
 
-Extra property columns and status indicators in the browse page's folder and document listings. Not on the search page,
+Extra property columns and status indicators in the browse page's folder and document listings, and the columns of the search page's table view
+(unless the form searched has its own `columns`, see "Advanced search forms"). Not on the other lists of the search page,
 Favourites, the trashcan or the details panel. Left out, nothing changes.
 
 | Key | Type | Default | Allowed values | What it does | Example |
@@ -171,7 +225,7 @@ OpenID Connect in full:
 
 ## Complete example
 
-This is the shipped `client-next/public/app.config.json` with `listings`, `classification` and `rules` added at their defaults (the shipped file leaves them out).
+This is the shipped `client-next/public/app.config.json` with `listings`, `searchForms`, `classification` and `rules` added at their defaults (the shipped file leaves them out).
 It lists the defaults, except for `auth`, which is left out (password login). A `listings` block in use is shown under "Listings".
 
 ```json
@@ -195,7 +249,8 @@ It lists the defaults, except for `auth`, which is left out (password login). A 
   "classification": { "tags": true, "categories": true },
   "rules": { "enabled": true },
   "onlineEdit": { "enabled": false },
-  "listings": { "columns": [], "indicators": [] }
+  "listings": { "columns": [], "indicators": [] },
+  "searchForms": []
 }
 ```
 

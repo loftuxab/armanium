@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, GridList, GridListItem, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import type { AppNode } from '../api/nodes';
 import { effectiveSort, searchQuery, stripMarks, textQuery, type HighlightField, type SearchHit, type SearchParams, type SearchSort, type SearchType } from '../api/search';
 import type { SearchFacetConfig } from '../config/config';
 import { DocumentPreviewView } from '../browse/DocumentPreviewView';
-import { InfoButton, selectedOf } from '../browse/DocumentTable';
+import { DocumentTable, InfoButton, selectedOf } from '../browse/DocumentTable';
 import { FileChip, NodeBadges } from '../browse/FileChip';
-import { ExpandIcon, FilterIcon, FolderIcon, GridIcon, ListIcon } from '../browse/icons';
+import { ExpandIcon, FilterIcon, FolderIcon, GridIcon, ListIcon, TableIcon } from '../browse/icons';
 import { ShowMore } from '../browse/ShowMore';
 import { formatDateTime, formatDay, formatNumber, formatSize } from '../format';
 import { usePersistedState } from '../hooks/usePersistedState';
@@ -26,8 +27,10 @@ import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
 import { localText } from '../browse/listings';
+import { SearchFormPanel } from '../searchForms/SearchFormPanel';
 import { getSearchForm } from '../searchForms/registry';
-import { closeSearchTarget, Highlight, ROOT_LABEL, SiteTitle, useCategoryTitle, useFacetLabel, useOpenHit, useSearchState, useSiteTitle, type SearchEdit } from './common';
+import { hasFormValues } from '../searchForms/compile';
+import { closeSearchTarget, Highlight, HitWhere, ROOT_LABEL, useCategoryTitle, useFacetLabel, useOpenHit, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
 import { parseSearchView, SEARCH_VIEW_KEY } from './searchView';
 
@@ -103,7 +106,9 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
         let text: string;
         if (typeof value === 'string') {
           if (!value.trim()) return [];
-          text = `${label}: ${value}`;
+          // A select's value is the option's id in the URL; the chip says what the user picked.
+          const option = field.widget === 'select' ? field.options?.find((o) => o.value === value) : undefined;
+          text = `${label}: ${option ? localText(option.label, language, option.value) : value}`;
         } else {
           if (!value.from && !value.to) return [];
           const from = value.from && formatDay(value.from, language);
@@ -169,6 +174,8 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
   );
 }
 
+const hitLocation = (doc: AppNode) => <HitWhere hit={doc as SearchHit} />;
+
 const hitPart = (hit: SearchHit, part: 'type' | 'badges' | 'details') => `hit-${hit.id}-${part}`;
 /** The row is named by the name alone (`textValue`, also used by typeahead); everything else describes it. */
 const hitDescribedBy = (hit: SearchHit) => (['type', 'badges', 'details'] as const).map((part) => hitPart(hit, part)).join(' ');
@@ -197,11 +204,7 @@ function HitRow({ hit }: { hit: SearchHit }) {
         </span>
         <div className="hit-details" id={hitPart(hit, 'details')}>
           {hit.title && <span className="doc-sub">{hit.title}</span>}
-          <span className="hit-where">
-            {hit.siteId && <SiteTitle siteId={hit.siteId} />}
-            {hit.root && t(ROOT_LABEL[hit.root])}
-            {hit.folderPath.length > 0 && <span className="muted"> / {hit.folderPath.join(' / ')}</span>}
-          </span>
+          <span className="hit-where"><HitWhere hit={hit} /></span>
           {snippet && <p className="hit-snippet">… <Highlight snippet={snippet} /> …</p>}
           <span className="hit-meta">
             <span>{t('hitModified', { date: formatDateTime(hit.modifiedAt, language), user: hit.modifiedBy })}</span>
@@ -278,9 +281,25 @@ export function SearchPage() {
   const change = useChangeSearch();
   const { state } = useLocation();
   const { params, facets, selectedId, update, rootFailed } = useSearchState();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // The form section is open for a form search; the header's advanced search button and the palette open it too
+  // (router state `advanced`, taken once so that a later change of the search does not open it again).
+  const [formOpen, setFormOpen] = useState(!!params.formId || !!(state as { advanced?: boolean } | null)?.advanced);
+  useEffect(() => {
+    if (params.formId) setFormOpen(true);
+  }, [params.formId]);
+  useEffect(() => {
+    const { advanced, ...rest } = (state ?? {}) as { advanced?: boolean };
+    if (!advanced) return;
+    setFormOpen(true);
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: Object.keys(rest).length ? rest : null });
+  }, [state]);
   // On a phone the header's field is in the drawer: the page has its own, and the panels open in sheets.
   const mobile = useIsMobile();
-  const [view, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
+  const [savedView, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
+  // The table has no room on a phone: its hits are the list there.
+  const view = mobile && savedView === 'table' ? 'list' : savedView;
   const [infoOpen, setInfoOpen] = useState(false);
   useOpenForDraft(mobile, [selectedId], setInfoOpen);
   const close = (
@@ -289,6 +308,7 @@ export function SearchPage() {
       {mobile && <HeaderSearch siteId={null} chips />}
     </>
   );
+  const formPanel = <SearchFormPanel params={params} update={update} open={formOpen} onOpenChange={setFormOpen} />;
   // In every state of the page: unsaved properties carried over from the side panel need it (useOpenForDraft).
   const details = mobile && (
     <Sheet side="bottom" isOpen={infoOpen} onClose={() => closeAsking(() => setInfoOpen(false))} title={t('panelDetails')}>
@@ -301,6 +321,8 @@ export function SearchPage() {
   const category = useCategoryTitle(params.category).path;
   const text = params.text.trim();
   const noSearch = searchQuery(params) === null;
+  const formProfile = params.formId && hasFormValues(params.form) ? getSearchForm(params.formId) : undefined;
+  const formSearch = !!formProfile;
   const hasWords = textQuery(params.text) !== null;
   // A removed chip takes focus with it: once the URL shows the new search, focus goes to the chip now
   // in its place, or to the page's heading when none is left (as the PageHeading rule does for a new page).
@@ -325,10 +347,8 @@ export function SearchPage() {
     return (
       <div className="search-page">
         {close}
+        {formPanel}
         <StateMessage title={t('searchTitle')} text={t('searchStartText')} />
-        <p className="advanced-search-entry">
-          <Link to="/search/advanced" state={state}>{t('advancedSearchLink')}</Link>
-        </p>
         {details}
       </div>
     );
@@ -337,6 +357,7 @@ export function SearchPage() {
     return (
       <div className="search-page">
         {close}
+        {formPanel}
         <StateMessage role="alert" title={t('searchErrorTitle')} text={t('searchErrorText')} />
         {details}
       </div>
@@ -382,6 +403,7 @@ export function SearchPage() {
 
   return (
     <div className="search-page" aria-busy={loading}>
+      {formPanel}
       <div className="search-head">
         {close}
         {/* The count and the scope are announced whenever a search finishes. */}
@@ -392,7 +414,8 @@ export function SearchPage() {
         {mobile && <FilterSheet params={params} total={loading ? null : total} update={update} />}
         <ActiveFilters params={params} facets={facets} buckets={first?.facets ?? {}} update={update} focusAfter={focusAfter} />
         <div className="search-bar">
-          <ToggleButtonGroup
+          {/* A form search finds the form's kind of hits only. */}
+          {!formSearch && <ToggleButtonGroup
             className="type-tabs"
             aria-label={t('hitType')}
             selectionMode="single"
@@ -409,7 +432,7 @@ export function SearchPage() {
                 {count(type) !== null && <span className="type-count">{formatNumber(count(type)!, language)}</span>}
               </ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </ToggleButtonGroup>}
           <div className="search-bar-tools">
             <label className="sort-field">
               {t('searchSort')}
@@ -427,6 +450,11 @@ export function SearchPage() {
               <ToggleButton aria-label={t('viewList')} isSelected={view === 'list'} onChange={() => setView('list')}>
                 <ListIcon />
               </ToggleButton>
+              {!mobile && (
+                <ToggleButton aria-label={t('viewTable')} isSelected={view === 'table'} onChange={() => setView('table')}>
+                  <TableIcon />
+                </ToggleButton>
+              )}
               <ToggleButton aria-label={t('viewGrid')} isSelected={view === 'grid'} onChange={() => setView('grid')}>
                 <GridIcon />
               </ToggleButton>
@@ -466,7 +494,24 @@ export function SearchPage() {
         )
       ) : (
         <>
-          {view === 'grid' ? (
+          {view === 'table' ? (
+            // The same table as a folder's documents, with where each one is, and the columns of the form searched.
+            <DocumentTable
+              docs={hits}
+              currentId={selectedId}
+              onCurrent={select}
+              checked={NONE}
+              onCheck={() => {}}
+              onOpen={(id) => {
+                const hit = hits.find((h) => h.id === id);
+                if (hit) open(hit);
+              }}
+              checkable={false}
+              location={hitLocation}
+              label={t('searchResults')}
+              columns={formProfile?.columns}
+            />
+          ) : view === 'grid' ? (
             <SearchHitGrid
               hits={hits}
               selectedId={selectedId}

@@ -26,6 +26,22 @@ async function toSwedish(page: Page) {
   await expect(drawer(page)).toHaveCount(0);
 }
 
+test('the advanced search section: closed, open, and with a form search (no overflow, touch targets, axe)', async ({ page }) => {
+  await login(page, undefined, '/search');
+  const toggle = main(page).getByRole('button', { name: 'Advanced search', exact: true });
+  await expect(toggle).toBeVisible();
+  await checkView(page);
+  await toggle.click();
+  await expect(main(page).getByRole('textbox', { name: 'Name' })).toBeVisible();
+  await checkView(page);
+  await main(page).getByRole('textbox', { name: 'Name' }).fill('report');
+  await main(page).locator('.advanced-search-form').getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(hitRows(page).filter({ hasText: 'report.pdf' })).toBeVisible();
+  // No table on a phone: its hits are the cards.
+  await expect(page.getByRole('group', { name: 'Document view' }).getByRole('button', { name: 'Table view' })).toHaveCount(0);
+  await checkView(page);
+});
+
 test.describe('views: overflow, touch targets and axe', () => {
   for (const language of ['en', 'sv'] as const) {
     test(`results, Filter sheet, details sheet, no results, no search (${language})`, async ({ page }) => {

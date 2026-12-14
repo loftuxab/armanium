@@ -407,7 +407,7 @@ test('keyboard only: search, refine, choose a hit and open it', async ({ page })
   await page.keyboard.press('Tab');
   await expect(sortBox(page)).toBeFocused();
   const view = page.getByRole('group', { name: 'Document view' });
-  for (const name of ['List view', 'Grid view', 'Large preview']) {
+  for (const name of ['List view', 'Table view', 'Grid view', 'Large preview']) {
     await page.keyboard.press('Tab');
     await expect(view.getByRole('button', { name })).toBeFocused();
   }

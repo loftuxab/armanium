@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Form, Input, TextField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
-import { NavLink, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getConfig } from '../config/config';
 import { confirmLeave } from '../forms/leaveGuard';
@@ -221,17 +221,16 @@ export function HeaderSearch({ siteId, root = null, chips = false }: { siteId: s
       )}
       <Button type="submit" className="header-search-btn">{t('searchButton')}</Button>
       {!chips && (
-        // Part of the search control; the advanced page keeps this search's origin for Close search.
-        <NavLink
-          to="/search/advanced"
-          end
-          state={searchOrigin(location)}
+        // Part of the search control: opens the advanced search section of the search page, keeping a search shown there.
+        <Link
+          to={{ pathname: '/search', search: onSearch ? location.search : '' }}
+          state={{ ...searchOrigin(location), advanced: true }}
           className="header-advanced"
           aria-label={t('advancedSearchLink')}
           title={t('advancedSearchLink')}
         >
           <SlidersIcon />
-        </NavLink>
+        </Link>
       )}
       {chips && (
         <ToggleButtonGroup

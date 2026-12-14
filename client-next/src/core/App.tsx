@@ -9,7 +9,7 @@ import { EditorPage } from './pages/EditorPage';
 import { NewDocumentPage } from './pages/NewDocumentPage';
 import { FavouritesPage } from './pages/FavouritesPage';
 import { SearchPage } from './search/SearchPage';
-import { AdvancedSearchPage } from './searchForms/AdvancedSearchPage';
+import { AdvancedSearchRedirect } from './searchForms/AdvancedSearchRedirect';
 import { Shell } from './shell/Shell';
 import { TrashcanPage } from './trashcan/TrashcanPage';
 
@@ -42,7 +42,7 @@ export default function App() {
         <Route path="shared" element={<RootPage kind="shared" />} />
         <Route path="my" element={<RootPage kind="my" />} />
         <Route path="browse/:folderId" element={<BrowsePage />} />
-        <Route path="search/advanced" element={<AdvancedSearchPage />} />
+        <Route path="search/advanced" element={<AdvancedSearchRedirect />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="document/:id" element={<DocumentPage />} />
         <Route path="favourites" element={<FavouritesPage />} />

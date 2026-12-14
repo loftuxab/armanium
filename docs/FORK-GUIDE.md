@@ -163,8 +163,10 @@ A key that is not in `Messages` is a type error. A language you leave out keeps 
 
 ### 3. Advanced search forms
 
-The advanced search (`/search/advanced`) offers core's two forms, **Documents** (`cm:content`) and **Folders**
-(`cm:folder`), in its **Search for** list. `searchForms` adds forms for your own types after them.
+The advanced search is a section of the search page (`/search`) and offers core's two forms, **Documents** (`cm:content`)
+and **Folders** (`cm:folder`), in its **Search for** list. Most installations add forms for their own types in
+`app.config.json` (`searchForms`, no rebuild; see `docs/CONFIG.md`, "Advanced search forms"). A fork can also register them in
+code, as below, when a form needs more than the configuration says. They come after the configured ones.
 `SearchFormProfile` is defined in `src/core/searchForms/config.ts`.
 
 | Field | Type | Meaning |
@@ -176,6 +178,7 @@ The advanced search (`/search/advanced`) offers core's two forms, **Documents** 
 | `kind` | `'documents' \| 'folders'` | What the hits are listed as. |
 | `appliesTo` | `string[]` | Types, prefixed. A hit has one of them or a subtype (`TYPE:` in the query). |
 | `fields` | `SearchFormField[]` | The fields, in this order. |
+| `columns` | `ListingColumn[]` | Optional. The property columns of the table view of this form's hits; default `listings.columns` of `app.config.json`. |
 
 A field:
 
