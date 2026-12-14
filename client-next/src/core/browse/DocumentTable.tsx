@@ -1,7 +1,7 @@
 import { useRef, type ComponentProps, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button, Cell, Checkbox, Column, Row, Table, TableBody, TableHeader, type Key, type Selection } from 'react-aria-components';
 import type { AppNode } from '../api/nodes';
-import { getConfig } from '../config/config';
+import { getConfig, type ListingColumn } from '../config/config';
 import { formatDateTime, formatSize } from '../format';
 import { useLanguage, useT } from '../i18n';
 import { RowActions } from '../actions/ActionMenu';
@@ -82,16 +82,18 @@ export interface DocumentTableProps extends DocumentListProps {
   label?: string;
   /** Folder hits (advanced search for folders): a folder icon, no version or size. */
   folders?: boolean;
+  /** The property columns instead of `listings.columns` (a search form's own). */
+  columns?: ListingColumn[];
 }
 
-export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, onOpen, onInfo, checkable = true, location, label, folders = false }: DocumentTableProps) {
+export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, onOpen, onInfo, checkable = true, location, label, folders = false, columns: own }: DocumentTableProps) {
   const t = useT();
   const { language } = useLanguage();
   const { wrapperProps, onAction } = useCurrentFollowsFocus({ onCurrent, onOpen, onInfo });
   const wide = !onInfo;
   const { listings } = getConfig();
   // The compact (mobile) table has no room: its columns are lines under the name.
-  const columns = wide ? columnsFor(listings.columns, 'list', docs) : [];
+  const columns = wide ? columnsFor(own ?? listings.columns, 'list', docs) : [];
   const indicatorCol = wide && hasIndicators(listings.indicators, 'list', docs);
   const words = { yes: t('formYes'), no: t('formNo') };
   return (

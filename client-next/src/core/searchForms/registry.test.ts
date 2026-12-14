@@ -35,7 +35,7 @@ describe('mergeSearchForms', () => {
     ], warn);
     expect(merged.map((f) => f.id)).toEqual(['content', 'folder', 'case']);
     expect(warn).toHaveBeenCalledTimes(8);
-    expect(warn.mock.calls[0][0]).toBe('search forms: ignoring "content" from src/custom (the id is taken)');
+    expect(warn.mock.calls[0][0]).toBe('search forms: ignoring search form "content" (the id is taken)');
   });
 
   it('a custom form compiles to its own type and fields', () => {

@@ -1,3 +1,4 @@
+import type { ListingColumn } from '../config/config';
 import type { LocalText } from '../forms/formsConfig';
 
 /** How a filled field becomes an AFTS clause. */
@@ -43,6 +44,11 @@ export interface SearchFormProfile {
   kind: 'documents' | 'folders';
   appliesTo: string[];
   fields: SearchFormField[];
+  /**
+   * The columns of the table view of this form's hits, as in `listings.columns` of app.config.json.
+   * Absent: the `listings.columns` that apply to the hits.
+   */
+  columns?: ListingColumn[];
 }
 
 const mime = (value: string, label: LocalText, ...terms: string[]): SearchFormOption => ({ value, label, terms });

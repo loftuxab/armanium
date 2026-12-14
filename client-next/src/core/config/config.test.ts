@@ -82,10 +82,10 @@ describe('parseConfig', () => {
       defaultLanguage: 'sv',
       theme: { '--header-bg': '#003300', '--primary': '#005500' },
     };
-    // searchFacets, formsConfig, onlineEdit, sites, roots, auth, listings, classification and rules were added later; leaving them out keeps the defaults.
+    // searchFacets, formsConfig, onlineEdit, sites, roots, auth, listings, searchForms, classification and rules were added later; leaving them out keeps the defaults.
     expect(parseConfig(json)).toEqual({
       ...json, searchFacets: DEFAULT_CONFIG.searchFacets, formsConfig: 'forms.config.json', onlineEdit: { enabled: false }, sites: DEFAULT_CONFIG.sites,
-      roots: DEFAULT_CONFIG.roots, auth: { type: 'basic' }, listings: { columns: [], indicators: [] }, classification: { tags: true, categories: true },
+      roots: DEFAULT_CONFIG.roots, auth: { type: 'basic' }, listings: { columns: [], indicators: [] }, searchForms: [], classification: { tags: true, categories: true },
       rules: { enabled: true },
     });
     expect(warn).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import { custom } from '../../custom';
+import { getConfig } from '../config/config';
 import { CORE_SEARCH_FORMS, type SearchFormProfile } from './config';
 
 // Ids end up in the URL (`form=<id>`, `sf.<id>=`).
@@ -36,7 +37,7 @@ export function mergeSearchForms(
   for (const form of extra) {
     const why = problem(form, taken);
     if (why) {
-      warn(`search forms: ignoring "${form.id}" from src/custom (${why})`);
+      warn(`search forms: ignoring search form "${form.id}" (${why})`);
       continue;
     }
     taken.add(form.id);
@@ -46,10 +47,15 @@ export function mergeSearchForms(
 }
 
 let all: SearchFormProfile[] | undefined;
+let allFor: unknown;
 
-/** The forms offered by the advanced search: core's, then the ones src/custom registers. */
+/** The forms offered by the advanced search: core's, then those of app.config.json, then the ones src/custom registers. */
 export function getSearchForms(): SearchFormProfile[] {
-  all ??= mergeSearchForms(CORE_SEARCH_FORMS, custom.searchForms);
+  const config = getConfig();
+  if (!all || allFor !== config) {
+    all = mergeSearchForms(CORE_SEARCH_FORMS, [...config.searchForms, ...(custom.searchForms ?? [])]);
+    allFor = config;
+  }
   return all;
 }
 

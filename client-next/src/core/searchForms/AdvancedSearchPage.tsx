@@ -551,6 +551,7 @@ export function AdvancedSearchPage() {
                   location={hitLocation}
                   label={t('searchResults')}
                   folders={folders}
+                  columns={profile.columns}
                 />
               )}
               {more}

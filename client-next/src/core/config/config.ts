@@ -1,5 +1,7 @@
 import { loadFormsConfig, type LocalText } from '../forms/formsConfig';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n/languages';
+import type { SearchFormProfile } from '../searchForms/config';
+import { parseSearchForms } from '../searchForms/parse';
 
 export interface AppConfig {
   appName: string;
@@ -23,6 +25,8 @@ export interface AppConfig {
   auth: { type: 'basic' } | { type: 'oidc'; oidc: OidcConfig };
   /** Extra property columns and status indicators in the browse listings. */
   listings: { columns: ListingColumn[]; indicators: ListingIndicator[] };
+  /** Advanced search forms for the repository's own types, offered after the built-in Documents and Folders forms. */
+  searchForms: SearchFormProfile[];
   /** Tags and categories in the Properties tab (off: that part is hidden and never requested). */
   classification: { tags: boolean; categories: boolean };
   /** Folder rules: the Rules tab and the listing indicator (off: neither, and no rule requests). */
@@ -124,6 +128,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   roots: { sharedFiles: true, myFiles: true },
   auth: { type: 'basic' },
   listings: { columns: [], indicators: [] },
+  searchForms: [],
   classification: { tags: true, categories: true },
   rules: { enabled: true },
 };
@@ -264,11 +269,11 @@ export function parseConfig(json: unknown): AppConfig {
   return {
     appName: str('appName'), logoText: str('logoText'), logoUrl, languages, defaultLanguage, theme,
     searchFacets: parseSearchFacets(raw.searchFacets, warn), formsConfig, onlineEdit, sites, roots,
-    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), classification, rules,
+    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), searchForms: parseSearchForms(raw.searchForms, warn), classification, rules,
   };
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** An unusable `oidc` block is a config error like any other: the default (password login) is used. */
 function parseAuth(raw: unknown, warn: (field: string, why: string) => void): AppConfig['auth'] {
@@ -328,10 +333,10 @@ function parseSearchFacets(raw: unknown, warn: (field: string, why: string) => v
   return facets;
 }
 
-type Warn = (field: string, why: string) => void;
+export type Warn = (field: string, why: string) => void;
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
 
-function localText(raw: unknown, at: string, warn: Warn): LocalText | undefined {
+export function localText(raw: unknown, at: string, warn: Warn): LocalText | undefined {
   if (!isObject(raw)) {
     if (raw !== undefined) warn(at, 'expected an object with a text per language');
     return undefined;
@@ -363,7 +368,7 @@ function listingEntry(e: Record<string, unknown>, at: string, warn: Warn): Listi
   return entry;
 }
 
-function parseColumn(e: Record<string, unknown>, at: string, warn: Warn): ListingColumn | null {
+export function parseColumn(e: Record<string, unknown>, at: string, warn: Warn): ListingColumn | null {
   const entry = listingEntry(e, at, warn);
   if (!entry) return null;
   const column: ListingColumn = entry;
