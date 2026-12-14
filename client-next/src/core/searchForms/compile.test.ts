@@ -20,8 +20,10 @@ describe('containsQuery', () => {
 describe('dateRangeQuery', () => {
   it('builds an inclusive local-day range', () => {
     const q = dateRangeQuery('cm:created', '2024-01-01', '2024-01-02');
-    expect(q).toMatch(/^cm:created:\["2024-01-01T/);
-    expect(q).toContain(' TO ');
+    // Local midnight, whatever the zone of the machine running the test.
+    const start = new Date(2024, 0, 1).toISOString();
+    const end = new Date(new Date(2024, 0, 3).getTime() - 1).toISOString();
+    expect(q).toBe(`cm:created:["${start}" TO "${end}"]`);
     expect(q?.endsWith(']')).toBe(true);
   });
 
