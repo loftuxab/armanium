@@ -203,6 +203,8 @@ In `app.config.json`:
 
 Only names starting with `--` and string values are accepted.
 
+A complete sample is in `client-next/public/theme.sample.css`: a theme in the colours of the Alfresco logo. Copy it over `theme.css` to try it.
+
 In `theme.css`:
 
 ```css

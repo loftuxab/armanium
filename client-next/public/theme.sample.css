@@ -1,0 +1,24 @@
+/* Sample theme: the colours of the Alfresco logo (purple #6E33FF, blue #52A1FF, green #06C9A4, yellow #F1CB60).
+   To try it, copy this file over theme.css. The logo itself is not included: set "logoUrl" in app.config.json.
+   The logo colours are used as they are only where white text or no text sits on them; text in a logo hue
+   is a darker shade of it, to keep 4.5:1 (WCAG 2.1 AA). */
+:root {
+  /* Purple: header and accent. White on it is 5.9:1. */
+  --header-bg: #6e33ff;
+  --header-text: #ffffff;
+  --primary: #6e33ff;
+  --primary-text: #4a1fc7;
+  --primary-soft: #efeaff;
+  /* Yellow: folders and search hit marks. */
+  --folder-bg: #fdf4d6;
+  --folder-text: #7a5600;
+  --highlight-bg: #fbefc4;
+  /* Green: working copies and the success tone. */
+  --working-copy-text: #006b57;
+  --working-copy-bg: #e0f8f3;
+  --indicator-success-text: #006b57;
+  --indicator-success-bg: #e0f8f3;
+  /* Blue: the info tone. */
+  --indicator-info-text: #0b4fa8;
+  --indicator-info-bg: #e6f1ff;
+}
