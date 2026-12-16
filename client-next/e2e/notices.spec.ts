@@ -15,7 +15,7 @@ const folderCards = (page: Page) => main(page).getByRole('region', { name: /^Fol
 const treeItem = (page: Page, name: string) => dialog(page).getByRole('tree').getByRole('treeitem', { name: new RegExp(`^${name}`) });
 
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
-const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/alfresco/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
+const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/repository/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
 
 async function pick(page: Page, names: string[]) {
   const chooser = page.waitForEvent('filechooser');

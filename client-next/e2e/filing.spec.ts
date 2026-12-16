@@ -14,7 +14,7 @@ const folders = (page: Page) => picker(page).getByRole('tree');
 const item = (page: Page, name: string | RegExp) => folders(page).getByRole('treeitem', { name: typeof name === 'string' ? new RegExp(`^${name}`) : name });
 
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
-const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/alfresco/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
+const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/repository/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
 
 /** Presses Tab until `target` has focus (keyboard-only paths). */
 async function tabTo(page: Page, target: Locator, max = 20) {

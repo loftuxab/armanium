@@ -1,3 +1,4 @@
+import { REPOSITORY } from './repository';
 import { apiLanguage, apis, getStoredTicket, httpStatus } from './client';
 import { getNode, mapNode, NODE_INCLUDE, type AppNode } from './nodes';
 import type { VersionInput } from './versions';
@@ -20,7 +21,7 @@ export async function unlockNode(nodeId: string): Promise<AppNode> {
   return mapNode(res.entry);
 }
 
-export const CMIS_BROWSER = '/alfresco/api/-default-/public/cmis/versions/1.1/browser/root';
+export const CMIS_BROWSER = `${REPOSITORY}/api/-default-/public/cmis/versions/1.1/browser/root`;
 
 /**
  * One CMIS browser-binding action, sent as multipart form (JSON is 400; no CSRF token is needed). The

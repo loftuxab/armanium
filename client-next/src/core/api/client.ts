@@ -1,3 +1,4 @@
+import { REPOSITORY } from './repository';
 import {
   AlfrescoApi,
   AuthenticationApi,
@@ -30,7 +31,8 @@ function sessionEnded() {
 function createApi(ticketEcm?: string): AlfrescoApi {
   const instance = new AlfrescoApi({
     hostEcm: window.location.origin,
-    contextRoot: 'alfresco',
+    // Under the app base path, see REPOSITORY.
+    contextRoot: REPOSITORY.slice(1),
     provider: 'ECM',
     authType: 'BASIC',
     ...(ticketEcm ? { ticketEcm } : {}),

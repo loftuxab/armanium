@@ -189,7 +189,7 @@ describe('finishLogin', () => {
     expect(Object.fromEntries(init.body as URLSearchParams)).toEqual({
       grant_type: 'authorization_code', code: 'C', redirect_uri: APP, client_id: 'web', code_verifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
     });
-    for (const path of ['/alfresco/api/-default-/public/authentication/versions/1/tickets/-me-', '/alfresco/api/-default-/public/alfresco/versions/1/people/-me-']) {
+    for (const path of ['/repository/api/-default-/public/authentication/versions/1/tickets/-me-', '/repository/api/-default-/public/alfresco/versions/1/people/-me-']) {
       expect(fetchMock).toHaveBeenCalledWith(`https://app.example.com${path}`, { headers: { Authorization: 'Bearer AT' } });
     }
     expect(storeSession).toHaveBeenCalledWith('TICKET_x', 'ann');

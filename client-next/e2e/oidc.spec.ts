@@ -23,7 +23,7 @@ interface Provider {
   token: URLSearchParams[];
   /** Every request the browser sent to the provider. */
   requests: string[];
-  /** `Authorization` of every request to `/alfresco`, by path. */
+  /** `Authorization` of every request to the repository, by path. */
   alfresco: { path: string; authorization: string }[];
 }
 
@@ -44,7 +44,7 @@ async function oidc(page: Page, {
   page.on('request', (request) => {
     const url = new URL(request.url());
     if (url.origin === ISSUER) provider.requests.push(url.pathname);
-    if (url.pathname.startsWith('/alfresco/')) provider.alfresco.push({ path: url.pathname, authorization: request.headers().authorization ?? '' });
+    if (url.pathname.startsWith('/repository/')) provider.alfresco.push({ path: url.pathname, authorization: request.headers().authorization ?? '' });
   });
   await page.route(`${ISSUER}/.well-known/openid-configuration`, (route) => route.fulfill({ json: DISCOVERY, headers: CORS }));
   await page.route(`${ISSUER}/authorize?*`, (route) => {
@@ -122,8 +122,8 @@ test('a deep link signs in through the provider and lands on the deep link', asy
   // The access token is sent to the two exchange calls only; everything after that carries the ticket.
   const bearer = provider.alfresco.filter((r) => r.authorization.startsWith('Bearer '));
   expect(bearer.map((r) => r.path).sort()).toEqual([
-    '/alfresco/api/-default-/public/alfresco/versions/1/people/-me-',
-    '/alfresco/api/-default-/public/authentication/versions/1/tickets/-me-',
+    '/repository/api/-default-/public/alfresco/versions/1/people/-me-',
+    '/repository/api/-default-/public/authentication/versions/1/tickets/-me-',
   ]);
   const rest = provider.alfresco.filter((r) => !r.authorization.startsWith('Bearer '));
   expect(rest.length).toBeGreaterThan(0);

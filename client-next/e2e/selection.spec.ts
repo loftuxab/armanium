@@ -20,7 +20,7 @@ const createButton = (page: Page) => main(page).getByRole('button', { name: 'Cre
 const SELECT_ALL = 'Control+a';
 
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
-const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/alfresco/api/-default-/public/alfresco/versions/1', '')}`);
+const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/repository/api/-default-/public/alfresco/versions/1', '')}`);
 
 test.describe('checking items', () => {
   test('by mouse: checkboxes on rows and folder cards; the toolbar becomes the selection bar; Clear', async ({ page }) => {

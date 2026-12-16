@@ -236,7 +236,7 @@ test('the mock refuses the same authority and role twice, as the repository does
   await mockBackend(page, { expired: false, extraNodes: nodes() });
   await page.goto('/');
   const body = { permissions: { locallySet: [allowed('ann', 'Consumer'), { authorityId: 'ann', name: 'Consumer', accessStatus: 'DENIED' }] } };
-  const res = await page.evaluate((b) => fetch('/alfresco/api/-default-/public/alfresco/versions/1/nodes/case', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => [r.status, (await r.json()).error.briefSummary]), body);
+  const res = await page.evaluate((b) => fetch('/repository/api/-default-/public/alfresco/versions/1/nodes/case', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => [r.status, (await r.json()).error.briefSummary]), body);
   expect(res).toEqual([400, '11040059 Duplicate node permissions, there is more than one permission with the same authority and name!']);
 });
 

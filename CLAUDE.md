@@ -27,7 +27,7 @@ M5 permissions — Permissions tab (local/inherited, names, site groups), change
 - Actions are offered from the repository's `allowableOperations` per node and user; the e2e mock
   must only return what the real API returns for the same `include` (it once hid a bug).
 
-- In `client-next/`: `npm run dev` (proxies `/alfresco` to localhost:8080), `npm run build`,
+- In `client-next/`: `npm run dev` (proxies `/repository` to the repository on localhost:8080), `npm run build`,
   `npm test` (Vitest), `npm run e2e` (Playwright + axe, mocked backend).
 - Image and container: `./gradlew buildClientImage` / `reloadClient`; served at http://localhost:8082.
   After changing `nginx.conf.template`, run `sh client-next/nginx-block-check.sh`.

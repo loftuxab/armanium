@@ -1,3 +1,4 @@
+import { REPOSITORY } from './repository';
 import type { Node } from '@alfresco/js-api';
 import { apis, ticketFetch } from './client';
 import { mapNode, NODE_INCLUDE, type AppNode } from './nodes';
@@ -98,7 +99,7 @@ export function uploadNewVersion(node: AppNode, file: File, input: VersionInput,
 export async function uploadConvertedVersion(node: AppNode, content: Blob, name: string, mimeType: string, comment: string, signal: AbortSignal): Promise<void> {
   if (!node.aspectNames.includes('cm:versionable')) await ensureVersionable(node.id);
   const query = new URLSearchParams({ majorVersion: 'false', name, comment });
-  await ticketFetch(`/alfresco/api/-default-/public/alfresco/versions/1/nodes/${encodeURIComponent(node.id)}/content?${query}`, {
+  await ticketFetch(`${REPOSITORY}/api/-default-/public/alfresco/versions/1/nodes/${encodeURIComponent(node.id)}/content?${query}`, {
     method: 'PUT',
     body: content,
     headers: { 'Content-Type': mimeType },

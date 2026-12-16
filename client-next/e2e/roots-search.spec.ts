@@ -7,7 +7,7 @@ import { checkView } from './mobile-helpers';
 // _SHARED_FILES_ and _REPOSITORY_, another user's home unreadable.
 test.use({ locale: 'en-US', timezoneId: 'UTC' });
 
-const API = '/alfresco/api/-default-/public/alfresco/versions/1';
+const API = '/repository/api/-default-/public/alfresco/versions/1';
 const SEARCH = /\/search\/versions\/1\/search$/;
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
 const main = (page: Page) => page.getByRole('main');
@@ -137,7 +137,7 @@ test.describe('the scope in the header', () => {
   /** The reply to a search the way the client builds one, limited by `ANCESTOR` to `folder`. */
   const ask = (page: Page, folder: string) =>
     page.evaluate(async (id) => {
-      const res = await fetch('/alfresco/api/-default-/public/search/versions/1/search', {
+      const res = await fetch('/repository/api/-default-/public/search/versions/1/search', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

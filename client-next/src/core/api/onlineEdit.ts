@@ -1,9 +1,10 @@
+import { REPOSITORY } from './repository';
 import { CONVERT_MIME, type ConvertTarget, type DocEditorConfig, type OnlineEditSettings } from '../onlineEdit/rules';
 import { ticketFetch } from './client';
 
 // The OnlyOffice plugin's webscripts (https://github.com/ONLYOFFICE/onlyoffice-alfresco), same origin like the
 // REST API. Checked on plugin 8.4.0, see README "Online editing".
-const SCRIPTS = '/alfresco/s';
+const SCRIPTS = `${REPOSITORY}/s`;
 const PLUGIN = `${SCRIPTS}/parashift/onlyoffice`;
 
 const pluginGet = async <T>(path: string): Promise<T> => JSON.parse(await (await ticketFetch(`${PLUGIN}/${path}`)).text()) as T;
@@ -62,7 +63,7 @@ const MAX_DOWNLOAD_URL = 2000;
  * The address `download-as` gave, as a path to read, or null. It is a server's answer that is used as a path, so it is
  * not cleaned but allowed: only that one shape (see DOWNLOAD_URL) passes, and its file name is not `.` or `..` in any
  * encoding (the server strips `;params` from each segment and then resolves `..`, so `..;` and the like are not names).
- * The result is resolved against `/alfresco/s/` as a second guard: same origin, under the content path.
+ * The result is resolved against the scripts path as a second guard: same origin, under the content path.
  */
 export function convertedFilePath(downloadUrl: unknown): string | null {
   if (typeof downloadUrl !== 'string' || downloadUrl.length > MAX_DOWNLOAD_URL) return null;

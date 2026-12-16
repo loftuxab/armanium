@@ -9,7 +9,7 @@ const comments = (page: Page) => list(page).getByRole('listitem');
 const addField = (page: Page) => details(page).getByRole('textbox', { name: /^(Add a comment|Skriv en kommentar)$/ });
 
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
-const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/alfresco/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
+const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/repository/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
 
 async function openComments(page: Page) {
   await commentsTab(page).click();

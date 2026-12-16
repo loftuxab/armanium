@@ -6,7 +6,7 @@ import { checkView, expectNoOverflow, expectTouchTargets } from './mobile-helper
 // Public/Private in the site edit. The mock answers as ACS 26.1 does (see "Site administration" in README.md).
 test.use({ locale: 'en-US' });
 
-const API = '/alfresco/api/-default-/public/alfresco/versions/1';
+const API = '/repository/api/-default-/public/alfresco/versions/1';
 const CREATORS_GROUP = 'GROUP_site_creators';
 
 const main = (page: Page) => page.getByRole('main');

@@ -28,16 +28,19 @@ server {
     # Block direct access to the solr API. Tomcat strips ";param" from every path
     # segment before routing, and then resolves any "..;" / ".;" dot-segment, so
     # both the solr path with parameters and such dot-segments are refused here.
-    location ~* "^/alfresco/(;[^/]*/)*(service|s|wcservice|wcs)(;[^/]*)?/(;[^/]*/)*api(;[^/]*)?/(;[^/]*/)*solr" {
+    location ~* "^/repository/(;[^/]*/)*(service|s|wcservice|wcs)(;[^/]*)?/(;[^/]*/)*api(;[^/]*)?/(;[^/]*/)*solr" {
         return 403;
     }
-    location ~ "^/alfresco/(.*/)?\.{1,2};" {
+    location ~ "^/repository/(.*/)?\.{1,2};" {
         return 403;
     }
 
-    # Proxy to the Alfresco repository: makes API calls same-origin (no CORS).
-    location /alfresco/ {
-        proxy_pass http://alfresco_backend;
+    # Proxy to the Alfresco repository: makes API calls same-origin (no CORS). The client asks for it
+    # under its own base path (the prefix is stripped above), and it is not named as the repository's
+    # context: a front proxy's route to an Alfresco at /alfresco on the same host can then never take
+    # these requests, or partly match them.
+    location /repository/ {
+        proxy_pass http://alfresco_backend/alfresco/;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

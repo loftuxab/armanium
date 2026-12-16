@@ -8,7 +8,7 @@ English/Swedish/Portuguese (Brazil) UI, login and the app shell. See `../docs/PL
 | Command | What it does |
 |---------|--------------|
 | `npm install` | Install dependencies |
-| `npm run dev` | Dev server on http://localhost:5173, proxies `/alfresco` to `http://localhost:8080` |
+| `npm run dev` | Dev server on http://localhost:5173, proxies `/repository` to `http://localhost:8080/alfresco` |
 | `npm run build` | Type-check (`tsc -b`) and build to `dist/`; also writes `dist/THIRD-PARTY-NOTICES.txt` (licences of the bundled packages) |
 | `npm test` | Vitest unit tests (pure logic) |
 | `npm run e2e` | Playwright + axe-core against the dev server, backend mocked. First run: `npx playwright install chromium` |
@@ -93,8 +93,12 @@ sessionStorage, `armanium.oidc.idToken`, for this only).
 Limits: no silent renew — when the ticket expires (401) the login page is shown, as for password login, and the user signs
 in again with the button; no password form in oidc mode; full-page redirect only (no popup).
 
-The web server and the dev proxy remove `WWW-Authenticate` from `/alfresco` responses: a Basic or Bearer challenge on a
+The web server and the dev proxy remove `WWW-Authenticate` from the repository's responses: a Basic or Bearer challenge on a
 401 would make the browser open its own login dialog and hold the request.
+
+The browser reaches the repository only through that proxy, at `repository/` under the app's base path (`/repository/...`,
+or `/client/repository/...` when served under `/client/`): `REPOSITORY` in `src/core/api/repository.ts`. The proxy maps it
+to the repository's own `/alfresco/...`, which is how the API paths in this file are written.
 
 ## Properties and forms configuration
 
@@ -858,7 +862,7 @@ setting for it (and the browser must be able to reach that address).
   plugin, no action, and `/edit/<id>` shows "Online editing is switched off". On: the client reads
   `GET /alfresco/s/parashift/onlyoffice/onlyoffice-settings` once (kept for an hour) to learn the editable formats; if
   that fails (404: the plugin is not installed) the action is left out and nothing is shown. The requests go through
-  the same-origin `/alfresco/s/...` path with the session ticket in the `Authorization` header, like the CMIS calls.
+  the same-origin proxy (`/repository/s/...`) with the session ticket in the `Authorization` header, like the CMIS calls.
 - **The action.** "Edit online" in the row menu, the details panel's More menu and the mobile document bar's More menu, for a file
   whose extension has the `edit` action in the plugin's settings (or `lossy-edit`, for txt and csv, when the plugin's
   settings switch it on), when the user has `update` on it and it is either free or already open in the editor

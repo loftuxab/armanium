@@ -19,7 +19,7 @@ describe('prepareFailure', () => {
 });
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const CONTENT = '/alfresco/s/slingshot/node/content/';
+const CONTENT = '/repository/s/slingshot/node/content/';
 const UUID = '0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8';
 const STORE = `slingshot/node/content/workspace/SpacesStore/${UUID}`;
 /** download-as answers with `downloadUrl`, then the address read gets `file`. */
@@ -35,7 +35,7 @@ describe('convertedContent', () => {
     const blob = await convertedContent('n1', 'docx');
     expect(await blob.text()).toBe('bytes');
     const [[url, init], [file, fileInit]] = fetchMock.mock.calls as unknown as [string, RequestInit][];
-    expect(url).toBe('/alfresco/s/parashift/onlyoffice/download-as');
+    expect(url).toBe('/repository/s/parashift/onlyoffice/download-as');
     expect(init).toMatchObject({ method: 'POST', body: '[{"nodeRef":"workspace://SpacesStore/n1","outputType":"docx"}]' });
     expect(file).toBe(`${CONTENT}workspace/SpacesStore/${UUID}/My+report+%C3%A5.docx`);
     expect(fileInit.redirect).toBe('error');
@@ -82,10 +82,10 @@ describe('convertedContent', () => {
     'slingshot/node/content/..%2f..%2fx',
     'slingshot/node/content/..%5c..%5cx',
     'slingshot\\node\\content\\..\\..\\x',
-    '//evil.example/alfresco/s/slingshot/node/content/a.docx',
-    'https://evil.example/alfresco/s/slingshot/node/content/a.docx',
+    '//evil.example/repository/s/slingshot/node/content/a.docx',
+    'https://evil.example/repository/s/slingshot/node/content/a.docx',
     '/x',
-    '/alfresco/s/parashift/onlyoffice/download-as',
+    '/repository/s/parashift/onlyoffice/download-as',
     'parashift/onlyoffice/prepare?nodeRef=x',
     'slingshot/node/content',
     '',
@@ -290,6 +290,6 @@ describe('createDocument', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await createDocument('f1', 'application/pdf')).toBe('new-1');
     expect(fetchMock.mock.calls).toHaveLength(1);
-    expect((fetchMock.mock.calls as unknown as [string][])[0][0]).toBe('/alfresco/s/parashift/onlyoffice/prepare?parentNodeRef=workspace%3A%2F%2FSpacesStore%2Ff1&new=application%2Fpdf');
+    expect((fetchMock.mock.calls as unknown as [string][])[0][0]).toBe('/repository/s/parashift/onlyoffice/prepare?parentNodeRef=workspace%3A%2F%2FSpacesStore%2Ff1&new=application%2Fpdf');
   });
 });

@@ -6,7 +6,7 @@ import { checkView } from './mobile-helpers';
 // The mock answers as ACS 26.1 does (see "Shared Files and My Files" in README.md).
 test.use({ locale: 'en-US', timezoneId: 'UTC' });
 
-const API = '/alfresco/api/-default-/public/alfresco/versions/1';
+const API = '/repository/api/-default-/public/alfresco/versions/1';
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
 // A root's panel: the folder information, plus Rules (on by default); no properties form, permissions or comments.
 const ROOT_TABS = ['Properties', 'Rules'];

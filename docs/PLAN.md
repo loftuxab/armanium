@@ -13,7 +13,7 @@ Status: draft, 2026-12-02. Requirements: `CLAUDE.md`. UI spec: `design/README.md
 | Forms | Property definitions from the public REST API (types/aspects), layout from JSON config | Works against a stock repository, no AMP required |
 | Config | One runtime `app.config.json` (+ `forms/*.json`) fetched at start, validated | Change per installation without rebuilding; mounted into the container |
 | Auth | Ticket login via js-api behind one `AuthContext` | OpenID Connect later replaces the provider, not the callers |
-| Deployment | nginx image serving the build and proxying `/alfresco`; service in `docker/docker-compose.yml`; built by a Gradle task | Same origin, so no CORS setup |
+| Deployment | nginx image serving the build and proxying `/repository` to the repository; service in `docker/docker-compose.yml`; built by a Gradle task | Same origin, so no CORS setup |
 | Location | `client-next/` (exists, empty) | |
 | First release extras | Permissions, check-out (lock only or with a working copy) | Share links, workflows/tasks and Edit in Office are deferred |
 

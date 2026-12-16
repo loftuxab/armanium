@@ -147,7 +147,7 @@ test('a linked folder names the folder whose rules it uses; those rules are read
   await expect(rules.locator('dl')).toContainText('Runs whenitems are deleted or leave this folder');
   // A folder parameter shows the folder's name.
   await expect(rules.locator('dl')).toContainText('Move: Rule Source');
-  expect(s.ruleRequests).toContain('/alfresco/s/api/node/workspace/SpacesStore/r-src/ruleset/rules/rule-archive');
+  expect(s.ruleRequests).toContain('/repository/s/api/node/workspace/SpacesStore/r-src/ruleset/rules/rule-archive');
   // Linked rules are changed on the folder they belong to.
   await expect(panel(page).getByRole('button', { name: /rule/ })).toHaveCount(0);
   expect((await axe(page)).violations).toEqual([]);
@@ -213,7 +213,7 @@ test('indicators in grid and list: own, inherited, both, none; one inherited-rul
   await expect(table.getByRole('columnheader')).toHaveText(['Select', 'Type', 'Status', 'Name', 'Modified', 'Actions']);
   for (const [name, label] of Object.entries(states)) await expect(folderRow(page, name).getByText(label)).toBeAttached();
   // Asked for the first folder that does not ignore inherited rules, once for all.
-  expect(s.ruleRequests!.filter((p) => p.endsWith('/inheritedrules'))).toEqual(['/alfresco/s/api/node/workspace/SpacesStore/r-linked/ruleset/inheritedrules']);
+  expect(s.ruleRequests!.filter((p) => p.endsWith('/inheritedrules'))).toEqual(['/repository/s/api/node/workspace/SpacesStore/r-linked/ruleset/inheritedrules']);
   expect((await axe(page)).violations).toEqual([]);
 
   // In the library nothing is inherited: only the folders with rules of their own show one.
@@ -307,7 +307,7 @@ test('new rule: a condition with Not, an aspect from the list, a destination fol
   await expect(notices(page)).toContainText('Rule Version PDFs created.');
   const [post] = ruleWrites(s);
   expect(post.method).toBe('POST');
-  expect(post.path).toBe('/alfresco/s/api/node/workspace/SpacesStore/r-empty/ruleset/rules');
+  expect(post.path).toBe('/repository/s/api/node/workspace/SpacesStore/r-empty/ruleset/rules');
   expect(JSON.parse(post.body!)).toEqual({
     title: 'Version PDFs', description: '', ruleType: ['inbound'], applyToChildren: false, executeAsynchronously: false, disabled: false,
     action: {
@@ -355,7 +355,7 @@ test('edit sends the rule back as read with only the changes: ids, hidden values
   await expect(notices(page)).toContainText('Rule Renamed rule saved.');
   const [put] = ruleWrites(s);
   expect(put.method).toBe('PUT');
-  expect(put.path).toBe('/alfresco/s/api/node/workspace/SpacesStore/r-edit/ruleset/rules/rule-stored');
+  expect(put.path).toBe('/repository/s/api/node/workspace/SpacesStore/r-edit/ruleset/rules/rule-stored');
   expect(JSON.parse(put.body!)).toEqual({
     ...SENT, title: 'Renamed rule',
     action: { ...SENT.action, actions: [{ ...SENT.action.actions[0], parameterValues: { 'aspect-name': 'cm:titled', hidden: 'kept' } }, ...SENT.action.actions.slice(1)] },
@@ -399,7 +399,7 @@ test('delete asks first; Cancel keeps the rule; the last rule deleted takes the 
   await expect(notices(page)).toContainText('Rule Stored rule deleted.');
   await expect(panel(page).getByText('This folder has no rules.')).toBeVisible();
   await expect(panel(page).getByRole('heading', { name: 'Set on this folder' })).toBeFocused();
-  expect(ruleWrites(s).map((w) => `${w.method} ${w.path}`)).toEqual(['DELETE /alfresco/s/api/node/workspace/SpacesStore/r-edit/ruleset/rules/rule-stored']);
+  expect(ruleWrites(s).map((w) => `${w.method} ${w.path}`)).toEqual(['DELETE /repository/s/api/node/workspace/SpacesStore/r-edit/ruleset/rules/rule-stored']);
   await expect(folderRow(page, 'Editable').locator('.indicator')).toHaveCount(0);
   expect(failed).toEqual([]);
 });
@@ -549,7 +549,7 @@ test("a site's document library has Properties and Rules tabs; rules are set the
   await row(page, 'Action 1').getByRole('combobox', { name: 'Action', exact: true }).selectOption('extract-metadata');
   await dialog(page).getByRole('button', { name: 'Create' }).click();
   await expect(own(page).locator('.rule-title')).toHaveText(['Library rule']);
-  expect(ruleWrites(s)[0].path).toBe('/alfresco/s/api/node/workspace/SpacesStore/lib/ruleset/rules');
+  expect(ruleWrites(s)[0].path).toBe('/repository/s/api/node/workspace/SpacesStore/lib/ruleset/rules');
   await details(page).getByRole('tab', { name: 'Properties' }).click();
   await expect(panel(page).getByText('Title')).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);

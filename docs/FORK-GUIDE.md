@@ -31,7 +31,7 @@ Then, in `client-next/`:
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173, proxies /alfresco to http://localhost:8080
+npm run dev      # http://localhost:5173, proxies /repository to http://localhost:8080/alfresco
 ```
 
 Keep your changes inside `client-next/src/custom/`, your config files and your deployment files.
@@ -270,7 +270,7 @@ docker build -t registry.example.com/acme/alf-client:1.0 client-next
 
 | Environment variable | Default | Meaning |
 |----------------------|---------|---------|
-| `ALFRESCO_UPSTREAM` | `alfresco:8080` | Host and port of the repository. nginx proxies `/alfresco/` to it, so the browser sees one origin. |
+| `ALFRESCO_UPSTREAM` | `alfresco:8080` | Host and port of the repository. nginx proxies `/repository/`, under `BASE_PATH`, to its `/alfresco/`, so the browser sees one origin. A proxy in front only has to route `BASE_PATH` to the container. |
 | `BASE_PATH` | `/` | Where the app is served, for example `/client/`. A missing leading or trailing slash is added. |
 
 `client-next/nginx.conf.template` is filled in at start. Do not change it in a fork. If you must (a core change),
@@ -319,6 +319,24 @@ Keeping your files in a folder of their own (`deploy/` above) and mounting them 
 when the page loads, so a reload of the page shows a changed file.
 
 For a local stack with your own config, copy `docker/client/app.config.json` and change the mount in your compose file.
+
+### Without the image
+
+The build is static files: `npm run build` in `client-next/` writes them to `client-next/dist/`, and any web
+server can serve them. The image's web server does five things that yours must then do. Each is in
+`client-next/nginx.conf.template`, which is the reference:
+
+| What | Why |
+|------|-----|
+| Proxy `repository/` under the app's path to the repository's `/alfresco/` (for example `/client/repository/` to `http://alfresco:8080/alfresco/`) | The client reaches the repository only there, on its own origin. Without it nothing works. |
+| Remove the `WWW-Authenticate` header from the proxied responses | A challenge on a 401 makes the browser open its own login dialog and hold the request. |
+| Refuse the Solr tracking API in the proxy (the two `return 403` rules) | It must not be reachable from outside. Check with `sh client-next/nginx-block-check.sh <address of the app>`. |
+| Answer an unknown path with `index.html` | Addresses such as `/browse/…` are routes of the app, not files. |
+| Under a sub-path, change `<base href="/">` in `index.html` to that path, with the slash at the end (`<base href="/client/">`) | The app takes its base path from it: its routes, its files and the repository proxy. |
+
+Serve `app.config.json`, `forms.config.json` and `theme.css` with `Cache-Control: no-cache`, so a changed file
+shows on the next reload; the files under `assets/` have a hash in the name and can be cached for long.
+Uploads go through the proxy: do not limit the request body size there (`client_max_body_size 0` in nginx).
 OpenID Connect for the local stack: see the comments in `docker/docker-compose.sso.yml`; the client side is the `auth` key in CONFIG.md.
 
 ## When something needs a change in core

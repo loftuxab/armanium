@@ -9,11 +9,11 @@ describe('content paths', () => {
     }
   });
   it('read the inline content of the node or its rendition, with the stamp that changes with the content', () => {
-    expect(contentPath('a b')).toBe('/alfresco/api/-default-/public/alfresco/versions/1/nodes/a%20b/content?attachment=false');
+    expect(contentPath('a b')).toBe('/repository/api/-default-/public/alfresco/versions/1/nodes/a%20b/content?attachment=false');
     expect(renditionPath('n', 'imgpreview', '2026-01-01T10:00:00.000+0000')).toBe(
-      '/alfresco/api/-default-/public/alfresco/versions/1/nodes/n/renditions/imgpreview/content?attachment=false&v=2026-01-01T10%3A00%3A00.000%2B0000',
+      '/repository/api/-default-/public/alfresco/versions/1/nodes/n/renditions/imgpreview/content?attachment=false&v=2026-01-01T10%3A00%3A00.000%2B0000',
     );
-    expect(thumbnailPath('n')).toBe('/alfresco/api/-default-/public/alfresco/versions/1/nodes/n/renditions/doclib/content?attachment=false');
+    expect(thumbnailPath('n')).toBe('/repository/api/-default-/public/alfresco/versions/1/nodes/n/renditions/doclib/content?attachment=false');
   });
 });
 

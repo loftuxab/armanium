@@ -69,8 +69,8 @@ npm run dev
 
 ## Deploy
 
-Armanium ships as one nginx container that serves the client and proxies `/alfresco` to the
-repository, so the browser sees a single origin.
+Armanium ships as one nginx container that serves the client and proxies `/repository` (under `BASE_PATH`) to the
+repository, so the browser sees a single origin. A proxy in front only needs one route, to `BASE_PATH`.
 
 ```bash
 ./gradlew buildClientImage

@@ -96,7 +96,7 @@ the **custom image names**, and the Maven coordinates. Change a value there and 
 ```
 
 The web client image (`client-next/Dockerfile`) builds the React app with Node and serves it with
-nginx, which also reverse-proxies `/alfresco` to the repository. Container settings:
+nginx, which also reverse-proxies `/repository` (under `BASE_PATH`) to the repository's `/alfresco`. Container settings:
 `ALFRESCO_UPSTREAM` (default `alfresco:8080`) and `BASE_PATH` (default `/`, e.g. `/client/`).
 Customers mount their own `app.config.json` / `theme.css` over the defaults in
 `/usr/share/nginx/html/`.
