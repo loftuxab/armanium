@@ -128,11 +128,15 @@ Hardening is better done once these are in, so they come before M7.
     `app.config.json` (see `client-next/README.md`, Folder rules). Not done: linking to another folder's rules, "run
     rules now", reordering, editing a compensating action.
 
+11. **Home page.** Done: `/home` with the user's recent documents (created or modified in the last 30 days), the
+    activity feed of their sites (Everyone, Mine, Others) and their favourites; Home in the left panel and the mobile
+    bottom navigation; `home.start` in `app.config.json` makes it the start page (see `client-next/README.md`, Home page).
+    Not done: My tasks (waits for workflows), arranging sections, other activity kinds in words.
+
 ## Ideas (nice to have, to be decided later)
 
 - Drag and drop in the UI: move files and folders.
 - Image management: resize, crop, view EXIF metadata.
-- Dashboard: a front page for the user with widgets.
 
 ## Testing
 
@@ -147,7 +151,7 @@ Hardening is better done once these are in, so they come before M7.
 - ~~M5: permissions editor~~ closed in M5: the editor follows the drawn read tab (see `client-next/README.md`, Permissions).
 - ~~M6: Favoriter and Senaste views; desktop pages are not responsive in the mockups~~ closed in M6: Favourites is
   a page with the navigation panel's paged list; desktop pages keep their layout from 768px up. Senaste (Recent) is
-  not included: the client has no such list. Dela (Share) in the bottom navigation and the document action bar waits
+  the Home page's My recent documents (item 11). Dela (Share) in the bottom navigation and the document action bar waits
   for share links (Deferred). No swipe gestures; the mobile Versions tab offers what the desktop one does.
 
 ## Deferred (not in first release)

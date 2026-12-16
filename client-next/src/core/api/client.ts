@@ -1,5 +1,6 @@
 import { REPOSITORY } from './repository';
 import {
+  ActivitiesApi,
   AlfrescoApi,
   AuthenticationApi,
   CommentsApi,
@@ -163,6 +164,9 @@ export const apis = {
   },
   get groups() {
     return new GroupsApi(getApi());
+  },
+  get activities() {
+    return new ActivitiesApi(getApi());
   },
 };
 

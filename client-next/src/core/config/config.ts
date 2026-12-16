@@ -27,6 +27,11 @@ export interface AppConfig {
   classification: { tags: boolean; categories: boolean };
   /** Folder rules: the Rules tab and the listing indicator (off: neither, and no rule requests). */
   rules: { enabled: boolean };
+  /**
+   * The Home page (`/home`): recent documents, favourites and the activities of the user's sites. `enabled` offers it
+   * in the navigation; `start` opens it at `/` instead of the last visited site.
+   */
+  home: { enabled: boolean; start: boolean };
 }
 
 /** The document views of the browse page: list, grid (thumbnails) and the large preview. */
@@ -126,6 +131,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   listings: { columns: [], indicators: [] },
   classification: { tags: true, categories: true },
   rules: { enabled: true },
+  home: { enabled: true, start: false },
 };
 
 const isLanguage = (v: unknown): v is Language =>
@@ -261,10 +267,25 @@ export function parseConfig(json: unknown): AppConfig {
     else warn('rules', 'expected { "enabled": true or false }');
   }
 
+  const home = { ...DEFAULT_CONFIG.home };
+  if (raw.home !== undefined) {
+    const o = raw.home as Record<string, unknown> | null;
+    if (isObject(o)) {
+      for (const key of ['enabled', 'start'] as const) {
+        if (typeof o[key] === 'boolean') home[key] = o[key];
+        else if (o[key] !== undefined) warn(`home.${key}`, 'expected true or false');
+      }
+    } else {
+      warn('home', 'expected { "enabled": true or false, "start": true or false }');
+    }
+  }
+  // Starting on a page that is not offered makes no sense.
+  if (!home.enabled) home.start = false;
+
   return {
     appName: str('appName'), logoText: str('logoText'), logoUrl, languages, defaultLanguage, theme,
     searchFacets: parseSearchFacets(raw.searchFacets, warn), formsConfig, onlineEdit, sites, roots,
-    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), classification, rules,
+    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), classification, rules, home,
   };
 }
 

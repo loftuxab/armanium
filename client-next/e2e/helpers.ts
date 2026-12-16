@@ -309,6 +309,31 @@ const unreadableHome = (nodes: MockNode[], node: MockNode, user: string) => {
   return !!area && area !== 'shared' && area.home !== user;
 };
 
+export interface MockActivity {
+  id: number;
+  postPersonId: string;
+  siteId?: string;
+  postedAt: string;
+  activityType: string;
+  activitySummary: Record<string, string>;
+}
+
+/** As ACS 26.1 sends them: node ids (not references) in `objectId`, the poster's names in the summary. */
+export const ACTIVITIES: MockActivity[] = [
+  {
+    id: 3, postPersonId: 'cora', siteId: 'demo', postedAt: '2024-05-03T10:00:00.000+0000', activityType: 'org.alfresco.documentlibrary.file-updated',
+    activitySummary: { firstName: 'Cora', lastName: 'Collaborator', title: 'report.pdf', objectId: 'report', parentObjectId: 'lib' },
+  },
+  {
+    id: 2, postPersonId: 'admin', siteId: 'demo', postedAt: '2024-05-02T10:00:00.000+0000', activityType: 'org.alfresco.documentlibrary.folder-added',
+    activitySummary: { firstName: 'Administrator', lastName: '', title: 'Alpha', objectId: 'alpha', parentObjectId: 'lib' },
+  },
+  {
+    id: 1, postPersonId: 'admin', siteId: 'demo', postedAt: '2024-05-01T10:00:00.000+0000', activityType: 'org.alfresco.site.user-joined',
+    activitySummary: { memberFirstName: 'Rita', memberLastName: 'Reader', role: 'SiteConsumer', memberUserName: 'rita' },
+  },
+];
+
 export interface MockState {
   expired: boolean;
   /** The logged-in user; set by a successful login. */
@@ -352,6 +377,10 @@ export interface MockState {
   versions?: Map<string, MockVersion[]>;
   /** Filled by the mock: zip downloads by id. */
   downloads?: Map<string, MockDownload>;
+  /** The activity feed of the user's sites, newest first (default ACTIVITIES); `who` filters on `postPersonId`. */
+  activities?: MockActivity[];
+  /** The activity feed answers with this HTTP status (as when the feed is switched off). */
+  activitiesStatus?: number;
   /** Polls a zip stays IN_PROGRESS before it ends (default 2). */
   zipSteps?: number;
   /** How a zip ends (default DONE). */
@@ -1040,6 +1069,13 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
       if (oneSite) {
         const found = listable.find((x) => x.id === oneSite[1]);
         return route.fulfill(found ? json({ entry: toApiSite(found) }) : json({ error: { statusCode: 404 } }, 404));
+      }
+      if (pathname.endsWith('/people/-me-/activities')) {
+        if (state.activitiesStatus) return route.fulfill(json({ error: { statusCode: state.activitiesStatus } }, state.activitiesStatus));
+        const who = url.searchParams.get('who');
+        if (who !== null && who !== 'me' && who !== 'others') return route.fulfill(json({ error: { statusCode: 400 } }, 400));
+        const feed = (state.activities ?? ACTIVITIES).filter((a) => (who === 'me' ? a.postPersonId === user : who === 'others' ? a.postPersonId !== user : true));
+        return route.fulfill(slice(feed.map((a) => ({ ...a, feedPersonId: user }))));
       }
       if (pathname.endsWith('/people/-me-/favorites')) {
         if (method === 'POST') {
@@ -2680,6 +2716,7 @@ const ASPECTS: Record<string, (n: MockNode) => boolean> = {
   // A working copy has cm:lockable too, without a lock (ACS 26.1).
   'cm:lockable': (n) => !!n.locked || !!n.workingCopyOf,
   'cm:checkedOut': (n) => !!n.checkedOut,
+  'cm:workingcopy': (n) => !!n.workingCopyOf,
 };
 const TEXT_FIELDS = ['cm:name', 'cm:title', 'cm:description', 'cm:content', 'TAG'];
 

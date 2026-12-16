@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { getConfig } from './config/config';
+import { DashboardPage } from './home/DashboardPage';
 import { useAuth } from './auth/AuthContext';
 import { useT } from './i18n';
 import { LoginPage } from './pages/LoginPage';
@@ -15,6 +17,7 @@ import { TrashcanPage } from './trashcan/TrashcanPage';
 export default function App() {
   const t = useT();
   const { status, retryRestore } = useAuth();
+  const { home } = getConfig();
 
   if (status === 'restoring') {
     return <div className="loading-indicator" role="status">{t('loading')}</div>;
@@ -36,7 +39,8 @@ export default function App() {
       <Route path="edit/new" element={<NewDocumentPage />} />
       <Route path="edit/:id" element={<EditorPage />} />
       <Route element={<Shell />}>
-        <Route index element={<HomePage />} />
+        <Route index element={home.start ? <Navigate to="/home" replace /> : <HomePage />} />
+        <Route path="home" element={home.enabled ? <DashboardPage /> : <Navigate to="/" replace />} />
         <Route path="site/:siteId" element={<SitePage />} />
         <Route path="shared" element={<RootPage kind="shared" />} />
         <Route path="my" element={<RootPage kind="my" />} />

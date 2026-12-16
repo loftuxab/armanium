@@ -12,7 +12,7 @@ import { useT } from '../i18n';
 import { getConfig } from '../config/config';
 import { CategoryFilter } from '../classification/CategoryTree';
 import { TagField } from '../classification/Classification';
-import { FolderIcon } from '../browse/icons';
+import { FolderIcon, HomeIcon } from '../browse/icons';
 import { ShowMore } from '../browse/ShowMore';
 import { FolderTree } from './FolderTree';
 import { NavSection } from './NavSection';
@@ -36,6 +36,21 @@ function RootsSection({ current }: { current: RootKind | null }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** The Home page, above everything else; left out when it is switched off. */
+function HomeSection() {
+  const t = useT();
+  const current = useMatch('/home') !== null;
+  if (!getConfig().home.enabled) return null;
+  return (
+    <div className="nav-home-section">
+      <Link to="/home" className="nav-site nav-home" aria-current={current ? 'page' : undefined}>
+        <HomeIcon />
+        <span className="nav-site-title">{t('navHome')}</span>
+      </Link>
     </div>
   );
 }
@@ -186,6 +201,7 @@ export function NavPanel() {
   const siteId = root ? null : nodeSiteId ?? landing.siteId;
   return (
     <>
+      <HomeSection />
       <RootsSection current={root} />
       <SitesSection currentSiteId={siteId} />
       <FoldersSection

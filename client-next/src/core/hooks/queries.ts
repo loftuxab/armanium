@@ -22,6 +22,7 @@ import { listVersions, VERSIONS_PAGE_SIZE } from '../api/versions';
 import { getLinkedNode } from '../api/checkout';
 import { listDeleted, type TrashItem } from '../api/trashcan';
 import { getOnlineEditSettings } from '../api/onlineEdit';
+import { ACTIVITIES_PAGE_SIZE, listActivities, listRecent, RECENT_PAGE_SIZE, type ActivityWho, type AppActivity } from '../api/home';
 import { convertTarget, convertTargets, downloadAsTargets, editableExtensions, type ConvertTarget, type OnlineEditSettings } from '../onlineEdit/rules';
 import { can } from '../actions/permissions';
 import { COMMENTS_PAGE_SIZE, listComments } from '../api/comments';
@@ -63,6 +64,10 @@ export const queryKeys = {
   childLists: (folderId: string, kind?: ChildKind) => (kind ? ['children', folderId, kind] : ['children', folderId]) as readonly string[],
   children: (folderId: string, kind: ChildKind, orderBy?: string[]) => ['children', folderId, kind, orderBy ?? []] as const,
   favourites: () => ['favourites'] as const,
+  /** The Home page's documents the user worked on lately. */
+  recent: (userId: string, rootIds: string[]) => ['recent', userId, ...rootIds] as const,
+  /** The activity feed of the user's sites. */
+  activities: (who: ActivityWho) => ['activities', who] as const,
   /** The user's deleted items. */
   trash: () => ['trash'] as const,
   rendition: (nodeId: string, renditionId: string) => ['rendition', nodeId, renditionId] as const,
@@ -606,6 +611,31 @@ export function useFavourites() {
     queryFn: ({ pageParam }) => listFavourites(pageParam),
     initialPageParam: 0,
     getNextPageParam: (last: Page<FavouriteItem>) => (last.hasMoreItems ? last.skipCount + FAVOURITES_PAGE_SIZE : undefined),
+  });
+}
+
+/** Documents the user created or modified lately, newest first, 10 per page. */
+export function useRecentDocuments() {
+  const userId = useAuth().user?.id ?? '';
+  // Waits for the roots: a root that failed is left out, one still loading would be missed.
+  const { roots, isPending } = useBrowseRoots();
+  const rootIds = roots.map((r) => r.id);
+  return useInfiniteQuery({
+    queryKey: queryKeys.recent(userId, rootIds),
+    queryFn: ({ pageParam }) => listRecent(userId, rootIds, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: Page<AppNode>) => (last.hasMoreItems ? last.skipCount + RECENT_PAGE_SIZE : undefined),
+    enabled: !!userId && !isPending,
+  });
+}
+
+/** The activity feed of the user's sites, 20 per page. */
+export function useActivities(who: ActivityWho) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.activities(who),
+    queryFn: ({ pageParam }) => listActivities(who, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: Page<AppActivity>) => (last.hasMoreItems ? last.skipCount + ACTIVITIES_PAGE_SIZE : undefined),
   });
 }
 
