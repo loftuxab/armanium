@@ -42,6 +42,31 @@ test('the advanced search section: closed, open, and with a form search (no over
   await checkView(page);
 });
 
+test('the advanced search section is closed after Search and for a link to a form search: the hits stay in view', async ({ page }) => {
+  await login(page, undefined, '/search');
+  const toggle = main(page).getByRole('button', { name: 'Advanced search', exact: true });
+  const name = main(page).getByRole('textbox', { name: 'Name' });
+  await toggle.click();
+  await name.fill('report');
+  await main(page).locator('.advanced-search-form').getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(hitRows(page).filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(name).toHaveCount(0);
+  await expect(toggle).toBeVisible();
+  await expect(heading(page)).toBeFocused();
+  await expect(hitRows(page).first()).toBeInViewport({ ratio: 1 });
+
+  await page.goto('/search?q=&type=documents&form=content&sf.name=report');
+  await expect(hitRows(page).filter({ hasText: 'report.pdf' })).toBeVisible();
+  await expect(name).toHaveCount(0);
+  // As many as the chips: the form and its one value.
+  await expect(filterButton(page)).toHaveAccessibleName('Filter 2 active');
+  await expect(hitRows(page).first()).toBeInViewport({ ratio: 1 });
+  // Opened by the user, it shows the search and stays open.
+  await toggle.click();
+  await expect(name).toHaveValue('report');
+  await expect(main(page).getByRole('button', { name: 'Hide Advanced search' })).toBeFocused();
+});
+
 test.describe('views: overflow, touch targets and axe', () => {
   for (const language of ['en', 'sv'] as const) {
     test(`results, Filter sheet, details sheet, no results, no search (${language})`, async ({ page }) => {

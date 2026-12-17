@@ -18,7 +18,7 @@ import { LANGUAGE_NAMES, useLanguage, useT } from '../i18n';
 import { latestSearchParams } from '../routerLocation';
 import { searchOrigin } from '../search/common';
 import { parseSearchUrl } from '../search/searchUrl';
-import { useSubmitSearch } from '../shell/Header';
+import { advancedSearchPath, useSubmitSearch } from '../shell/Header';
 import { useUploads } from '../upload/UploadProvider';
 import { filterGroups, isPaletteShortcut, type Command, type CommandGroup } from './commands';
 
@@ -233,7 +233,7 @@ function PaletteList({ from, onChoose, onUpload, text, moved, folder, create, cu
         ...(roots.myFiles ? [go('my', t('rootMyFiles'), '/my')] : []),
         go('favourites', t('navFavourites'), '/favourites'),
         go('trashcan', t('navTrashcan'), '/trashcan'),
-        go('advanced-search', t('advancedSearchLink'), onSearch ? `/search${location.search}` : '/search', { ...searchOrigin(location), advanced: true }),
+        go('advanced-search', t('advancedSearchLink'), advancedSearchPath(onSearch, location.search), { ...searchOrigin(location), advanced: true }),
       ],
     },
     // An id per text too: found again for longer text, a site with the old id keeps a stale aria-activedescendant that TakeFocus cannot move.

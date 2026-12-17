@@ -7,7 +7,7 @@ import { getSearchForm } from '../searchForms/registry';
 
 // The search state lives in the URL: q, site or root (shared | my, never both), type, sort, f.<facet id> (repeated), modified, from, to,
 // mine=1, locked=1, tag, category (an id) with subcats=0 when its subcategories are left out,
-// form=<profile id> with sf.<field> (text) or sf.<field>.from / sf.<field>.to (date range).
+// form=<profile id> with sf.<field> (text) or sf.<field>.from / sf.<field>.to (date range); the form's text field is q.
 // Defaults are left out, so a plain search is just `?q=…`. `sel` (the selected hit) is kept by the page.
 
 const TYPES: SearchType[] = ['all', 'documents', 'folders'];
@@ -59,7 +59,8 @@ export function parseSearchUrl(url: URLSearchParams, facets: SearchFacetConfig[]
     siteId,
     // An unknown value is no scope; whether the root exists for this user is for the page to find out (it has the roots).
     root: siteId ? null : pick<RootKind | ''>([...ROOTS, ''], url.get('root'), '') || null,
-    type: pick(TYPES, url.get('type'), 'all'),
+    // A form finds its own kind only: another type would rule out every hit, with no type chips to fix it.
+    type: formProfile ? formProfile.kind : pick(TYPES, url.get('type'), 'all'),
     sort: pick(SORTS, url.get('sort'), 'relevance'),
     filters,
     modified,
@@ -91,10 +92,10 @@ export function searchUrl(p: SearchParams): URLSearchParams {
   if (p.tag) url.set('tag', p.tag);
   if (p.category) url.set('category', p.category);
   if (p.category && p.categoryOnly) url.set('subcats', '0');
-  const form = compactFormValues(p.form);
-  if (p.formId && Object.keys(form).length) {
+  if (p.formId) {
+    // The form alone too: with words, its types restrict the hits.
     url.set('form', p.formId);
-    for (const [id, value] of Object.entries(form)) writeFormValue(url, id, value);
+    for (const [id, value] of Object.entries(compactFormValues(p.form))) writeFormValue(url, id, value);
   }
   return url;
 }
@@ -109,9 +110,10 @@ function writeFormValue(url: URLSearchParams, id: string, value: SearchFormValue
 
 export { hasFilters };
 
-/** The same search without facet, date, quick-filter, tag, category and advanced-form selections. */
+/** The same search without facet, date, quick-filter, tag, category and advanced-form selections; without its form, of all types. */
 export const withoutFilters = (p: SearchParams): SearchParams =>
-  ({ ...p, filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null, category: null, categoryOnly: false, formId: null, form: {} });
+  ({ ...p, filters: {}, modified: null, from: null, to: null, mine: false, locked: false, tag: null, category: null, categoryOnly: false, formId: null, form: {},
+    type: p.formId ? DEFAULT_SEARCH.type : p.type });
 
 /**
  * Where "Close search" goes: where the search started (router state `{ from }`), else the searched

@@ -357,6 +357,7 @@ export const sv: Messages = {
   advancedSearchTitle: 'Avancerad sökning',
   advancedSearchLead: 'Hitta dokument efter namn, titel, beskrivning, filtyp eller skapande- och ändringsdatum. Lämna fält tomma för att ignorera dem. Efter sökning: ändra fälten och sök igen för att förfina.',
   advancedSearchLeadFolders: 'Hitta mappar efter namn, titel eller beskrivning. Lämna fält tomma för att ignorera dem. Efter sökning: ändra fälten och sök igen för att förfina.',
+  advancedSearchText: 'Text',
   advancedSearchKind: 'Sök efter',
   advancedSearchClear: 'Rensa',
   advancedSearchLink: 'Avancerad sökning',

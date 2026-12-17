@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button, GridList, GridListItem, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { AppNode } from '../api/nodes';
-import { effectiveSort, searchQuery, stripMarks, textQuery, type HighlightField, type SearchHit, type SearchParams, type SearchSort, type SearchType } from '../api/search';
+import { effectiveSort, formOf, searchQuery, stripMarks, textQuery, type HighlightField, type SearchHit, type SearchParams, type SearchSort, type SearchType } from '../api/search';
 import type { SearchFacetConfig } from '../config/config';
 import { DocumentPreviewView } from '../browse/DocumentPreviewView';
 import { DocumentTable, InfoButton, selectedOf } from '../browse/DocumentTable';
@@ -27,9 +27,7 @@ import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
 import { localText } from '../browse/listings';
-import { SearchFormPanel } from '../searchForms/SearchFormPanel';
-import { getSearchForm } from '../searchForms/registry';
-import { hasFormValues } from '../searchForms/compile';
+import { SearchFormPanel, withoutForm } from '../searchForms/SearchFormPanel';
 import { closeSearchTarget, Highlight, HitWhere, ROOT_LABEL, useCategoryTitle, useFacetLabel, useOpenHit, useSearchState, useSiteTitle, type SearchEdit } from './common';
 import { hasFilters, searchUrl, toggleValue, withoutFilters } from './searchUrl';
 import { parseSearchView, SEARCH_VIEW_KEY } from './searchView';
@@ -87,7 +85,8 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
   const t = useT();
   const { language } = useLanguage();
   const facetLabel = useFacetLabel();
-  if (!hasFilters(params)) return null;
+  const formProfile = formOf(params);
+  if (!hasFilters(params) && !formProfile) return null;
   const modifiedFacet = facets.find((f) => f.kind === 'modified');
   let range = '';
   if (params.modified === 'custom') {
@@ -97,9 +96,9 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
   } else if (params.modified) {
     range = t(DATE_LABEL[params.modified]);
   }
-  const formProfile = params.formId ? getSearchForm(params.formId) : undefined;
+  // The form first: removing it leaves the form search, its values and its kind of hits.
   const formChips = formProfile
-    ? formProfile.fields.flatMap((field) => {
+    ? [{ key: 'form', text: localText(formProfile.label, language, formProfile.id), next: withoutForm }, ...formProfile.fields.flatMap((field) => {
         const value = params.form[field.id];
         if (value === undefined) return [];
         const label = localText(field.label, language, field.property);
@@ -122,10 +121,10 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
           next: (p: SearchParams) => {
             const form = { ...p.form };
             delete form[field.id];
-            return { ...p, form, formId: Object.keys(form).length ? p.formId : null };
+            return { ...p, form };
           },
         }];
-      })
+      })]
     : [];
   // Chips in order; the quick filters read as one word each, "Modified last week" stays a Modified chip.
   const chips: { key: string; next: SearchEdit; text?: string; facet?: SearchFacetConfig; value?: string; category?: string }[] = [
@@ -143,7 +142,7 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
       ? [{ key: 'modified', text: `${facetLabel(modifiedFacet)}: ${range}`, next: (p: SearchParams) => ({ ...p, modified: null, from: null, to: null }) }]
       : []),
   ];
-  // The removed chip's place: the next chip takes it, or the previous one when it was the last.
+  // The removed chip's place: the chip now there, or the last one; found among the chips left (the form's takes its fields' along).
   const remove = (edit: SearchEdit, chip: number | null) =>
     update((p) => {
       const next = edit(p);
@@ -155,17 +154,17 @@ function ActiveFilters({ params, facets, buckets, update, focusAfter }: {
       <ul aria-label={t('activeFilters')}>
         {chips.map((c, i) =>
           c.category ? (
-            <CategoryChip key={c.key} id={c.category} onRemove={() => remove(c.next, chips.length > 1 ? Math.min(i, chips.length - 2) : null)} />
+            <CategoryChip key={c.key} id={c.category} onRemove={() => remove(c.next, i)} />
           ) : c.facet ? (
             <ValueChip
               key={c.key}
               facet={c.facet}
               value={c.value!}
               label={buckets[c.facet.id]?.find((b) => b.value === c.value)?.label}
-              onRemove={() => remove(c.next, chips.length > 1 ? Math.min(i, chips.length - 2) : null)}
+              onRemove={() => remove(c.next, i)}
             />
           ) : (
-            <RemovableChip key={c.key} text={c.text!} onRemove={() => remove(c.next, chips.length > 1 ? Math.min(i, chips.length - 2) : null)} />
+            <RemovableChip key={c.key} text={c.text!} onRemove={() => remove(c.next, i)} />
           ),
         )}
       </ul>
@@ -224,7 +223,7 @@ function FilterSheet({ params, total, update }: { params: SearchParams; total: n
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const count = Number(params.mine) + Number(params.locked) + Number(params.tag !== null) + Number(params.category !== null) + Number(params.modified !== null)
-    + Object.values(params.filters).flat().length + Object.keys(params.form).length;
+    + Object.values(params.filters).flat().length + Object.keys(params.form).length + Number(!!formOf(params));
   return (
     <>
       <Button className="btn filter-btn" onPress={() => setOpen(true)}>
@@ -283,11 +282,14 @@ export function SearchPage() {
   const { params, facets, selectedId, update, rootFailed } = useSearchState();
   const navigate = useNavigate();
   const location = useLocation();
-  // The form section is open for a form search; the header's advanced search button and the palette open it too
-  // (router state `advanced`, taken once so that a later change of the search does not open it again).
-  const [formOpen, setFormOpen] = useState(!!params.formId || !!(state as { advanced?: boolean } | null)?.advanced);
+  // On a phone the header's field is in the drawer: the page has its own, and the panels open in sheets.
+  const mobile = useIsMobile();
+  // The form section is open for a form search (on a phone it would push the hits off screen there); the header's
+  // advanced search button and the palette open it too (router state `advanced`, taken once so that a later change of
+  // the search does not open it again).
+  const [formOpen, setFormOpen] = useState((!mobile && !!params.formId) || !!(state as { advanced?: boolean } | null)?.advanced);
   useEffect(() => {
-    if (params.formId) setFormOpen(true);
+    if (params.formId && !mobile) setFormOpen(true);
   }, [params.formId]);
   useEffect(() => {
     const { advanced, ...rest } = (state ?? {}) as { advanced?: boolean };
@@ -295,8 +297,6 @@ export function SearchPage() {
     setFormOpen(true);
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: Object.keys(rest).length ? rest : null });
   }, [state]);
-  // On a phone the header's field is in the drawer: the page has its own, and the panels open in sheets.
-  const mobile = useIsMobile();
   const [savedView, setView] = usePersistedState(SEARCH_VIEW_KEY, parseSearchView);
   // The table has no room on a phone: its hits are the list there.
   const view = mobile && savedView === 'table' ? 'list' : savedView;
@@ -308,7 +308,18 @@ export function SearchPage() {
       {mobile && <HeaderSearch siteId={null} chips />}
     </>
   );
-  const formPanel = <SearchFormPanel params={params} update={update} open={formOpen} onOpenChange={setFormOpen} />;
+  // On a phone a search in the form closes it, and focus goes to the heading above the hits.
+  const searchForm = (edit: SearchEdit) => {
+    if (!mobile) return update(edit);
+    setFormOpen(false);
+    update((p) => {
+      const next = edit(p);
+      focusAfter.current = { url: searchUrl(next).toString(), chip: null };
+      return next;
+    });
+  };
+  // Keyed: the same panel in every state of the page, so a new state keeps its focus and the form picked.
+  const formPanel = <SearchFormPanel key="form" params={params} update={update} onSearch={searchForm} open={formOpen} onOpenChange={setFormOpen} />;
   // In every state of the page: unsaved properties carried over from the side panel need it (useOpenForDraft).
   const details = mobile && (
     <Sheet side="bottom" isOpen={infoOpen} onClose={() => closeAsking(() => setInfoOpen(false))} title={t('panelDetails')}>
@@ -321,7 +332,7 @@ export function SearchPage() {
   const category = useCategoryTitle(params.category).path;
   const text = params.text.trim();
   const noSearch = searchQuery(params) === null;
-  const formProfile = params.formId && hasFormValues(params.form) ? getSearchForm(params.formId) : undefined;
+  const formProfile = formOf(params);
   const formSearch = !!formProfile;
   const hasWords = textQuery(params.text) !== null;
   // A removed chip takes focus with it: once the URL shows the new search, focus goes to the chip now
@@ -335,7 +346,7 @@ export function SearchPage() {
     if (!target || target.url !== currentUrl) return;
     focusAfter.current = null;
     const buttons = document.querySelectorAll<HTMLElement>('main .filter-chip-remove');
-    const chip = target.chip !== null ? buttons[target.chip] : undefined;
+    const chip = target.chip !== null ? buttons[Math.min(target.chip, buttons.length - 1)] : undefined;
     (chip ?? document.querySelector<HTMLElement>('main h1'))?.focus();
   });
   useDocumentTitle(

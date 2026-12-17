@@ -369,8 +369,14 @@ The advanced search is a collapsible section at the top of `/search`, not a page
 other, so it has the words, scope, facets (Refine), sort and the right panel (Details) of the page, and the same four views of
 the hits: **list** (with the hit highlights), **table** (the property columns; not on a phone), **grid** and **large preview**.
 Everything that defines the search is in the address, so it can be shared as a link: the form is `form=<id>` with `sf.<field>` or
-`sf.<field>.from` / `sf.<field>.to`, next to `q`, `site`, `f.<facet>` and the rest. A form search finds its form's kind of hits only
-(the document/folder chips are left out), and each filled field is a chip that can be removed.
+`sf.<field>.from` / `sf.<field>.to`, next to `q`, `site`, `f.<facet>` and the rest. Every form starts with a **Text** field bound to
+`q`, the header field's words (searched the same way), so words typed in either show in the other; the header's advanced search
+button and the palette entry take along words typed but not yet searched. A form applies whenever `form=` is in the address and there
+is a search, also with words alone (**Folders** and `project`: only folders); `form=` with neither words nor values is no search.
+A form search finds its form's kind of hits only (the document/folder chips are left out); the form is a chip (its label) that
+leaves the form when removed (all types again, words, scope and facets kept), and each filled field is a chip that can be removed.
+Picking another form in **Search for** shows it at once; with a form search shown, the values of fields both forms have are kept
+and the others dropped from the search.
 
 The core ships two forms (`CORE_SEARCH_FORMS` in `src/core/searchForms/config.ts`): `content` for documents (`cm:content`: name,
 title and description (contains), file type, and creation and modification date ranges) and `folder` for folders (`cm:folder`:
@@ -380,7 +386,9 @@ from `src/custom/` (`searchForms`, see `docs/FORK-GUIDE.md`). `getSearchForms` i
 core's first, then the configured ones, then those. Empty fields are ignored. Submitting keeps the user on the page with the
 form filled so the criteria can be refined; results load below (paged with Show more). The section opens from the header's
 advanced search button, the command palette, the **Advanced search** button of the page, or a form search in the address; the old
-`/search/advanced` address redirects there. **Close search** leaves the page as on any search (back to where the search started).
+`/search/advanced` address redirects there. On a phone it does not open for a form search in the address, and closes on Search
+(focus goes to the heading), so the hits are in view; it is open there only when the user opens it. Only core's two forms have a
+lead text by default; a configured form shows its `lead`, or none. **Close search** leaves the page as on any search (back to where the search started).
 
 In the search text `*` and `?` are wildcards (`Lor*`, `pr?ject`), also inside a "quoted phrase". The operators `AND`, `OR` and `NOT`
 must be in upper case: words are joined with AND by default, `a OR b` finds either, `NOT b` leaves out what has `b`, and AND is

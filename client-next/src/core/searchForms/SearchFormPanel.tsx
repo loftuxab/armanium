@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Input, Label, TextField } from 'react-aria-components';
-import { DEFAULT_SEARCH, type SearchParams } from '../api/search';
+import { DEFAULT_SEARCH, MAX_TEXT, type SearchParams } from '../api/search';
 import { localText } from '../browse/listings';
 import { useLanguage, useT } from '../i18n';
 import { isoDay, searchUrl } from '../search/searchUrl';
 import type { SearchEdit } from '../search/common';
 import { compactFormValues, hasFormValues, type SearchFormValues } from './compile';
-import { DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
+import { CORE_SEARCH_FORMS, DEFAULT_CONTENT_SEARCH_FORM, type SearchFormField, type SearchFormProfile } from './config';
 import { getSearchForm, getSearchForms } from './registry';
 
 function emptyValues(profile: SearchFormProfile): SearchFormValues {
@@ -32,15 +32,15 @@ function carryValues(to: SearchFormProfile, values: SearchFormValues): SearchFor
   return next;
 }
 
+// Core's forms only: a configured form has other fields than these texts describe.
 const KIND_LEAD = { documents: 'advancedSearchLead', folders: 'advancedSearchLeadFolders' } as const;
 
-/** The search with the form's values: its kind of hits and its filters, the words, scope and facets kept. */
-const withForm = (profile: SearchFormProfile, values: SearchFormValues): SearchEdit => (p) => {
-  const form = compactFormValues(values);
-  return hasFormValues(form) ? { ...p, type: profile.kind, formId: profile.id, form } : p;
-};
+/** The search with the form, its values and words (`q`): its kind of hits and its filters, the scope and facets kept. */
+const withForm = (profile: SearchFormProfile, values: SearchFormValues, text: string): SearchEdit => (p) =>
+  ({ ...p, text: text.trim(), type: profile.kind, formId: profile.id, form: compactFormValues(values) });
 
-const withoutForm: SearchEdit = (p) => ({ ...p, type: DEFAULT_SEARCH.type, formId: null, form: {} });
+/** The search without its form: all types again, the words, scope and facets kept. */
+export const withoutForm: SearchEdit = (p) => ({ ...p, type: DEFAULT_SEARCH.type, formId: null, form: {} });
 
 function Chevron({ points }: { points: string }) {
   return (
@@ -143,9 +143,11 @@ function DateRangeRow({
  * like any other (`form=` and `sf.<field>=` in the URL, see searchUrl.ts): the words, scope, facets, sort and
  * views of the page apply to it.
  */
-export function SearchFormPanel({ params, update, open, onOpenChange }: {
+export function SearchFormPanel({ params, update, onSearch, open, onOpenChange }: {
   params: SearchParams;
   update: (edit: SearchEdit) => void;
+  /** Search in the form; the page may close the form for it. */
+  onSearch: (edit: SearchEdit) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -157,14 +159,17 @@ export function SearchFormPanel({ params, update, open, onOpenChange }: {
   const [pickedId, setPickedId] = useState(params.formId ?? DEFAULT_CONTENT_SEARCH_FORM.id);
   const profile = (params.formId && getSearchForm(params.formId)) || getSearchForm(pickedId) || DEFAULT_CONTENT_SEARCH_FORM;
   const [values, setValues] = useState<SearchFormValues>(() => valuesFromParams(profile, params));
+  // The words, the same `q` as the header's field.
+  const [text, setText] = useState(params.text);
   const title = t('advancedSearchTitle');
   const bodyId = useId();
 
   // A new search in the URL (Back included) resets the form to it; picking another form does not.
-  const formKey = searchUrl({ ...DEFAULT_SEARCH, formId: params.formId, form: params.form }).toString();
+  const formKey = searchUrl({ ...DEFAULT_SEARCH, text: params.text, formId: params.formId, form: params.form }).toString();
   useEffect(() => {
     if (params.formId) setPickedId(params.formId);
     setValues(valuesFromParams(profile, params));
+    setText(params.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formKey]);
 
@@ -182,23 +187,25 @@ export function SearchFormPanel({ params, update, open, onOpenChange }: {
 
   const setField = (id: string, value: SearchFormValues[string]) => setValues((prev) => ({ ...prev, [id]: value }));
 
-  // Another kind changes the form at once; shown results follow it, with the values the forms share.
+  // Another kind changes the form at once; a form search shown follows it, with the values the forms share.
   const switchForm = (id: string) => {
     const next = getSearchForm(id);
     if (!next || next === profile) return;
     const carried = carryValues(next, values);
     setPickedId(next.id);
-    if (params.formId) update(withForm(next, carried));
+    if (params.formId) update(withForm(next, carried, text));
     else setValues(carried);
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    update(withForm(profile, values));
+    onSearch(withForm(profile, values, text));
   };
 
+  // The form's own fields; the words stay as the header shows them.
   const clear = () => {
     setValues(emptyValues(profile));
+    setText(params.text);
     update(withoutForm);
   };
 
@@ -241,11 +248,17 @@ export function SearchFormPanel({ params, update, open, onOpenChange }: {
             </select>
           </div>
         )}
-        <p className="muted advanced-search-lead">
-          {profile.lead ? localText(profile.lead, language, t(KIND_LEAD[profile.kind])) : t(KIND_LEAD[profile.kind])}
-        </p>
+        {(profile.lead || CORE_SEARCH_FORMS.includes(profile)) && (
+          <p className="muted advanced-search-lead">
+            {profile.lead ? localText(profile.lead, language) : t(KIND_LEAD[profile.kind])}
+          </p>
+        )}
         <form className="advanced-search-form prop-form" onSubmit={submit}>
           <div className="advanced-search-fields">
+            <TextField className="field" value={text} onChange={setText}>
+              <Label>{t('advancedSearchText')}</Label>
+              <Input maxLength={MAX_TEXT} />
+            </TextField>
             {textFields.map((field) => {
               const Row = field.widget === 'select' ? SelectRow : TextFieldRow;
               return (
@@ -269,7 +282,7 @@ export function SearchFormPanel({ params, update, open, onOpenChange }: {
             ))}
           </div>
           <div className="advanced-search-actions">
-            <Button type="submit" className="btn btn-primary" isDisabled={!hasFormValues(values)}>
+            <Button type="submit" className="btn btn-primary" isDisabled={!text.trim() && !hasFormValues(values)}>
               {t('searchButton')}
             </Button>
             <Button type="button" className="btn" onPress={clear}>

@@ -356,6 +356,7 @@ export const en = {
   advancedSearchTitle: 'Advanced search',
   advancedSearchLead: 'Find documents by name, title, description, file type, or creation and modification dates. Leave fields empty to ignore them. After searching, change the fields and search again to refine.',
   advancedSearchLeadFolders: 'Find folders by name, title, or description. Leave fields empty to ignore them. After searching, change the fields and search again to refine.',
+  advancedSearchText: 'Text',
   advancedSearchKind: 'Search for',
   advancedSearchClear: 'Clear',
   advancedSearchLink: 'Advanced search',

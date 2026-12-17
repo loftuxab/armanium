@@ -153,6 +153,21 @@ export function useSubmitSearch() {
   };
 }
 
+// What was last typed in the header's field, submitted or not: the palette's advanced search entry carries it along.
+let typed = '';
+
+/**
+ * The advanced search on the search page, with `text` (the header field's words) as `q`; on the search page the search
+ * shown there is kept, elsewhere it starts from all sites.
+ */
+export function advancedSearchPath(onSearch: boolean, search: string, text = typed): string {
+  const url = new URLSearchParams(onSearch ? search : '');
+  const q = text.trim().slice(0, MAX_TEXT);
+  if (q || onSearch) url.set('q', q);
+  const query = url.toString().replace(/\+/g, '%20');
+  return query ? `/search?${query}` : '/search';
+}
+
 /**
  * Search all sites or, besides that, the site or Shared Files or My Files the user is in (on the search page: the one searched).
  * `chips`: the mobile search page's own field, with the scope as chips that search at once.
@@ -162,6 +177,9 @@ export function HeaderSearch({ siteId, root = null, chips = false }: { siteId: s
   const config = getConfig();
   const location = useLocation();
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    typed = query;
+  }, [query]);
   // On the search page the field and the scope show the search in the URL.
   const onSearch = useMatch('/search') !== null;
   // Leaving the search, however it happens, empties the field.
@@ -221,9 +239,9 @@ export function HeaderSearch({ siteId, root = null, chips = false }: { siteId: s
       )}
       <Button type="submit" className="header-search-btn">{t('searchButton')}</Button>
       {!chips && (
-        // Part of the search control: opens the advanced search section of the search page, keeping a search shown there.
+        // Part of the search control: opens the advanced search section of the search page with the words typed, keeping a search shown there.
         <Link
-          to={{ pathname: '/search', search: onSearch ? location.search : '' }}
+          to={advancedSearchPath(onSearch, location.search, query)}
           state={{ ...searchOrigin(location), advanced: true }}
           className="header-advanced"
           aria-label={t('advancedSearchLink')}

@@ -57,8 +57,8 @@ export interface SearchParams {
   category: string | null;
   categoryOnly: boolean;
   /**
-   * Values from a search form profile (`sf.*` in the URL). `formId` names the profile
-   * (default `content`); empty `form` means no advanced form filters.
+   * The advanced search form (`form=` in the URL) and its values (`sf.*`). With words or values, the form's types
+   * restrict the hits; a form id alone is no search.
    */
   formId: string | null;
   form: SearchFormValues;
@@ -69,7 +69,7 @@ export const DEFAULT_SEARCH: SearchParams = {
   category: null, categoryOnly: false, formId: null, form: {},
 };
 
-/** Any selection besides the text, type and sort; with one, a search needs no text. */
+/** Any selection besides the text, type and sort (a form's id alone is none); with one, a search needs no text. */
 export const hasFilters = (p: SearchParams): boolean =>
   Object.keys(p.filters).length > 0 || p.modified !== null || p.mine || p.locked || p.tag !== null || p.category !== null
   || hasFormValues(p.form);
@@ -145,10 +145,10 @@ export const BASE_FILTERS = [
 
 const TYPE_FILTER = { documents: 'TYPE:"cm:content"', folders: 'TYPE:"cm:folder"' };
 
-/** The advanced search form a search uses, when it has values. */
-const formOf = (p: SearchParams) => {
+/** The advanced search form a search uses: the one in the URL, when there is a search (words, field values or other filters). */
+export const formOf = (p: SearchParams) => {
   const form = p.formId ? getSearchForm(p.formId) : undefined;
-  return form && hasFormValues(p.form) ? form : undefined;
+  return form && (textQuery(p.text) !== null || hasFilters(p)) ? form : undefined;
 };
 
 /**

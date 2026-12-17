@@ -3,7 +3,7 @@ import { MIMETYPE_OPTIONS, type SearchFormField, type SearchFormOp, type SearchF
 
 // Ids end up in the URL (`form=<id>`, `sf.<id>=`).
 const ID = /^[A-Za-z0-9][\w-]*$/;
-// A prefixed property name as AFTS writes it (cm:name, cm:content.mimetype, fius:caseNumber).
+// A prefixed property name as AFTS writes it (cm:name, cm:content.mimetype, acme:caseNumber).
 const PROPERTY = /^[A-Za-z][\w-]*:[A-Za-z_][\w.-]*$/;
 const TYPE_NAME = /^[A-Za-z][\w-]*:[A-Za-z_][\w.-]*$/;
 

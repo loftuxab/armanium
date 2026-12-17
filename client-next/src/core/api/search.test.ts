@@ -9,6 +9,8 @@ import {
   DEFAULT_SEARCH,
   effectiveSort,
   FACET_LIMIT,
+  filterQueries,
+  formOf,
   LOCKED_QUERY,
   MARK_END,
   MARK_START,
@@ -19,6 +21,8 @@ import {
   quote,
   scopeQuery,
   SEARCH_PAGE_SIZE,
+  searchQuery,
+  searchTypes,
   stripMarks,
   textQuery,
   type SearchParams,
@@ -293,6 +297,24 @@ describe('buildSearchRequest', () => {
       { query: 'cm:title:"*annual*"' },
     ]);
     expect(request.filterQueries!.filter((f) => f.query?.includes('TYPE:"cm:folder"'))).toEqual([]);
+  });
+
+  it('restricts a search with words to the form\'s types, without field values', () => {
+    const p = params({ text: 'project', type: 'folders', formId: 'folder' });
+    expect(formOf(p)?.id).toBe('folder');
+    expect(searchTypes(p)).toBe('TYPE:"cm:folder"');
+    expect(searchQuery(p)).toBe(textQuery('project'));
+    const queries = filterQueries(p, facets, null).map((f) => f.query ?? '');
+    expect(queries.filter((q) => q.startsWith('TYPE:'))).toEqual(['TYPE:"cm:folder"']);
+    expect(queries.some((q) => q.includes('cm:content"'))).toBe(false);
+  });
+
+  it('is no search with a form alone, neither words nor values', () => {
+    const p = params({ text: '  ', type: 'folders', formId: 'folder' });
+    expect(formOf(p)).toBeUndefined();
+    expect(searchQuery(p)).toBeNull();
+    expect(buildSearchRequest(p, facets)).toBeNull();
+    expect(formOf(params({ text: 'x', formId: 'unknown' }))).toBeUndefined();
   });
 
   it('asks only for folders with the folder form', () => {

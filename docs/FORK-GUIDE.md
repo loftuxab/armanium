@@ -174,10 +174,10 @@ code, as below, when a form needs more than the configuration says. They come af
 | `id` | `string` | Unique; letters, digits, `_` and `-`. In the URL as `form=<id>`. Do not reuse `content` or `folder`. |
 | `label` | `LocalText` | The form's name in the **Search for** list. |
 | `title` | `LocalText` | The page heading. |
-| `lead` | `LocalText` | Optional. The text above the fields; default the core text for its kind. |
+| `lead` | `LocalText` | Optional. The text above the fields; without it there is none (only core's two forms have their own). |
 | `kind` | `'documents' \| 'folders'` | What the hits are listed as. |
 | `appliesTo` | `string[]` | Types, prefixed. A hit has one of them or a subtype (`TYPE:` in the query). |
-| `fields` | `SearchFormField[]` | The fields, in this order. |
+| `fields` | `SearchFormField[]` | The fields, in this order, after the **Text** field every form starts with (the words, `q`; not a field of the profile). |
 | `columns` | `ListingColumn[]` | Optional. The property columns of the table view of this form's hits; default `listings.columns` of `app.config.json`. |
 
 A field:

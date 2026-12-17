@@ -61,7 +61,9 @@ A field facet in full:
 `searchForms` adds forms for the repository's own types to the **Advanced search** section of the search page, after the
 built-in **Documents** (`cm:content`) and **Folders** (`cm:folder`) forms. It is read at runtime: no rebuild is needed. A form
 that cannot work is dropped with a warning in the browser console and the others stay. Forms can also be added in code from
-`src/custom/` (see `docs/FORK-GUIDE.md`); an id used twice keeps the first.
+`src/custom/` (see `docs/FORK-GUIDE.md`); an id used twice keeps the first. Every form starts with a **Text** field, the words
+of the search (`q`, the same as the header's search field, searched in name, title, description, content and tags): it is not
+configured. With words alone the form's `appliesTo` types still restrict the hits.
 
 | Key | Type | Default | Allowed values | What it does | Example |
 |-----|------|---------|----------------|--------------|---------|
@@ -69,7 +71,7 @@ that cannot work is dropped with a warning in the browser console and the others
 | `searchForms[].id` | string | none (required) | Letters, digits, `_` and `-`; not used by another form (`content` and `folder` are taken). | The form's id, in the URL as `form=<id>` | `"id": "case"` |
 | `searchForms[].label` | object, language to string | none (required) | As a `listings` label | The form's name in the **Search for** list | `"label": { "en": "Case folders" }` |
 | `searchForms[].title` | object, language to string | the `label` | As `label` | The heading of the form | `"title": { "en": "Find cases" }` |
-| `searchForms[].lead` | object, language to string | the text for its kind | As `label` | The text above the fields | |
+| `searchForms[].lead` | object, language to string | none | As `label` | The text above the fields; without it there is none | |
 | `searchForms[].kind` | string | `"documents"` | `"documents"`, `"folders"` | What the hits are: a form of folders finds only folders | `"kind": "folders"` |
 | `searchForms[].appliesTo` | array of strings | none (required) | Prefixed type names, at least one. A name that is not prefixed drops the whole form (it would widen the search). | The types searched (`TYPE:`), subtypes included | `"appliesTo": ["acme:caseFolder"]` |
 | `searchForms[].fields` | array of objects | none (required) | At least one valid field | The fields, in this order | see below |

@@ -347,6 +347,7 @@ export const ptBR: Messages = {
   advancedSearchTitle: 'Busca avançada',
   advancedSearchLead: 'Encontre documentos por nome, título, descrição, tipo de arquivo ou datas de criação e modificação. Deixe campos vazios para ignorá-los. Depois da busca, altere os campos e pesquise de novo para refinar.',
   advancedSearchLeadFolders: 'Encontre pastas por nome, título ou descrição. Deixe campos vazios para ignorá-los. Depois da busca, altere os campos e pesquise de novo para refinar.',
+  advancedSearchText: 'Texto',
   advancedSearchKind: 'Buscar por',
   advancedSearchClear: 'Limpar',
   advancedSearchLink: 'Busca avançada',

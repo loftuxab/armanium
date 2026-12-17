@@ -9,6 +9,10 @@ type Body = { query: { query: string }; filterQueries: { query: string; tags?: s
 const main = (page: Page) => page.getByRole('main');
 const closeSearch = (page: Page) => main(page).getByRole('link', { name: 'Close search' });
 const nameField = (page: Page) => main(page).getByRole('textbox', { name: 'Name' });
+const textField = (page: Page) => main(page).getByRole('textbox', { name: 'Text', exact: true });
+const headerField = (page: Page) => page.getByRole('banner').getByRole('search').getByRole('searchbox');
+const hitType = (page: Page) => page.getByRole('radiogroup', { name: 'Type of hit' });
+const chips = (page: Page) => main(page).getByRole('list', { name: 'Active filters' });
 const searchButton = (page: Page) => main(page).getByRole('button', { name: 'Search', exact: true });
 const resultsTable = (page: Page) => main(page).getByRole('grid', { name: 'Search results' }).and(page.locator('table'));
 const resultsList = (page: Page) => main(page).getByRole('grid', { name: 'Search results' }).and(page.locator('.hit-list'));
@@ -131,7 +135,7 @@ test('advanced search: Folders switches to the folder form, keeps shared values 
   // Only folders are asked for: no documents in the query or the filters, and no type chips to widen it.
   expect(body.query.query).toBe('TYPE:"cm:folder"');
   expect(body.filterQueries.filter((f) => f.query.startsWith('TYPE:')).map((f) => f.query)).toEqual(['TYPE:"cm:folder"']);
-  await expect(page.getByRole('radiogroup', { name: 'Hit type' })).toHaveCount(0);
+  await expect(hitType(page)).toHaveCount(0);
   await showTable(page);
   await resultsTable(page).getByRole('row').filter({ hasText: 'Alpha' }).first().dblclick();
   await expect(page).toHaveURL(/\/browse\//);
@@ -147,6 +151,102 @@ test('advanced search: switching kind with results shown searches again with the
   await page.goBack();
   await expect(page).toHaveURL(/form=content.*sf\.mimetype=pdf/);
   await expect(main(page).getByRole('combobox', { name: 'File type' })).toHaveValue('pdf');
+});
+
+test('advanced search: switching form shows the other form also when no value carries over', async ({ page }) => {
+  await openAdvanced(page, '/search?type=documents&form=content&sf.mimetype=pdf');
+  const kind = main(page).getByRole('combobox', { name: 'Search for' });
+  await expect(main(page).getByRole('combobox', { name: 'File type' })).toHaveValue('pdf');
+  await kind.focus();
+  await kind.selectOption({ label: 'Folders' });
+  await expect(kind).toHaveValue('folder');
+  await expect(main(page).getByRole('combobox', { name: 'File type' })).toHaveCount(0);
+  // The page goes from hits to no search: the same form section stays, with focus on the list.
+  await expect(kind).toBeFocused();
+  await expect(page).toHaveURL(/form=folder/);
+  await expect(page).not.toHaveURL(/mimetype/);
+  // Neither words nor values: no search, the form stays open with its fields.
+  await expect(nameField(page)).toHaveValue('');
+  await expect(resultsList(page)).toHaveCount(0);
+});
+
+test('advanced search: the form picked stays when the header field searches', async ({ page }) => {
+  await openAdvanced(page);
+  const kind = main(page).getByRole('combobox', { name: 'Search for' });
+  await kind.selectOption({ label: 'Folders' });
+  await headerField(page).fill('alpha');
+  await page.getByRole('search').getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page).toHaveURL(/\/search\?q=alpha$/);
+  await expect(resultsList(page)).toBeVisible();
+  await expect(kind).toHaveValue('folder');
+  await expect(textField(page)).toHaveValue('alpha');
+});
+
+test('advanced search: Clear all filters drops the form with its kind, and removing the form chip focuses the chip left', async ({ page }) => {
+  await openAdvanced(page, '/search?q=alpha&type=folders&form=folder&sf.name=alpha&mine=1');
+  await expect(chips(page).getByRole('listitem')).toHaveText(['My documents', 'Folders', 'Name: alpha']);
+  // The form's field chips go with it: focus goes to the chip now last, not to the heading.
+  await chips(page).getByRole('button', { name: 'Remove filter Folders' }).click();
+  await expect(page).toHaveURL(/\/search\?q=alpha&mine=1$/);
+  await expect(chips(page).getByRole('button', { name: 'Remove filter My documents' })).toBeFocused();
+
+  await page.goto('/search?q=alpha&type=folders&form=folder');
+  await expect(chips(page).getByRole('listitem')).toHaveText(['Folders']);
+  await main(page).getByRole('button', { name: 'Clear all filters' }).click();
+  await expect(page).toHaveURL(/\/search\?q=alpha$/);
+  await expect(hitType(page)).toBeVisible();
+  await expect(hitType(page).getByRole('radio', { name: /^All/ })).toBeChecked();
+});
+
+test('advanced search: the text field searches q like the header field, and shows what the header searched', async ({ page }) => {
+  await openAdvanced(page);
+  await expect(textField(page)).toHaveValue('');
+  // Words alone are a form search: the documents form asks for documents only, with the same text query as the header.
+  const request = searchRequest(page, (b) => b.query.query.includes('cm:content:"annual"'));
+  await textField(page).fill('annual');
+  await searchButton(page).click();
+  await expect(page).toHaveURL(/\/search\?q=annual&type=documents&form=content$/);
+  const body = (await request).postDataJSON() as Body;
+  expect(body.filterQueries.filter((f) => f.query.startsWith('TYPE:')).map((f) => f.query)).toEqual(['TYPE:"cm:content"']);
+  await expect(headerField(page)).toHaveValue('annual');
+  await expect(resultsList(page).getByRole('row').filter({ hasText: 'report.pdf' })).toBeVisible();
+
+  await headerField(page).fill('report');
+  await page.getByRole('search').getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page).toHaveURL(/q=report.*form=content/);
+  await expect(textField(page)).toHaveValue('report');
+});
+
+test('advanced search: Folders with words finds only folders, with a chip for the form that removing gives all types', async ({ page }) => {
+  await openAdvanced(page);
+  await main(page).getByRole('combobox', { name: 'Search for' }).selectOption({ label: 'Folders' });
+  const request = searchRequest(page, (b) => b.query.query.includes('"alpha"'));
+  await textField(page).fill('alpha');
+  await searchButton(page).click();
+  await expect(page).toHaveURL(/q=alpha&type=folders&form=folder$/);
+  const body = (await request).postDataJSON() as Body;
+  expect(body.filterQueries.filter((f) => f.query.startsWith('TYPE:')).map((f) => f.query)).toEqual(['TYPE:"cm:folder"']);
+  await expect(resultsList(page).getByRole('row').first()).toContainText('Alpha');
+  await expect(chips(page).getByRole('listitem')).toHaveText(['Folders']);
+  await expect(hitType(page)).toHaveCount(0);
+
+  const all = searchRequest(page, (b) => b.query.query.includes('"alpha"') && !b.filterQueries.some((f) => f.query === 'TYPE:"cm:folder"'));
+  await chips(page).getByRole('button', { name: 'Remove filter Folders' }).click();
+  await expect(page).toHaveURL(/\/search\?q=alpha$/);
+  await all;
+  await expect(hitType(page)).toBeVisible();
+  await expect(chips(page)).toHaveCount(0);
+  await expect(textField(page)).toHaveValue('alpha');
+});
+
+test('advanced search: removing the last field chip keeps the form; its chip leaves it', async ({ page }) => {
+  await openAdvanced(page, '/search?q=&type=documents&form=content&sf.mimetype=pdf');
+  await expect(chips(page).getByRole('listitem')).toHaveText(['Documents', 'File type: PDF']);
+  await chips(page).getByRole('button', { name: 'Remove filter File type: PDF' }).click();
+  // No words and no values left: no search, the form still picked.
+  await expect(page).toHaveURL(/form=content/);
+  await expect(page).not.toHaveURL(/mimetype/);
+  await expect(main(page).getByRole('combobox', { name: 'Search for' })).toHaveValue('content');
 });
 
 test('advanced search: the four views of the hits', async ({ page }) => {
@@ -201,7 +301,11 @@ test('advanced search: a form from app.config.json, with its own columns in the 
   await openAdvanced(page);
   const kind = main(page).getByRole('combobox', { name: 'Search for' });
   await expect(kind.getByRole('option')).toHaveText(['Documents', 'Folders', 'Memos']);
+  await expect(main(page).locator('.advanced-search-lead')).toHaveText(/^Find documents by name/);
   await kind.selectOption({ label: 'Memos' });
+  // A configured form without a lead of its own has none: the core text describes other fields.
+  await expect(main(page).locator('.advanced-search-lead')).toHaveCount(0);
+  await expect(textField(page)).toBeVisible();
   await main(page).getByRole('textbox', { name: 'Memo name' }).fill('report');
   await searchButton(page).click();
   await expect(page).toHaveURL(/form=memo.*sf\.name=report/);
@@ -246,6 +350,35 @@ test('advanced search: the header search control opens it, and Close search retu
   await expect(page).toHaveURL(/q=annual/);
   await expect(nameField(page)).toHaveCount(0);
   await expect(closeSearch(page)).toHaveAttribute('href', '/browse/alpha');
+});
+
+test('advanced search: the header search control carries the words typed but not searched', async ({ page }) => {
+  await login(page);
+  await main(page).getByRole('link', { name: 'Alpha', exact: true }).click();
+  await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Alpha');
+  await headerField(page).fill('  annual ');
+  await page.getByRole('search').getByRole('link', { name: 'Advanced search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=annual$/);
+  await expect(textField(page)).toHaveValue('annual');
+  await expect(headerField(page)).toHaveValue('annual');
+  await expect(resultsList(page).getByRole('row').filter({ hasText: 'report.pdf' })).toBeVisible();
+
+  // On the search page too: the words replace those searched, the rest of the search is kept.
+  await headerField(page).fill('report');
+  await page.getByRole('search').getByRole('link', { name: 'Advanced search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=report$/);
+  await expect(textField(page)).toHaveValue('report');
+});
+
+test('advanced search: the palette entry carries the words typed in the header field', async ({ page }) => {
+  await login(page);
+  await headerField(page).fill('annual');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  await palette.getByRole('textbox').fill('Advanced search');
+  await palette.getByRole('option', { name: 'Advanced search', exact: true }).click();
+  await expect(page).toHaveURL(/\/search\?q=annual$/);
+  await expect(textField(page)).toHaveValue('annual');
 });
 
 test('advanced search: Clear drops the form filters and their results', async ({ page }) => {

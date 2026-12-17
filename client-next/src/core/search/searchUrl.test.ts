@@ -42,6 +42,12 @@ describe('parseSearchUrl', () => {
     });
   });
 
+  it('takes the type from the form, whatever type= says', () => {
+    expect(parse('q=alpha&type=documents&form=folder').type).toBe('folders');
+    expect(parse('q=alpha&form=content').type).toBe('documents');
+    expect(parse('q=alpha&type=folders&form=unknown').type).toBe('folders');
+  });
+
   it('reads the root scope, never together with a site, and drops an unknown one', () => {
     expect(parse('q=x&root=shared')).toEqual({ ...DEFAULT_SEARCH, text: 'x', root: 'shared' });
     expect(parse('q=x&root=my').root).toBe('my');
@@ -84,6 +90,12 @@ describe('searchUrl', () => {
       ...p,
       form: { name: 'plan', modified: { from: null, to: '2024-12-31' } },
     });
+  });
+
+  it('writes and round-trips a form without values, with words', () => {
+    const p = { ...DEFAULT_SEARCH, text: 'project', type: 'folders' as const, formId: 'folder' };
+    expect(searchUrl(p).toString()).toBe('q=project&type=folders&form=folder');
+    expect(parseSearchUrl(searchUrl(p), facets)).toEqual(p);
   });
 
   it('round-trips through parseSearchUrl', () => {
@@ -155,6 +167,11 @@ describe('filter helpers', () => {
       expect(hasFilters({ ...DEFAULT_SEARCH, ...quick })).toBe(true);
       expect(withoutFilters({ ...DEFAULT_SEARCH, ...quick })).toEqual(DEFAULT_SEARCH);
     }
+  });
+  it('clears a form with its kind: all types again', () => {
+    const p = { ...DEFAULT_SEARCH, text: 'alpha', type: 'folders' as const, formId: 'folder', form: { name: 'a' } };
+    expect(withoutFilters(p)).toEqual({ ...DEFAULT_SEARCH, text: 'alpha' });
+    expect(withoutFilters({ ...p, form: {} })).toEqual({ ...DEFAULT_SEARCH, text: 'alpha' });
   });
   it('validates days', () => {
     expect(isoDay('2024-02-29')).toBe('2024-02-29');
