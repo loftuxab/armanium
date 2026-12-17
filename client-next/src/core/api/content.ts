@@ -1,3 +1,4 @@
+import { REPOSITORY } from './repository';
 import type { RenditionStatus } from '../preview/previewPlan';
 import { apis, httpStatus, ticketFetch } from './client';
 
@@ -8,7 +9,7 @@ import { apis, httpStatus, ticketFetch } from './client';
  */
 const stamped = (url: string, stamp?: string | null) => (stamp ? `${url}&v=${encodeURIComponent(stamp)}` : url);
 
-export const NODES = '/alfresco/api/-default-/public/alfresco/versions/1/nodes';
+export const NODES = `${REPOSITORY}/api/-default-/public/alfresco/versions/1/nodes`;
 
 /**
  * Inline content of a document, without the session ticket: read it with the ticket in the Authorization header

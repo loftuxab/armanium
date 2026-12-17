@@ -103,7 +103,7 @@ test.describe('the first visit', () => {
         await expect(html(page)).toHaveAttribute('lang', lang);
         await page.getByLabel(user).fill('admin');
         await page.getByLabel(password).fill('admin');
-        const asked = page.waitForRequest('**/alfresco/api/**');
+        const asked = page.waitForRequest('**/repository/api/**');
         await page.getByRole('button', { name: signInName }).click();
         // The API asks for the language the UI shows, not the browser's own.
         expect((await asked).headers()['accept-language']).toBe(lang);

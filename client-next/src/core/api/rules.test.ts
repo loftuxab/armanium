@@ -135,7 +135,7 @@ describe('requests', () => {
     vi.stubGlobal('fetch', fetchMock);
     await getRuleSet('f 1');
     const [url, init] = (fetchMock.mock.calls as unknown as [string, RequestInit][])[0];
-    expect(url).toBe('/alfresco/s/api/node/workspace/SpacesStore/f%201/ruleset');
+    expect(url).toBe('/repository/s/api/node/workspace/SpacesStore/f%201/ruleset');
     expect(Object.keys(init.headers as object)).toEqual(expect.arrayContaining(['Authorization', 'Accept-Language']));
   });
 
@@ -147,10 +147,10 @@ describe('requests', () => {
     expect((await getRuleDetail('f1', 'r2')).id).toBe('r2');
     await getRuleDefinitions();
     expect((fetchMock.mock.calls as unknown as [string][]).map(([u]) => u)).toEqual([
-      '/alfresco/s/api/node/workspace/SpacesStore/f1/ruleset/inheritedrules',
-      '/alfresco/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r2',
-      '/alfresco/s/api/actiondefinitions',
-      '/alfresco/s/api/actionconditiondefinitions',
+      '/repository/s/api/node/workspace/SpacesStore/f1/ruleset/inheritedrules',
+      '/repository/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r2',
+      '/repository/s/api/actiondefinitions',
+      '/repository/s/api/actionconditiondefinitions',
     ]);
   });
 
@@ -164,9 +164,9 @@ describe('requests', () => {
     await deleteRule('f1', 'r1');
     const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
     expect(calls.map(([u, i]) => `${i.method} ${u}`)).toEqual([
-      'POST /alfresco/s/api/node/workspace/SpacesStore/f1/ruleset/rules',
-      'PUT /alfresco/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r1',
-      'DELETE /alfresco/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r1',
+      'POST /repository/s/api/node/workspace/SpacesStore/f1/ruleset/rules',
+      'PUT /repository/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r1',
+      'DELETE /repository/s/api/node/workspace/SpacesStore/f1/ruleset/rules/r1',
     ]);
     expect(calls[0][1].body).toBe('{"title":"T"}');
     // Every write goes without actionContext.
@@ -179,7 +179,7 @@ describe('requests', () => {
     const fetchMock = answer({ data: [{ name: 'ac-aspects', values: [{ value: 'cm:titled', displayLabel: 'Titled' }] }] });
     vi.stubGlobal('fetch', fetchMock);
     expect((await getRuleConstraints()).get('ac-aspects')).toEqual([{ value: 'cm:titled', label: 'Titled' }]);
-    expect((fetchMock.mock.calls as unknown as [string][])[0][0]).toBe('/alfresco/s/api/actionConstraints');
+    expect((fetchMock.mock.calls as unknown as [string][])[0][0]).toBe('/repository/s/api/actionConstraints');
   });
 
   it('a refusal throws with its status; a 401 ends the session', async () => {

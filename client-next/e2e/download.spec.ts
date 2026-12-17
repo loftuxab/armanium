@@ -14,7 +14,7 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const progress = (page: Page) => dialog(page).getByRole('progressbar');
 
 const state = (extra: Partial<MockState> = {}): MockState => ({ expired: false, ...extra });
-const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/alfresco/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
+const writes = (s: MockState) => s.writes!.map((w) => `${w.method} ${w.path.replace('/repository/api/-default-/public/alfresco/versions/1', '')} ${w.body ?? ''}`.trim());
 
 test.describe('download', () => {
   test('one checked document downloads directly; the selection clears', async ({ page }) => {

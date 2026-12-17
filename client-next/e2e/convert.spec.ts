@@ -531,7 +531,7 @@ test.describe('what the server answers is checked', () => {
 
   const TEMP = 'slingshot/node/content/workspace/SpacesStore/5c2f1d9e-7a3b-4c68-9d10-2e4f6a8b0c13';
   for (const downloadUrl of [
-    '/../../../x', '../../x', '//evil.example/alfresco/s/slingshot/node/content/a.docx', 'https://evil.example/alfresco/s/slingshot/node/content/a.docx', 'slingshot/node/content/..%2f..%2fx',
+    '/../../../x', '../../x', '//evil.example/repository/s/slingshot/node/content/a.docx', 'https://evil.example/repository/s/slingshot/node/content/a.docx', 'slingshot/node/content/..%2f..%2fx',
     // The server strips ;params from each segment and then resolves "..": these reach the REST API and stored its answer as the new version.
     'slingshot/node/content/..;/..;/..;/api/-default-/public/alfresco/versions/1/nodes/other/content', `${TEMP}/..;/x`, `${TEMP}/%2e%2e`, `${TEMP}/a;b.docx`,
   ]) {
@@ -624,7 +624,7 @@ test.describe('what the server answers is checked', () => {
     await convertButton(page).click();
     await expect(page.getByRole('status').filter({ hasText: `“${name}.odt” was converted to “${name}.docx”.` })).toBeVisible();
     // Space is %20, hex is lower case and ( ) ~ ! stay raw, as probed against the real plugin.
-    expect(fetched).toContain('/alfresco/s/slingshot/node/content/workspace/SpacesStore/5c2f1d9e-7a3b-4c68-9d10-2e4f6a8b0c13/Test%20(kopia)%20~%20%c3%a5!%27%2b%3d%2c%3b%40%24%5b%5d%7b%7d.docx');
+    expect(fetched).toContain('/repository/s/slingshot/node/content/workspace/SpacesStore/5c2f1d9e-7a3b-4c68-9d10-2e4f6a8b0c13/Test%20(kopia)%20~%20%c3%a5!%27%2b%3d%2c%3b%40%24%5b%5d%7b%7d.docx');
     expect(new URL(s.writes![0].path, 'http://x').searchParams.get('name')).toBe(`${name}.docx`);
     expect(node(s, 'real2')).toMatchObject({ name: `${name}.docx`, mime: DOCX, version: '1.1' });
     expect(JSON.parse(s.writes![0].body!)).toMatchObject({ contentType: DOCX, text: `converted to ${name}.docx` });

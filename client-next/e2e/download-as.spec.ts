@@ -226,7 +226,7 @@ test.describe('failures', () => {
     await expect(alert(page)).toHaveText('The connection to the server failed. Check your connection and try again.');
   });
 
-  for (const downloadUrl of ['/../../../x', '//evil.example/alfresco/s/slingshot/node/content/a.pdf', 'slingshot/node/content/..%2f..%2fx']) {
+  for (const downloadUrl of ['/../../../x', '//evil.example/repository/s/slingshot/node/content/a.pdf', 'slingshot/node/content/..%2f..%2fx']) {
     test(`an address outside the plugin's content path (${downloadUrl}) is refused: no second request`, async ({ page }) => {
       const s = fixtures();
       s.onlyOffice = { downloadUrl };

@@ -4,8 +4,8 @@ import { downloadPath, fetchFile, fileNameOf, versionDownloadPath } from './down
 
 describe('download paths', () => {
   it('ask for an attachment and carry no session ticket', () => {
-    expect(downloadPath('a b')).toBe('/alfresco/api/-default-/public/alfresco/versions/1/nodes/a%20b/content?attachment=true');
-    expect(versionDownloadPath('n', '1.2')).toBe('/alfresco/api/-default-/public/alfresco/versions/1/nodes/n/versions/1.2/content?attachment=true');
+    expect(downloadPath('a b')).toBe('/repository/api/-default-/public/alfresco/versions/1/nodes/a%20b/content?attachment=true');
+    expect(versionDownloadPath('n', '1.2')).toBe('/repository/api/-default-/public/alfresco/versions/1/nodes/n/versions/1.2/content?attachment=true');
     for (const path of [downloadPath('n'), versionDownloadPath('n', '1.0')]) expect(path).not.toMatch(/ticket/i);
   });
 });

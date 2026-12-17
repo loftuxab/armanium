@@ -1,3 +1,4 @@
+import { REPOSITORY } from '../api/repository';
 // OpenID Connect sign-in: Authorization Code with PKCE (S256), public client, full-page redirect.
 // The access token is used once, to get an Alfresco ticket; from then on the session is the same as after a password login.
 import { resetApi, storeSession } from '../api/client';
@@ -184,7 +185,7 @@ export async function finishLogin(): Promise<{ returnTo: string } | null> {
   // The repository's identity-service subsystem accepts the provider's access token once, for a ticket.
   const bearer = { headers: { Authorization: `Bearer ${tokens.access_token}` } };
   const idOf = async (path: string) => {
-    const res = await fetch(`${location.origin}/alfresco/api/-default-/public${path}`, bearer);
+    const res = await fetch(`${location.origin}${REPOSITORY}/api/-default-/public${path}`, bearer);
     const id = res.ok ? (await res.json().catch(() => null))?.entry?.id : null;
     if (typeof id !== 'string') throw new OidcError('repository', String(res.status));
     return id;

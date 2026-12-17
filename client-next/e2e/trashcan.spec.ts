@@ -7,7 +7,7 @@ import { checkView } from './mobile-helpers';
 test.use({ locale: 'en-US', timezoneId: 'UTC' });
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const API = '/alfresco/api/-default-/public/alfresco/versions/1';
+const API = '/repository/api/-default-/public/alfresco/versions/1';
 const at = (day: number) => `2024-06-${String(day).padStart(2, '0')}T10:00:00.000Z`;
 
 /** Newest first: a report in the library, notes in Alpha, a folder in Beta, a file whose folder is gone, and another user's file. */

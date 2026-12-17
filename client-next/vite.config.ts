@@ -30,7 +30,7 @@ function pdfjsAssets(): Plugin {
 }
 
 // The dev proxy keeps everything same-origin; in production the web server in
-// the container proxies /alfresco the same way.
+// the container proxies /repository the same way.
 export default defineConfig({
   // Relative paths in the build: the base path is set at runtime by <base href> in index.html.
   base: './',
@@ -51,8 +51,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/alfresco': {
+      '/repository': {
         target: 'http://localhost:8080',
+        rewrite: (path) => path.replace(/^\/repository/, '/alfresco'),
         changeOrigin: true,
         // As nginx.conf.template: a 401 with a challenge would open the browser's own login dialog.
         configure: (proxy) => proxy.on('proxyRes', (res) => delete res.headers['www-authenticate']),

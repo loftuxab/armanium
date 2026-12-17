@@ -239,7 +239,7 @@ test.describe('upload new version', () => {
     await fileField(page).setInputFiles(txt('notes.txt'));
     await dialog(page).getByRole('button', { name: 'Upload' }).click();
     await expect(notices(page).getByRole('status')).toHaveText('Version 1.1 of “notes.txt” was uploaded.');
-    expect(s.writes!.map((w) => `${w.method} ${w.path.replace(/\?.*/, '')}`)).toEqual(['PUT /alfresco/api/-default-/public/alfresco/versions/1/nodes/notes', 'POST /alfresco/api/-default-/public/alfresco/versions/1/nodes/alpha/children']);
+    expect(s.writes!.map((w) => `${w.method} ${w.path.replace(/\?.*/, '')}`)).toEqual(['PUT /repository/api/-default-/public/alfresco/versions/1/nodes/notes', 'POST /repository/api/-default-/public/alfresco/versions/1/nodes/alpha/children']);
     await openVersions(page);
     await expect(labels(page)).toHaveText(['1.1', '1.0']);
 
@@ -534,7 +534,7 @@ test.describe('delete version', () => {
   test('the mock deletes the current version like the repository does: the document goes back to the one before', async ({ page }) => {
     const s = state();
     await login(page, s, '/browse/lib?sel=report');
-    const answer = (label: string) => page.evaluate(async (l) => (await fetch(`/alfresco/api/-default-/public/alfresco/versions/1/nodes/report/versions/${l}`, { method: 'DELETE' })).status, label);
+    const answer = (label: string) => page.evaluate(async (l) => (await fetch(`/repository/api/-default-/public/alfresco/versions/1/nodes/report/versions/${l}`, { method: 'DELETE' })).status, label);
     expect(await answer('9.9')).toBe(404);
     expect(await answer('1.2')).toBe(204);
     expect(node(s, 'report').version).toBe('1.1');

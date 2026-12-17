@@ -29,25 +29,25 @@ probe() {
 # Group 1: used to reach Tomcat, must be refused by nginx
 # Group 2: canonical and already-blocked variants, must stay blocked
 for p in \
-  '/alfresco/service;x/api/solr/aclchangesets' '/alfresco/s;x/api/solr/a' \
-  '/alfresco/service/;x/api/solr/a' '/alfresco/service/api;x/solr/a' \
-  /alfresco/service%3Bx/api/solr/a /alfresco/service/api%3Bx/solr/a \
-  '/alfresco/x/..;/service/api/solr/a' '/alfresco/service/x/..;/api/solr/a' \
-  '/alfresco/service/api/..;/api/solr/a' '/alfresco/service/api/x/..;/solr/a' \
-  /alfresco/SERVICE/api/solr/a /alfresco/Service/API/Solr/a /alfresco/WCS/api/solr/a \
-  /alfresco/service/api/solr/a /alfresco/s/api/solr/a /alfresco/wcservice/api/solr/a \
-  /alfresco/wcs/api/solr/a '/alfresco/service/api/solr;x/y' /alfresco//service/api/solr/a \
-  /alfresco/service/./api/solr/a /alfresco/service/x/../api/solr/a \
-  /alfresco/service/api%2Fsolr/a /alfresco/service/api/solr%3Bx/a
+  '/repository/service;x/api/solr/aclchangesets' '/repository/s;x/api/solr/a' \
+  '/repository/service/;x/api/solr/a' '/repository/service/api;x/solr/a' \
+  /repository/service%3Bx/api/solr/a /repository/service/api%3Bx/solr/a \
+  '/repository/x/..;/service/api/solr/a' '/repository/service/x/..;/api/solr/a' \
+  '/repository/service/api/..;/api/solr/a' '/repository/service/api/x/..;/solr/a' \
+  /repository/SERVICE/api/solr/a /repository/Service/API/Solr/a /repository/WCS/api/solr/a \
+  /repository/service/api/solr/a /repository/s/api/solr/a /repository/wcservice/api/solr/a \
+  /repository/wcs/api/solr/a '/repository/service/api/solr;x/y' /repository//service/api/solr/a \
+  /repository/service/./api/solr/a /repository/service/x/../api/solr/a \
+  /repository/service/api%2Fsolr/a /repository/service/api/solr%3Bx/a
 do probe nginx403 GET "$p"; done
 
 # Group 3: must keep working through the proxy
-probe reach GET /alfresco/api/-default-/public/alfresco/versions/1/probes/-ready-
-probe reach GET /alfresco/api/-default-/public/alfresco/versions/1/nodes/-root-
-probe reach GET /alfresco/service/api/server
-probe reach POST /alfresco/api/-default-/public/search/versions/1/search
-probe reach GET /alfresco/api/-default-/public/alfresco/versions/1/nodes/solr
-probe reach GET /alfresco/api/-default-/public/alfresco/versions/1/nodes/x/children/solr.txt
+probe reach GET /repository/api/-default-/public/alfresco/versions/1/probes/-ready-
+probe reach GET /repository/api/-default-/public/alfresco/versions/1/nodes/-root-
+probe reach GET /repository/service/api/server
+probe reach POST /repository/api/-default-/public/search/versions/1/search
+probe reach GET /repository/api/-default-/public/alfresco/versions/1/nodes/solr
+probe reach GET /repository/api/-default-/public/alfresco/versions/1/nodes/x/children/solr.txt
 
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

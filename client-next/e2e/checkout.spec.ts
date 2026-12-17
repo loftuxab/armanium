@@ -85,7 +85,7 @@ test.describe('lock only', () => {
     await choose(page, /^Lock only/);
     await dialog(page).getByRole('button', { name: 'Check out' }).click();
     await expect(notices(page).getByRole('status')).toHaveText('“report.pdf” is locked. Only you can change it.');
-    expect(s.writes!.map((w) => `${w.method} ${w.path} ${w.body}`)).toEqual(['POST /alfresco/api/-default-/public/alfresco/versions/1/nodes/report/lock {"type":"ALLOW_OWNER_CHANGES"}']);
+    expect(s.writes!.map((w) => `${w.method} ${w.path} ${w.body}`)).toEqual(['POST /repository/api/-default-/public/alfresco/versions/1/nodes/report/lock {"type":"ALLOW_OWNER_CHANGES"}']);
     await expect(row(page, 'report.pdf').locator('.lock-badge')).toHaveText('LockedLocked by you');
     await expect(details(page).locator('.lock-badge')).toHaveText('Locked by you');
     await expect(details(page).locator('.working-copy-badge')).toHaveCount(0);
@@ -472,7 +472,7 @@ test.describe('gone meanwhile', () => {
     release();
     await expect(notices(page).getByRole('status').locator('.notice').last()).toHaveText('The working copy “plan (Working Copy).docx” was deleted.');
     expect(s.writes!.filter((w) => w.method === 'DELETE')).toEqual([
-      expect.objectContaining({ path: '/alfresco/api/-default-/public/alfresco/versions/1/nodes/plan-wc' }),
+      expect.objectContaining({ path: '/repository/api/-default-/public/alfresco/versions/1/nodes/plan-wc' }),
     ]);
     // The notice that offered it is gone, with its button.
     await expect(notices(page).getByRole('alert')).toHaveCount(0);
@@ -1024,7 +1024,7 @@ test('a list does not read the other half of each check-out until a row menu ope
   expect(targets).toEqual([]);
   await openMenu(page, 'plan.docx');
   await expect(menuItems(page)).toHaveText(['View', 'Download', 'Cancel check-out', 'Copy to…']);
-  expect(targets).toEqual(['/alfresco/api/-default-/public/alfresco/versions/1/nodes/plan/targets']);
+  expect(targets).toEqual(['/repository/api/-default-/public/alfresco/versions/1/nodes/plan/targets']);
   await check(page);
 });
 

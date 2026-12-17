@@ -1,9 +1,10 @@
+import { REPOSITORY } from './repository';
 import { apiLanguage, ticketFetch } from './client';
 
 // Folder rules through the repository's web scripts: Community has no v1 `rule-sets` endpoint (404). Checked on ACS
 // Community 26.1: answers are JSON wrapped in `data`, except a single rule; a key with nothing in it is left out.
 
-const NODE = '/alfresco/s/api/node/workspace/SpacesStore';
+const NODE = `${REPOSITORY}/s/api/node/workspace/SpacesStore`;
 
 /** A folder with rules of its own, or linked to another folder's rules. */
 export const RULES_ASPECT = 'rule:rules';
@@ -176,7 +177,7 @@ export const getRuleDetail = async (folderId: string, ruleId: string) =>
   parseRuleDetail(await get(`${ruleSet(folderId)}/rules/${encodeURIComponent(ruleId)}`));
 
 /** The lists of values parameters take (`ac-aspects`, `ac-properties`, …). */
-export const getRuleConstraints = async () => parseConstraints(await get('/alfresco/s/api/actionConstraints'));
+export const getRuleConstraints = async () => parseConstraints(await get(`${REPOSITORY}/s/api/actionConstraints`));
 
 /**
  * The body as the repository takes it: without the `actionContext` parameter it adds to every rule action on read (and
@@ -217,6 +218,6 @@ export const deleteRule = async (folderId: string, ruleId: string): Promise<void
 };
 
 export async function getRuleDefinitions(): Promise<RuleDefinitions> {
-  const [actions, conditions] = await Promise.all([get('/alfresco/s/api/actiondefinitions'), get('/alfresco/s/api/actionconditiondefinitions')]);
+  const [actions, conditions] = await Promise.all([get(`${REPOSITORY}/s/api/actiondefinitions`), get(`${REPOSITORY}/s/api/actionconditiondefinitions`)]);
   return { actions: parseDefinitions(actions), conditions: parseDefinitions(conditions) };
 }

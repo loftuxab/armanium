@@ -198,7 +198,7 @@ test.describe('new folder', () => {
     await page.keyboard.press('Enter');
     await expect(dialog(page)).toHaveCount(0);
     await expect(folderCards(page).filter({ hasText: 'Gamma' })).toBeFocused();
-    expect(writes(s)).toEqual(['POST /alfresco/api/-default-/public/alfresco/versions/1/nodes/lib/children', 'POST /alfresco/api/-default-/public/alfresco/versions/1/nodes/lib/children']);
+    expect(writes(s)).toEqual(['POST /repository/api/-default-/public/alfresco/versions/1/nodes/lib/children', 'POST /repository/api/-default-/public/alfresco/versions/1/nodes/lib/children']);
 
     // Escape closes without creating, and focus is back on Create.
     await tabTo(page, createButton(page));
@@ -313,13 +313,13 @@ test.describe('delete and undo', () => {
     await expect(row(page, 'photo.png')).toBeFocused();
     const notice = notices(page).getByRole('status');
     await expect(notice).toContainText('“minutes.docx” was moved to the trashcan.');
-    expect(writes(s)).toEqual(['DELETE /alfresco/api/-default-/public/alfresco/versions/1/nodes/minutes']);
+    expect(writes(s)).toEqual(['DELETE /repository/api/-default-/public/alfresco/versions/1/nodes/minutes']);
 
     await notice.getByRole('button', { name: 'Undo' }).click();
     await expect(notice).toHaveText('“minutes.docx” was restored.');
     await expect(rowNames(page)).toHaveText(['budget.xlsx', 'deck.pptx', 'minutes.docx', 'photo.png', 'report.pdf']);
     await expect(notice.getByRole('button', { name: 'Dismiss' })).toBeFocused();
-    expect(s.writes![1]).toEqual({ method: 'POST', path: '/alfresco/api/-default-/public/alfresco/versions/1/deleted-nodes/minutes/restore', body: null });
+    expect(s.writes![1]).toEqual({ method: 'POST', path: '/repository/api/-default-/public/alfresco/versions/1/deleted-nodes/minutes/restore', body: null });
     await notice.getByRole('button', { name: 'Dismiss' }).click();
     await expect(notice).toBeEmpty();
   });
