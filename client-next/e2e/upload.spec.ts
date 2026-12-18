@@ -335,6 +335,22 @@ test.describe('name conflicts: asked once per batch', () => {
     await expect(page.getByRole('banner').getByRole('button', { name: /^Messages/ })).toHaveAccessibleName('Messages: none');
   });
 
+  test('a refused file keeps its reason through a click, navigation and time', async ({ page }) => {
+    await page.clock.install();
+    await page.context().route('**/app.config.json', (route) => route.fulfill({ json: { upload: { exclude: ['.exe'] } } }));
+    await login(page, state(), '/browse/lib');
+    await pick(page, ['ok.txt', 'setup.exe']);
+    const reason = 'Not uploaded: files of this name or type are not allowed.';
+    await expect(uploads(page).getByRole('alert')).toHaveText('Upload to “Demo Site”: 1 of 2 uploaded, 1 not allowed.');
+    await main(page).getByRole('heading', { level: 1 }).click();
+    await main(page).getByRole('region', { name: /^Folders/ }).getByRole('link', { name: 'Alpha' }).click();
+    await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Alpha');
+    await page.mouse.move(5, 5);
+    await page.clock.fastForward(60_000);
+    await expect(item(page, 'setup.exe')).toContainText(reason);
+    await expect(page.getByRole('banner').getByRole('button', { name: /^Messages/ })).toHaveAccessibleName('Messages: none');
+  });
+
   test('no new version over a folder or a document locked by someone else; a lock meanwhile fails the version', async ({ page }) => {
     const s = state();
     await login(page, s, '/browse/lib');

@@ -1,7 +1,7 @@
 import type { Node, NodeAssociationPaging, SearchRequest } from '@alfresco/js-api';
 import { apis } from './client';
-import { mapNode, PAGE_SIZE, type AppNode, type Page } from './nodes';
-import { BASE_FILTERS, quote, scopeQuery, textQuery } from './search';
+import { listFiltered, mapNode, PAGE_SIZE, type AppNode, type Page } from './nodes';
+import { BASE_FILTERS, exclusionQuery, quote, scopeQuery, textQuery } from './search';
 
 // Peer associations as ACS answers: each entry of /targets and /sources is the node at the other end plus
 // `association.assocType`; adding a target the node already has is 409; the repository adds the aspect that defines the
@@ -58,11 +58,13 @@ export function pickTypeQuery(cls: string): string {
 }
 
 /** A folder's children of the class, a page at a time. */
-export async function listPickable(folderId: string, cls: string, skipCount: number): Promise<Page<AppNode>> {
-  const res = await apis.nodes.listNodeChildren(folderId, { include: ['path', 'properties'], where: pickWhere(cls), orderBy: ['name ASC'], skipCount, maxItems: PAGE_SIZE });
-  const entries = res.list?.entries ?? [];
-  const p = res.list?.pagination;
-  return { items: entries.map((e) => mapNode(e.entry)), totalItems: p?.totalItems ?? entries.length, hasMoreItems: !!p?.hasMoreItems, skipCount: p?.skipCount ?? skipCount };
+export function listPickable(folderId: string, cls: string, skipCount: number): Promise<Page<AppNode>> {
+  return listFiltered(async (skip) => {
+    const res = await apis.nodes.listNodeChildren(folderId, { include: ['path', 'properties', 'aspectNames'], where: pickWhere(cls), orderBy: ['name ASC'], skipCount: skip, maxItems: PAGE_SIZE });
+    const entries = res.list?.entries ?? [];
+    const p = res.list?.pagination;
+    return { items: entries.map((e) => mapNode(e.entry)), totalItems: p?.totalItems ?? entries.length, hasMoreItems: !!p?.hasMoreItems, skipCount: p?.skipCount ?? skip };
+  }, skipCount, PAGE_SIZE);
 }
 
 export const PICK_SEARCH_PAGE_SIZE = 25;
@@ -74,6 +76,7 @@ export const PICK_SEARCH_PAGE_SIZE = 25;
 export function pickSearchRequest(text: string, cls: string, rootIds: string[], skipCount: number): SearchRequest | null {
   const query = textQuery(text);
   if (!query) return null;
+  const excluded = exclusionQuery();
   return {
     query: { query, language: 'afts' },
     paging: { skipCount, maxItems: PICK_SEARCH_PAGE_SIZE },
@@ -82,6 +85,7 @@ export function pickSearchRequest(text: string, cls: string, rootIds: string[], 
       { query: [scopeQuery(null), ...rootIds.map((id) => scopeQuery(null, id))].join(' OR ') },
       { query: pickTypeQuery(cls) },
       { query: BASE_FILTERS[1] },
+      ...(excluded ? [{ query: excluded }] : []),
     ],
     sort: [{ type: 'SCORE', ascending: false }],
   };

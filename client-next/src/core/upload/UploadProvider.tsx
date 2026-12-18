@@ -4,6 +4,7 @@ import { uploadError } from '../actions/errors';
 import { refreshNode } from '../actions/mutations';
 import type { AppNode } from '../api/nodes';
 import { getChildByName, uploadFile, uploadNewVersion, type UploadRequest } from '../api/upload';
+import { getConfig } from '../config/config';
 import { queryKeys } from '../hooks/queries';
 import {
   batchCounts,
@@ -141,7 +142,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Uploads>(
     () => ({
       state,
-      add: (folderId, folderName, files) => dispatch({ type: 'add', folderId, folderName, files }),
+      add: (folderId, folderName, files) => dispatch({ type: 'add', folderId, folderName, files, rules: getConfig().upload }),
       cancel,
       retry: (id) => dispatch({ type: 'retry', id }),
       remove: (id) => dispatch({ type: 'remove', id }),

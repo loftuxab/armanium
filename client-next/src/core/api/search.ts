@@ -1,5 +1,5 @@
 import type { Node, RequestFilterQueriesInner, RequestSortDefinitionInner, ResultSetPaging, SearchRequest } from '@alfresco/js-api';
-import type { SearchFacetConfig } from '../config/config';
+import { getConfig, type ListingExclude, type SearchFacetConfig } from '../config/config';
 import { compileSearchForm, hasFormValues, type SearchFormValues } from '../searchForms/compile';
 import { getSearchForm } from '../searchForms/registry';
 import { apis } from './client';
@@ -143,6 +143,12 @@ export const BASE_FILTERS = [
     ' AND -ASPECT:"st:siteContainer" AND -ASPECT:"sys:hidden"',
 ];
 
+/** What `listings.exclude` hides, as a filter (EXACTTYPE: no subtypes); null when nothing is excluded. */
+export function exclusionQuery({ types, aspects }: ListingExclude = getConfig().listings.exclude): string | null {
+  const terms = [...types.map((t) => `-EXACTTYPE:${quote(t)}`), ...aspects.map((a) => `-ASPECT:${quote(a)}`)];
+  return terms.length ? terms.join(' AND ') : null;
+}
+
 const TYPE_FILTER = { documents: 'TYPE:"cm:content"', folders: 'TYPE:"cm:folder"' };
 
 /** The advanced search form a search uses: the one in the URL, when there is a search (words, field values or other filters). */
@@ -203,6 +209,8 @@ export function filterQueries(p: SearchParams, facets: SearchFacetConfig[], user
   // Never a query without the scope the user chose: that would list everything in the sites instead.
   if (p.root && root?.kind !== p.root) throw new Error('search in a root that is not resolved');
   const base = [searchTypes(p), ...BASE_FILTERS.slice(1)];
+  const excluded = exclusionQuery();
+  if (excluded) base.push(excluded);
   const fq: RequestFilterQueriesInner[] = [{ query: scopeQuery(p.siteId, p.root && root ? root.id : null) }, ...base.map((query) => ({ query }))];
   if (p.type !== 'all') fq.push({ query: TYPE_FILTER[p.type], tags: ['type'] });
   if (p.mine && userId) fq.push({ query: mineQuery(userId) });

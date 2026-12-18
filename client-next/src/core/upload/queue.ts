@@ -1,13 +1,15 @@
 import type { WriteError } from '../actions/errors';
 import type { AppNode } from '../api/nodes';
 import type { UploadMode } from '../api/upload';
+import { uploadRefusal, type UploadRefusal, type UploadRules } from './rules';
 
 // The upload queue as a pure state machine; UploadProvider runs the requests and feeds the results back.
 
 /** What the queue needs of a file; a File in the app, a plain object in the tests. */
 export type FileLike = { name: string; size: number };
 
-export type UploadStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'conflict' | 'skipped';
+/** `refused`: never sent, by the upload rules of the config (see `refusal`); finished from the start and not retried. */
+export type UploadStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'conflict' | 'skipped' | 'refused';
 export type ConflictChoice = 'version' | 'rename' | 'skip';
 
 /** At most this many uploads run at once; the rest wait. */
@@ -28,6 +30,8 @@ export interface UploadItem<F extends FileLike = File> {
   loaded: number;
   /** Why it failed. */
   error?: WriteError;
+  /** Why it was refused. */
+  refusal?: UploadRefusal;
   /** For a name conflict: the item already in the folder, null when it could not be read. */
   existing?: AppNode | null;
   /** The document as stored (a new name after auto-rename, the version label). */
@@ -43,7 +47,8 @@ export interface UploadState<F extends FileLike = File> {
 }
 
 export type UploadAction<F extends FileLike = File> =
-  | { type: 'add'; folderId: string; folderName: string; files: F[] }
+  /** `rules`: files they refuse enter the list as `refused`. */
+  | { type: 'add'; folderId: string; folderName: string; files: F[]; rules?: UploadRules }
   | { type: 'start'; id: number }
   | { type: 'progress'; id: number; loaded: number }
   | { type: 'done'; id: number; node: AppNode }
@@ -67,7 +72,7 @@ export const isFinished = (i: UploadItem<FileLike>) => !isOpen(i);
 /** Cleared items leave for good once nothing of their batch is left in the list. */
 const prune = <F extends FileLike>(items: UploadItem<F>[]) =>
   items.filter((i) => !i.cleared || items.some((j) => j.batch === i.batch && !j.cleared));
-const removable = (i: UploadItem<FileLike>) => i.status === 'done' || i.status === 'skipped';
+const removable = (i: UploadItem<FileLike>) => i.status === 'done' || i.status === 'skipped' || i.status === 'refused';
 
 export function uploadReducer<F extends FileLike>(state: UploadState<F>, action: UploadAction<F>): UploadState<F> {
   const update = (id: number, from: UploadStatus[], change: (i: UploadItem<F>) => Partial<UploadItem<F>>): UploadState<F> => {
@@ -80,10 +85,13 @@ export function uploadReducer<F extends FileLike>(state: UploadState<F>, action:
     case 'add': {
       if (action.files.length === 0) return state;
       const batch = state.nextBatch;
-      const added = action.files.map((file, n): UploadItem<F> => ({
-        id: state.nextId + n, batch, folderId: action.folderId, folderName: action.folderName, file, name: file.name,
-        mode: 'create', status: 'queued', loaded: 0,
-      }));
+      const added = action.files.map((file, n): UploadItem<F> => {
+        const refusal = action.rules && uploadRefusal(file, action.rules);
+        return {
+          id: state.nextId + n, batch, folderId: action.folderId, folderName: action.folderName, file, name: file.name,
+          mode: 'create', status: refusal ? 'refused' : 'queued', loaded: 0, ...(refusal && { refusal }),
+        };
+      });
       return { items: [...state.items, ...added], nextId: state.nextId + added.length, nextBatch: batch + 1 };
     }
     case 'start':
@@ -147,5 +155,5 @@ export const batchItems = <F extends FileLike>(state: UploadState<F>, batch: num
 
 export function batchCounts(items: UploadItem<FileLike>[]) {
   const count = (s: UploadStatus) => items.filter((i) => i.status === s).length;
-  return { total: items.length, done: count('done'), failed: count('failed'), cancelled: count('cancelled'), skipped: count('skipped') };
+  return { total: items.length, done: count('done'), failed: count('failed'), cancelled: count('cancelled'), skipped: count('skipped'), refused: count('refused') };
 }

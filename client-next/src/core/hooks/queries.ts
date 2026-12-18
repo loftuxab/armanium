@@ -336,6 +336,15 @@ export function useAspectDefinitions(ids: string[], kind: 'type' | 'aspect' = 'a
   });
 }
 
+/**
+ * Every page's `totalItems` less what `listings.exclude` left out of the pages loaded so far.
+ * shortcut: excluded nodes on pages not loaded yet still count, so the total can be too high until the last page is loaded; count them in the repository (a search) if users notice.
+ */
+const lessExcluded = (data: InfiniteData<Page<AppNode>>): InfiniteData<Page<AppNode>> => {
+  const excluded = data.pages.reduce((sum, p) => sum + (p.excluded ?? 0), 0);
+  return excluded === 0 ? data : { ...data, pages: data.pages.map((p) => ({ ...p, totalItems: Math.max(0, p.totalItems - excluded) })) };
+};
+
 /** Pages of 50; call `fetchNextPage` while `hasNextPage`. Use `flatItems(data)` for the rows. */
 export function useChildren(
   folderId: string | undefined,
@@ -346,6 +355,7 @@ export function useChildren(
     queryFn: ({ pageParam }) => listChildren(folderId!, { kind, orderBy, skipCount: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasMoreItems ? last.skipCount + PAGE_SIZE : undefined),
+    select: lessExcluded,
     enabled: enabled && !!folderId,
     retry: retryUnlessClientError,
   });
@@ -462,6 +472,7 @@ export function usePickable(folderId: string | null, cls: string) {
     queryFn: ({ pageParam }) => listPickable(folderId!, cls, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last: Page<AppNode>) => (last.hasMoreItems ? last.skipCount + PAGE_SIZE : undefined),
+    select: lessExcluded,
     enabled: !!folderId,
     retry: retryUnlessClientError,
   });

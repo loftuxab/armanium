@@ -6,6 +6,7 @@ import { uploadError } from '../actions/errors';
 import { refreshVersions } from '../actions/mutations';
 import { uploadNewVersion, type UploadRequest } from '../api/upload';
 import type { VersionInput } from '../api/versions';
+import { useTooLarge } from '../upload/useTooLarge';
 import { useT } from '../i18n';
 import { useNotify } from '../notifications';
 import { VersionFields } from './VersionFields';
@@ -31,13 +32,14 @@ export function NewVersionDialog({ node, onClose }: ActionDialogProps) {
   const [input, setInput] = useState<VersionInput>({ major: false, comment: '' });
   const [loaded, setLoaded] = useState<number | null>(null);
   const otherType = !!file && isOtherType(node.name, file.name);
+  const tooLarge = useTooLarge(file);
   const percent = file && loaded !== null && file.size > 0 ? Math.min(100, Math.round((loaded / file.size) * 100)) : 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (request.current) return;
-    if (!file) {
-      setMissing(true);
+    if (!file || tooLarge !== null) {
+      setMissing(!file);
       fileInput.current?.focus();
       return;
     }
@@ -63,7 +65,8 @@ export function NewVersionDialog({ node, onClose }: ActionDialogProps) {
     onClose();
   };
 
-  const described = [missing && !file && `${id}-error`, otherType && `${id}-warning`].filter(Boolean).join(' ') || undefined;
+  const invalid = (missing && !file) || tooLarge !== null;
+  const described = [invalid && `${id}-error`, otherType && `${id}-warning`].filter(Boolean).join(' ') || undefined;
   return (
     <ActionDialog title={t('newVersionTitle', { name: node.name })} busy={loaded !== null} onClose={onClose}>
       <form className="dialog-form" onSubmit={(e) => void submit(e)} noValidate>
@@ -75,13 +78,14 @@ export function NewVersionDialog({ node, onClose }: ActionDialogProps) {
             type="file"
             required
             autoFocus
-            aria-invalid={missing && !file ? true : undefined}
+            aria-invalid={invalid ? true : undefined}
             aria-describedby={described}
             onChange={(e) => setFile(e.currentTarget.files?.[0] ?? null)}
           />
           {missing && !file && <p id={`${id}-error`} className="field-error">{t('fileRequired')}</p>}
           {/* Exists before the warning, so the warning is announced when a file of another type is chosen. */}
           <div role="status">
+            {tooLarge !== null && <p id={`${id}-error`} className="field-error">{tooLarge}</p>}
             {otherType && <p id={`${id}-warning`} className="field-warning">{t('otherTypeWarning', { file: file.name, name: node.name })}</p>}
           </div>
         </div>

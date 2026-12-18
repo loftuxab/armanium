@@ -83,7 +83,29 @@ describe('upload queue', () => {
     expect(events).toEqual([1, 2]);
     step({ type: 'clearAll' });
     expect(events).toEqual([1, 2]);
-    expect(batchCounts(s.items)).toEqual({ total: 0, done: 0, failed: 0, cancelled: 0, skipped: 0 });
+    expect(batchCounts(s.items)).toEqual({ total: 0, done: 0, failed: 0, cancelled: 0, skipped: 0, refused: 0 });
+  });
+
+  it('adds files the upload rules refuse as finished and not retried; the rest of the batch uploads', () => {
+    const rules = { exclude: ['.exe'], maxSizeMb: 1 };
+    const big = { name: 'big.txt', size: 2 * 1024 * 1024 };
+    const before = run(emptyQueue<FileLike>(), { type: 'add', folderId: 'f', folderName: 'Folder', files: [...files('a.txt', 'SETUP.EXE'), big], rules });
+    let s = pump(before);
+    expect(status(s)).toEqual(['a.txt:running', 'SETUP.EXE:refused', 'big.txt:refused']);
+    expect(s.items.map((i) => i.refusal)).toEqual([undefined, { reason: 'name' }, { reason: 'size', maxSizeMb: 1 }]);
+    expect(toStart(s)).toEqual([]);
+    expect(run(s, { type: 'retry', id: 2 }, { type: 'start', id: 3 })).toBe(s);
+    const next = run(s, { type: 'done', id: 1, node: node('n1', 'a.txt') });
+    expect(finishedBatches(s, next)).toEqual([1]);
+    s = next;
+    expect(batchCounts(batchItems(s, 1))).toMatchObject({ total: 3, done: 1, refused: 2, failed: 0 });
+    s = run(s, { type: 'remove', id: 2 });
+    expect(status(s)).toEqual(['a.txt:done', 'big.txt:refused']);
+  });
+
+  it('refuses nothing without rules', () => {
+    const s = run(emptyQueue<FileLike>(), { type: 'add', folderId: 'f', folderName: 'Folder', files: [{ name: 'a.exe', size: 10 ** 9 }] });
+    expect(status(s)).toEqual(['a.exe:queued']);
   });
 
   it('waits for a choice on name conflicts only after the other uploads of the batch stopped', () => {

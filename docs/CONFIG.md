@@ -133,16 +133,25 @@ configured. With words alone the form's `appliesTo` types still restrict the hit
 | `roots` | object | `{ "sharedFiles": true, "myFiles": true }` | An object. Anything else is refused with a warning. | The **Shared Files** and **My Files** rows above the sites list | `"roots": { "myFiles": false }` |
 | `roots.sharedFiles` | boolean | `true` | `true`, `false`. Another type: the default, with a warning. | The repository's Shared folder: browse, search scope, destination of Copy, Move and Restore. Off: it is never requested. | `"sharedFiles": false` |
 | `roots.myFiles` | boolean | `true` | `true`, `false`. Another type: the default, with a warning. | The user's home folder, used like `sharedFiles` | `"myFiles": false` |
+| `upload` | object | `{ "exclude": [], "maxSizeMb": null }` | An object. Anything else is refused with a warning. | Files refused before they are uploaded | `"upload": { "exclude": [".exe"], "maxSizeMb": 100 }` |
+| `upload.exclude` | array of strings | `[]` | Non-empty strings. Not an array, or entries that are not strings: dropped with a warning. | A new file whose name matches an entry is not uploaded. Matching ignores letter case: an entry starting with `.` matches a name that ends with it (`.exe`, `.ini`, also `.DS_Store`); any other entry matches the whole name (`thumbs.db`; `ini` without the dot matches only a file called `ini`). Not applied to **Upload new version**: the new version keeps the document's name. No patterns or wildcards. | `"exclude": [".exe", "thumbs.db"]` |
+| `upload.maxSizeMb` | number or `null` | `null` (no limit) | A positive number (decimals allowed). `0`, a negative number or another type: no limit, with a warning. | A file larger than this many megabytes (1 MB = 1024 × 1024 bytes) is not uploaded: new files (picked, dropped, mobile sheet, command palette), **Upload new version** and **Check in** with a new file. One limit for every type. The repository and a proxy in front of it may have lower limits of their own. | `"maxSizeMb": 100` |
+
+A refused file is never sent to the repository. It is listed in the upload popup with the reason ("Not uploaded: files of
+this name or type are not allowed." or "… larger than 100 MB."), without Retry, and counted in the batch's result
+("1 of 3 uploaded, 2 not allowed"), which is announced at once like a failure; the other files of the batch upload as usual.
+**Upload new version** and **Check in** say so under the file field and send nothing. This is a convenience in the client, not a
+security control: the repository accepts what other clients send.
 
 ## Listings
 
 Extra property columns and status indicators in the browse page's folder and document listings, and the columns of the search page's table view
 (unless the form searched has its own `columns`, see "Advanced search forms"). Not on the other lists of the search page,
-Favourites, the trashcan or the details panel. Left out, nothing changes.
+Favourites, the trashcan or the details panel. Left out, nothing changes. `listings.exclude` (below) hides nodes from more places.
 
 | Key | Type | Default | Allowed values | What it does | Example |
 |-----|------|---------|----------------|--------------|---------|
-| `listings` | object | `{ "columns": [], "indicators": [] }` | An object. Anything else is refused with a warning. | Property columns and status indicators | `"listings": { "columns": [ ... ] }` |
+| `listings` | object | `{ "columns": [], "indicators": [], "exclude": { "types": [], "aspects": [] } }` | An object. Anything else is refused with a warning. | Property columns, status indicators and nodes left out | `"listings": { "columns": [ ... ] }` |
 | `listings.columns` | array of objects | `[]` | An array. Not an array: `[]`, with a warning. An invalid entry, or a second entry for the same `property`, is dropped with a warning. | Properties shown in the listings, in this order | see below |
 | `listings.columns[].property` | string | none (required) | A prefixed property name (`prefix:name`) | The property shown | `"property": "cm:author"` |
 | `listings.columns[].label` | object, language to string | none: the property name | At least one of `en`, `sv`, `pt-BR` with a non-empty text. Other languages and empty texts are dropped with a warning. | The column heading, or the label before the value on a card. A language without a text uses another language's. | `"label": { "en": "Author", "sv": "Författare", "pt-BR": "Autor" }` |
@@ -155,6 +164,9 @@ Favourites, the trashcan or the details panel. Left out, nothing changes.
 | `listings.indicators[].values.<value>.label` | object, language to string | none (required) | As a column `label` | The text of the chip, or the text alternative and tooltip of the icon | `"label": { "en": "Approved", "sv": "Godkänd" }` |
 | `listings.indicators[].values.<value>.icon` | string | none: a text chip | `check`, `cross`, `clock`, `warning`, `info`, `star`, `flag`, `lock`, `dot`. Another value is ignored with a warning. | An icon instead of the text chip | `"icon": "check"` |
 | `listings.indicators[].values.<value>.tone` | string | `"neutral"` | `neutral`, `info`, `success`, `warning`, `danger`. Another value: `neutral`, with a warning. | The colour pair, from the theme tokens `--indicator-<tone>-text` and `--indicator-<tone>-bg` | `"tone": "success"` |
+| `listings.exclude` | object | `{ "types": [], "aspects": [] }` | An object. Anything else is ignored with a warning. | Nodes that are not listed | `"exclude": { "types": ["my:internal"], "aspects": ["my:archived"] }` |
+| `listings.exclude.types` | array of strings | `[]` | Prefixed type names. Other entries are dropped with a warning. | A node whose type is exactly one of these is not listed. Exact: a subtype is not excluded with its parent type (list it too). | `"types": ["my:internal"]` |
+| `listings.exclude.aspects` | array of strings | `[]` | Prefixed aspect names. Other entries are dropped with a warning. | A node that has one of these aspects is not listed | `"aspects": ["my:archived"]` |
 
 Where they show, by view:
 
@@ -170,6 +182,21 @@ at least one loaded node has an indicator. Values and labels are shown as plain 
 `cm:name`, `cm:created`, `cm:creator`, `cm:modified` and `cm:modifier` are read from the node itself (the repository sends
 them outside `properties`); `cm:creator` and `cm:modifier` are the user's display name, else the user id. Any other
 `property` must be one the repository returns in the node's `properties` for a folder listing, or the cell stays empty.
+
+### Excluded nodes
+
+`listings.exclude` leaves nodes out of the browse page's folder and document listings, the folder tree (left panel and
+the Copy/Move/Restore destination picker), the association picker's folder browsing and search, and every search
+(header search, search page, its facets and counts). Searches send the exclusions to the repository
+(`-EXACTTYPE:"…"` and `-ASPECT:"…"`), so their hits, totals and facet counts are exact. A folder's children cannot be
+filtered that way (the repository's children API can neither negate nor filter by aspect), so the client drops them from
+each page it loads: a page may show fewer than 50 entries (a page whose entries are all excluded is skipped, and the next one read in its place), and the count in the **Folders** and **Documents** headings
+(and the tree's set size) leaves out only what was dropped from the pages loaded so far, so it can be too high while
+more pages wait behind **Show more**.
+
+Not affected: the trashcan, Favourites and pinned sites, "Linked from" and the associations a node already has, and
+opening a node by its URL or a link. This is a display filter, not access control: an excluded node still opens, and
+anyone who may read it can reach it through the repository's API. Use permissions to keep nodes from users.
 
 On a phone, folders are always the compact cards, so they show the `grid` entries, never the `list` ones.
 
@@ -228,6 +255,7 @@ OpenID Connect in full:
 ## Complete example
 
 This is the shipped `client-next/public/app.config.json` with `listings`, `searchForms`, `classification` and `rules` added at their defaults (the shipped file leaves them out).
+Its `upload.exclude` lists the system files macOS and Windows leave in folders.
 It lists the defaults, except for `auth`, which is left out (password login). A `listings` block in use is shown under "Listings".
 
 ```json
@@ -251,7 +279,8 @@ It lists the defaults, except for `auth`, which is left out (password login). A 
   "classification": { "tags": true, "categories": true },
   "rules": { "enabled": true },
   "onlineEdit": { "enabled": false },
-  "listings": { "columns": [], "indicators": [] },
+  "upload": { "exclude": [".DS_Store", "desktop.ini", "thumbs.db"], "maxSizeMb": null },
+  "listings": { "columns": [], "indicators": [], "exclude": { "types": [], "aspects": [] } },
   "searchForms": []
 }
 ```

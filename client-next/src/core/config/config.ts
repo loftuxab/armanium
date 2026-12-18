@@ -23,8 +23,10 @@ export interface AppConfig {
   roots: { sharedFiles: boolean; myFiles: boolean };
   /** How users sign in: the password form (`basic`) or an OpenID Connect provider (`oidc`). */
   auth: { type: 'basic' } | { type: 'oidc'; oidc: OidcConfig };
-  /** Extra property columns and status indicators in the browse listings. */
-  listings: { columns: ListingColumn[]; indicators: ListingIndicator[] };
+  /** Extra property columns and status indicators in the browse listings; nodes of the `exclude` types (exact) or with its aspects are not listed. */
+  listings: { columns: ListingColumn[]; indicators: ListingIndicator[]; exclude: ListingExclude };
+  /** Files refused before upload: by name (`exclude`, see `uploadRefusal`) and by size (`maxSizeMb`, null: no limit). */
+  upload: { exclude: string[]; maxSizeMb: number | null };
   /** Advanced search forms for the repository's own types, offered after the built-in Documents and Folders forms. */
   searchForms: SearchFormProfile[];
   /** Tags and categories in the Properties tab (off: that part is hidden and never requested). */
@@ -66,6 +68,12 @@ export interface IndicatorValue {
 export interface ListingIndicator extends ListingEntry {
   /** By the property value as a string (`String(value)`); own keys only. */
   values: Record<string, IndicatorValue>;
+}
+
+/** Prefixed type and aspect names. */
+export interface ListingExclude {
+  types: string[];
+  aspects: string[];
 }
 
 export interface OidcConfig {
@@ -127,7 +135,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   sites: { createGroup: DEFAULT_CREATE_GROUP },
   roots: { sharedFiles: true, myFiles: true },
   auth: { type: 'basic' },
-  listings: { columns: [], indicators: [] },
+  listings: { columns: [], indicators: [], exclude: { types: [], aspects: [] } },
+  upload: { exclude: [], maxSizeMb: null },
   searchForms: [],
   classification: { tags: true, categories: true },
   rules: { enabled: true },
@@ -269,8 +278,31 @@ export function parseConfig(json: unknown): AppConfig {
   return {
     appName: str('appName'), logoText: str('logoText'), logoUrl, languages, defaultLanguage, theme,
     searchFacets: parseSearchFacets(raw.searchFacets, warn), formsConfig, onlineEdit, sites, roots,
-    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), searchForms: parseSearchForms(raw.searchForms, warn), classification, rules,
+    auth: parseAuth(raw.auth, warn), listings: parseListings(raw.listings, warn), upload: parseUpload(raw.upload, warn),
+    searchForms: parseSearchForms(raw.searchForms, warn), classification, rules,
   };
+}
+
+function parseUpload(raw: unknown, warn: Warn): AppConfig['upload'] {
+  const upload: AppConfig['upload'] = { exclude: [], maxSizeMb: null };
+  if (raw === undefined) return upload;
+  if (!isObject(raw)) return warn('upload', 'expected { "exclude": [...], "maxSizeMb": a number or null }'), upload;
+  if (raw.exclude !== undefined) {
+    const names = Array.isArray(raw.exclude) ? raw.exclude.filter(isNonEmptyString).map((n) => n.trim()) : [];
+    if (!Array.isArray(raw.exclude) || names.length !== raw.exclude.length) warn('upload.exclude', 'expected an array of file names or extensions (".exe")');
+    upload.exclude = [...new Set(names)];
+  }
+  if (typeof raw.maxSizeMb === 'number' && Number.isFinite(raw.maxSizeMb) && raw.maxSizeMb > 0) upload.maxSizeMb = raw.maxSizeMb;
+  else if (raw.maxSizeMb !== undefined && raw.maxSizeMb !== null) warn('upload.maxSizeMb', 'expected a positive number of megabytes or null');
+  return upload;
+}
+
+/** Prefixed names only: they go into search queries. */
+function prefixedNames(raw: unknown, at: string, warn: Warn): string[] {
+  if (raw === undefined) return [];
+  const names = Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string' && PREFIXED.test(v)) : [];
+  if (!Array.isArray(raw) || names.length !== raw.length) warn(at, 'expected an array of prefixed names (prefix:name)');
+  return [...new Set(names)];
 }
 
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -404,9 +436,9 @@ function parseIndicator(e: Record<string, unknown>, at: string, warn: Warn): Lis
 }
 
 function parseListings(raw: unknown, warn: Warn): AppConfig['listings'] {
-  const listings: AppConfig['listings'] = { columns: [], indicators: [] };
+  const listings: AppConfig['listings'] = { columns: [], indicators: [], exclude: { types: [], aspects: [] } };
   if (raw === undefined) return listings;
-  if (!isObject(raw)) return warn('listings', 'expected { "columns": [...], "indicators": [...] }'), listings;
+  if (!isObject(raw)) return warn('listings', 'expected { "columns": [...], "indicators": [...], "exclude": {...} }'), listings;
   const parse = <T extends ListingEntry>(key: 'columns' | 'indicators', one: (e: Record<string, unknown>, at: string, warn: Warn) => T | null): T[] => {
     const list = raw[key];
     const out: T[] = [];
@@ -421,7 +453,14 @@ function parseListings(raw: unknown, warn: Warn): AppConfig['listings'] {
     });
     return out;
   };
-  return { columns: parse('columns', parseColumn), indicators: parse('indicators', parseIndicator) };
+  const exclude = { types: [] as string[], aspects: [] as string[] };
+  if (isObject(raw.exclude)) {
+    exclude.types = prefixedNames(raw.exclude.types, 'listings.exclude.types', warn);
+    exclude.aspects = prefixedNames(raw.exclude.aspects, 'listings.exclude.aspects', warn);
+  } else if (raw.exclude !== undefined) {
+    warn('listings.exclude', 'expected { "types": [...], "aspects": [...] }');
+  }
+  return { columns: parse('columns', parseColumn), indicators: parse('indicators', parseIndicator), exclude };
 }
 
 let loaded: AppConfig = DEFAULT_CONFIG;

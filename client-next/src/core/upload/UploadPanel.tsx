@@ -5,8 +5,10 @@ import type { WriteError } from '../actions/errors';
 import { can } from '../actions/permissions';
 import { useAuth } from '../auth/AuthContext';
 import { ChevronDownIcon } from '../browse/icons';
-import { useT } from '../i18n';
+import { formatNumber } from '../format';
+import { useLanguage, useT } from '../i18n';
 import type { Messages } from '../i18n/en';
+import type { Language } from '../i18n/languages';
 import { CloseIcon, useAutoClose, useRemember, type Notice } from '../notifications';
 import { awaitingDecision, batchCounts, batchItems, isActive, isFinished, type ConflictChoice, type UploadItem } from './queue';
 import { useUploads } from './UploadProvider';
@@ -28,7 +30,7 @@ const TOGGLE_ID = 'uploads-toggle';
 const fallbackFocus = () => document.getElementById(TOGGLE_ID) ?? document.querySelector<HTMLElement>('#main h1');
 const focusLater = (target: () => HTMLElement | null | undefined) => requestAnimationFrame(() => target()?.focus());
 
-function statusText(t: ReturnType<typeof useT>, item: UploadItem, percent: number): string {
+function statusText(t: ReturnType<typeof useT>, item: UploadItem, percent: number, language: Language): string {
   const vars = { name: item.name, folder: item.folderName };
   switch (item.status) {
     case 'queued': return t('uploadWaiting');
@@ -36,6 +38,7 @@ function statusText(t: ReturnType<typeof useT>, item: UploadItem, percent: numbe
     case 'conflict': return t('uploadStatusConflict');
     case 'skipped': return t('uploadSkipped');
     case 'cancelled': return t('uploadCancelled');
+    case 'refused': return item.refusal?.reason === 'size' ? t('uploadRefusedSize', { max: formatNumber(item.refusal.maxSizeMb, language) }) : t('uploadRefusedName');
     case 'failed': return t(item.error === 'forbidden' && item.mode === 'version' ? 'uploadErrorForbiddenVersion' : ERROR_TEXT[item.error ?? 'failed'], vars);
     case 'done':
       if (item.mode === 'version') return t('uploadDoneVersion', { version: item.result?.versionLabel ?? '' });
@@ -49,6 +52,7 @@ function statusText(t: ReturnType<typeof useT>, item: UploadItem, percent: numbe
  */
 function UploadRow({ item }: { item: UploadItem }) {
   const t = useT();
+  const { language } = useLanguage();
   const { cancel, retry, remove } = useUploads();
   const row = useRef<HTMLLIElement>(null);
   const nameId = `upload-name-${item.id}`;
@@ -71,7 +75,7 @@ function UploadRow({ item }: { item: UploadItem }) {
   return (
     <li ref={row} className={`upload-item upload-${item.status}`}>
       <span className="upload-name" id={nameId}>{item.file.name}</span>
-      <span className="upload-status">{statusText(t, item, percent)}</span>
+      <span className="upload-status">{statusText(t, item, percent, language)}</span>
       <button type="button" className="btn upload-action" aria-label={action.label} onClick={action.run}>{action.text}</button>
       {item.status === 'running' && (
         <div className="upload-bar" role="progressbar" aria-labelledby={nameId} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
@@ -131,20 +135,21 @@ function countsText(t: ReturnType<typeof useT>, c: Counts, withDone: boolean): s
     ...part(c.failed, 'uploadsIdleFailed', 'uploadsIdleFailed'),
     ...part(c.skipped, 'uploadsIdleSkippedOne', 'uploadsIdleSkipped'),
     ...part(c.cancelled, 'uploadsIdleCancelledOne', 'uploadsIdleCancelled'),
+    ...part(c.refused, 'uploadsIdleRefusedOne', 'uploadsIdleRefused'),
   ].join(', ');
 }
 
 /** What a finished batch says: "“a.txt” was uploaded to “Alpha”.", "… finished: 3 of 3 uploaded." or "Upload to “Alpha”: 1 of 3 uploaded, 1 failed, 1 skipped." */
 function batchResult(t: ReturnType<typeof useT>, items: UploadItem[]): Notice {
   const counts = batchCounts(items);
-  const { total, done, failed } = counts;
+  const { total, done, failed, refused } = counts;
   const vars = { done: String(done), total: String(total), folder: items[0].folderName };
   const text = total === 1 && done === 1
     ? t('uploadedOne', { name: items[0].result!.name, folder: vars.folder })
     : done === total
       ? t('uploadFinished', vars)
       : t('uploadPartial', { ...vars, rest: countsText(t, counts, false) });
-  return { kind: failed > 0 ? 'error' : 'success', text };
+  return { kind: failed > 0 || refused > 0 ? 'error' : 'success', text };
 }
 
 /** Says once that the newest batch started, in a live region that is there before the first upload (the queue is not). */
@@ -152,7 +157,8 @@ export function UploadStarted() {
   const t = useT();
   const { state } = useUploads();
   const last = state.items.at(-1);
-  const batch = last ? batchItems(state, last.batch) : [];
+  // Refused files are not uploaded: the batch's result tells about them.
+  const batch = last ? batchItems(state, last.batch).filter((i) => i.status !== 'refused') : [];
   return (
     <p className="visually-hidden" role="status">
       {!batch.some(isActive) ? '' : batch.length === 1
@@ -166,7 +172,7 @@ export function UploadStarted() {
  * The upload queue: stays while the user moves around the app. At its bottom, in the notice style,
  * what each batch says: its result, or its name conflicts with the one "Choose what to do" button.
  * Collapsing it hides the list, not the summary or the results. With nothing left to do (nothing
- * running, no choice to make, no failure to retry) it closes on the user's next click elsewhere, on
+ * running, no choice to make, no failure to retry, no refusal to read) it closes on the user's next click elsewhere, on
  * navigation or after 30 s, and its results go to the message centre. Close dismisses all of it
  * whenever nothing runs; a finished row can be removed on its own, a failed one only retried.
  */
@@ -181,6 +187,7 @@ export function UploadPanel() {
   const active = items.filter(isActive).length;
   const finished = items.filter(isFinished).length;
   const failed = items.filter((i) => i.status === 'failed').length;
+  const refused = items.filter((i) => i.status === 'refused').length;
   const undecided = items.filter((i) => i.status === 'conflict').length;
   const waiting = awaitingDecision(state);
   const batches = [...new Set(items.map((i) => i.batch))];
@@ -188,8 +195,8 @@ export function UploadPanel() {
     const all = batchItems(state, batch);
     return all.every(isFinished) ? [{ batch, ...batchResult(t, all) }] : [];
   });
-  // A failure waits for Retry: only the user closes the popup then.
-  const idle = items.length > 0 && finished === items.length && failed === 0 && deciding === null;
+  // A failure waits for Retry, a refusal's reason for being read: only the user closes the popup then.
+  const idle = items.length > 0 && finished === items.length && failed === 0 && refused === 0 && deciding === null;
   useAutoClose(section, idle, false, () => {
     for (const { kind, text } of results) remember({ kind, text });
     clearAll();

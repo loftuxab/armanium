@@ -85,7 +85,7 @@ describe('parseConfig', () => {
     // searchFacets, formsConfig, onlineEdit, sites, roots, auth, listings, searchForms, classification and rules were added later; leaving them out keeps the defaults.
     expect(parseConfig(json)).toEqual({
       ...json, searchFacets: DEFAULT_CONFIG.searchFacets, formsConfig: 'forms.config.json', onlineEdit: { enabled: false }, sites: DEFAULT_CONFIG.sites,
-      roots: DEFAULT_CONFIG.roots, auth: { type: 'basic' }, listings: { columns: [], indicators: [] }, searchForms: [], classification: { tags: true, categories: true },
+      roots: DEFAULT_CONFIG.roots, auth: { type: 'basic' }, listings: { columns: [], indicators: [], exclude: { types: [], aspects: [] } }, upload: { exclude: [], maxSizeMb: null }, searchForms: [], classification: { tags: true, categories: true },
       rules: { enabled: true },
     });
     expect(warn).not.toHaveBeenCalled();
@@ -264,8 +264,8 @@ describe('parseConfig', () => {
     const listings = (raw: unknown) => parseConfig({ listings: raw }).listings;
 
     it('has no columns and no indicators by default', () => {
-      expect(DEFAULT_CONFIG.listings).toEqual({ columns: [], indicators: [] });
-      expect(listings({})).toEqual({ columns: [], indicators: [] });
+      expect(DEFAULT_CONFIG.listings).toEqual({ columns: [], indicators: [], exclude: { types: [], aspects: [] } });
+      expect(listings({})).toEqual({ columns: [], indicators: [], exclude: { types: [], aspects: [] } });
       expect(warn).not.toHaveBeenCalled();
     });
 
@@ -295,13 +295,23 @@ describe('parseConfig', () => {
             draft: { label: { en: 'Draft' }, tone: 'neutral' },
           },
         }],
+        exclude: { types: [], aspects: [] },
       });
       expect(warn).not.toHaveBeenCalled();
     });
 
     it('refuses a listings value that is not an object, and lists that are not arrays', () => {
-      for (const bad of [[], 'x', null]) expect(listings(bad)).toEqual({ columns: [], indicators: [] });
-      expect(listings({ columns: {}, indicators: 'x' })).toEqual({ columns: [], indicators: [] });
+      for (const bad of [[], 'x', null]) expect(listings(bad)).toEqual({ columns: [], indicators: [], exclude: { types: [], aspects: [] } });
+      expect(listings({ columns: {}, indicators: 'x' })).toEqual({ columns: [], indicators: [], exclude: { types: [], aspects: [] } });
+      expect(warn).toHaveBeenCalledTimes(5);
+    });
+
+    it('takes exclusions as prefixed type and aspect names, and warns about anything else', () => {
+      expect(listings({ exclude: { types: ['my:secret', 'my:secret'], aspects: ['my:hidden'] } }).exclude).toEqual({ types: ['my:secret'], aspects: ['my:hidden'] });
+      expect(warn).not.toHaveBeenCalled();
+      expect(listings({ exclude: { types: ['my:a', 'nope', 'x:"y'], aspects: 'my:b' } }).exclude).toEqual({ types: ['my:a'], aspects: [] });
+      expect(warn).toHaveBeenCalledTimes(2);
+      for (const bad of [[], 'my:a', null]) expect(listings({ exclude: bad }).exclude).toEqual({ types: [], aspects: [] });
       expect(warn).toHaveBeenCalledTimes(5);
     });
 
@@ -353,6 +363,32 @@ describe('parseConfig', () => {
       const { indicators } = listings(JSON.parse('{"indicators":[{"property":"my:a","values":{"__proto__":{"label":{"en":"P"}}}}]}'));
       expect(Object.hasOwn(indicators[0].values, '__proto__')).toBe(true);
       expect(Object.getPrototypeOf(indicators[0].values)).toBe(Object.prototype);
+    });
+  });
+
+  describe('upload', () => {
+    const upload = (raw: unknown) => parseConfig({ upload: raw }).upload;
+
+    it('excludes nothing and has no size limit by default', () => {
+      expect(DEFAULT_CONFIG.upload).toEqual({ exclude: [], maxSizeMb: null });
+      expect(upload({})).toEqual({ exclude: [], maxSizeMb: null });
+      expect(upload({ maxSizeMb: null })).toEqual({ exclude: [], maxSizeMb: null });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('takes names and a positive size in megabytes', () => {
+      expect(upload({ exclude: [' .exe ', 'thumbs.db', '.exe'], maxSizeMb: 0.5 })).toEqual({ exclude: ['.exe', 'thumbs.db'], maxSizeMb: 0.5 });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('warns about values it cannot use and keeps the defaults for them', () => {
+      for (const bad of [[], 'x', null]) expect(upload(bad)).toEqual({ exclude: [], maxSizeMb: null });
+      expect(warn).toHaveBeenCalledTimes(3);
+      expect(upload({ exclude: '.exe', maxSizeMb: 0 })).toEqual({ exclude: [], maxSizeMb: null });
+      expect(upload({ exclude: ['.ini', 7, ''], maxSizeMb: '10' })).toEqual({ exclude: ['.ini'], maxSizeMb: null });
+      expect(upload({ maxSizeMb: -1 }).maxSizeMb).toBeNull();
+      expect(upload({ maxSizeMb: Infinity }).maxSizeMb).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(9);
     });
   });
 });

@@ -136,6 +136,14 @@ Hardening is better done once these are in, so they come before M7.
     Associations). Not done: child associations, associations to groups, mandatory associations in the edit form,
     association search facets, avatars and profile editing.
 
+12. **Exclusions for upload and listings** (issue 15). Done: `upload` in `app.config.json` refuses files by name
+    (case-insensitive; `.ext` matches the end of the name, anything else the whole name) and by size (`maxSizeMb`, also
+    for Upload new version) before anything is sent; a refused file is listed with its reason, without Retry, and counted
+    in the batch's result. `listings.exclude` leaves nodes of exact types or with given aspects out of folder listings,
+    the folder tree and pickers (filtered in the client, per page) and every search (in the query) (see
+    `docs/CONFIG.md`). A display filter, not access control. Not done: patterns, per-type size limits, exact counts of
+    folder children while pages are still unloaded.
+
 ## Ideas (nice to have, to be decided later)
 
 - Drag and drop in the UI: move files and folders.

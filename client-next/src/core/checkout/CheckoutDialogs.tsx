@@ -17,6 +17,7 @@ import { useT } from '../i18n';
 import type { Messages } from '../i18n/en';
 import { useForget, useNotify } from '../notifications';
 import { latestSearchParams, useChangeSearch } from '../routerLocation';
+import { useTooLarge } from '../upload/useTooLarge';
 import { VersionFields } from '../versions/VersionFields';
 
 /**
@@ -280,10 +281,16 @@ export function CheckInDialog({ node, onClose }: ActionDialogProps) {
   const [input, setInput] = useState<VersionInput>({ major: false, comment: '' });
   const [after, setAfter] = useState<'release' | 'keep'>('release');
   const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const tooLarge = useTooLarge(file);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (started.current) return;
+    if (tooLarge !== null) {
+      fileInput.current?.focus();
+      return;
+    }
     started.current = true;
     setBusy(true);
     let result: CheckInResult;
@@ -339,7 +346,16 @@ export function CheckInDialog({ node, onClose }: ActionDialogProps) {
       <form className="dialog-form" onSubmit={(e) => void submit(e)} noValidate>
         <div className="field">
           <label htmlFor={`${id}-file`}>{t('fieldFile')}</label>
-          <input id={`${id}-file`} type="file" autoFocus aria-describedby={`${id}-help`} onChange={(e) => setFile(e.currentTarget.files?.[0] ?? null)} />
+          <input
+            ref={fileInput}
+            id={`${id}-file`}
+            type="file"
+            autoFocus
+            aria-invalid={tooLarge !== null || undefined}
+            aria-describedby={tooLarge !== null ? `${id}-error ${id}-help` : `${id}-help`}
+            onChange={(e) => setFile(e.currentTarget.files?.[0] ?? null)}
+          />
+          <div role="status">{tooLarge !== null && <p id={`${id}-error`} className="field-error">{tooLarge}</p>}</div>
           <p id={`${id}-help`} className="muted field-help">{t('checkInFileHelp')}</p>
         </div>
         <VersionFields current={original?.versionLabel ?? node.versionLabel} value={input} onChange={setInput} />

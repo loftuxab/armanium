@@ -2903,10 +2903,17 @@ function matches(q: Afts, node: MockNode, nodes: MockNode[], categories: MockCat
       if (field === 'cm:content.mimetype') return node.mime === value;
       if (field === 'TAG') return (node.tags ?? []).includes(value.toLowerCase());
       if (field === 'ASPECT') {
+        // An aspect of the test model: as set on the node (listings.exclude).
+        if (!(value in ASPECTS) && MODEL[value]?.kind === 'aspect') return (node.aspects ?? []).includes(value);
         if (!(value in ASPECTS)) throw new AftsError(`mock: unknown aspect ${value}`);
         return ASPECTS[value](node);
       }
       if (field === 'TYPE') return value === 'cm:folder' ? node.isFolder : value === 'cm:content' ? !node.isFolder : false;
+      // The type itself, no subtypes.
+      if (field === 'EXACTTYPE') {
+        if (MODEL[value]?.kind !== 'type') throw new AftsError(`mock: unknown type ${value}`);
+        return typeOf(node) === value;
+      }
       if (field === 'cm:categories') {
         const id = value.match(/^workspace:\/\/SpacesStore\/(.+)$/)?.[1];
         if (!id) throw new AftsError(`mock: cm:categories needs a node reference, got ${value}`);

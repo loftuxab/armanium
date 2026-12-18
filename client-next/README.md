@@ -32,6 +32,7 @@ and are reported with `console.warn`.
 | `roots` | `{ "sharedFiles": true, "myFiles": true }`: the **Shared Files** and **My Files** rows above the Sites, see "Shared Files and My Files". A value that is not `true` or `false` is the default (on) |
 | `classification` | `{ "tags": true, "categories": true }`: the **Tags** and **Categories** parts of the Properties tab, see "Tags and categories". A value that is not `true` or `false` is the default (on) |
 | `onlineEdit` | `{ "enabled": false }`: edit documents in the browser with the repository's OnlyOffice plugin, see "Online editing" (off in the shipped file; on in the local stack's `docker/client/app.config.json`) |
+| `upload` | `{ "exclude": [".exe", "thumbs.db"], "maxSizeMb": 100 }`: files refused before upload, by name (case-insensitive; `.ext` matches the end) and by size; `listings.exclude` (`types`, `aspects`) leaves nodes out of listings, the tree and search. See `docs/CONFIG.md` |
 | `auth` | `{ "type": "basic" }` (default): the username and password form. `{ "type": "oidc", "oidc": { ... } }`: single sign-on, see "Login with OpenID Connect". An unusable `oidc` block is reported and password login is used |
 
 `public/theme.css` is an optional per-customer stylesheet. The core styles are in a CSS cascade layer (`@layer core`), so unlayered rules in `theme.css` override them regardless of load order.

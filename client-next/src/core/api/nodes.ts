@@ -1,4 +1,5 @@
 import type { Node, NodeBodyUpdate, PermissionElement, PermissionsInfo } from '@alfresco/js-api';
+import { getConfig, type ListingExclude } from '../config/config';
 import { apis } from './client';
 
 export const PAGE_SIZE = 50;
@@ -85,6 +86,8 @@ export interface Page<T> {
   totalItems: number;
   hasMoreItems: boolean;
   skipCount: number;
+  /** Nodes of this page left out by `listings.exclude` (see `withoutExcluded`); `totalItems` still counts them. */
+  excluded?: number;
 }
 
 export type ChildKind = 'folders' | 'files';
@@ -161,26 +164,58 @@ export async function getNode(nodeId: string): Promise<AppNode> {
   return mapNode(res.entry);
 }
 
-export async function listChildren(
+export function listChildren(
   folderId: string,
   { kind, orderBy = ['name ASC'], skipCount = 0, maxItems = PAGE_SIZE }: ListChildrenOptions,
 ): Promise<Page<AppNode>> {
-  const res = await apis.nodes.listNodeChildren(folderId, {
-    // The path tells what a row is (inside a site? in a root?), see `isBrowseRoot`.
-    include: ['path', 'properties', 'isLocked', 'allowableOperations', 'aspectNames'],
-    where: kind === 'folders' ? '(isFolder=true)' : '(isFile=true)',
-    orderBy,
-    skipCount,
-    maxItems,
-  });
-  const entries = res.list?.entries ?? [];
-  const pagination = res.list?.pagination;
-  return {
-    items: entries.map((e) => mapNode(e.entry)),
-    totalItems: pagination?.totalItems ?? entries.length,
-    hasMoreItems: pagination?.hasMoreItems ?? false,
-    skipCount: pagination?.skipCount ?? skipCount,
-  };
+  return listFiltered(async (skip) => {
+    const res = await apis.nodes.listNodeChildren(folderId, {
+      // The path tells what a row is (inside a site? in a root?), see `isBrowseRoot`.
+      include: ['path', 'properties', 'isLocked', 'allowableOperations', 'aspectNames'],
+      where: kind === 'folders' ? '(isFolder=true)' : '(isFile=true)',
+      orderBy,
+      skipCount: skip,
+      maxItems,
+    });
+    const entries = res.list?.entries ?? [];
+    const pagination = res.list?.pagination;
+    return {
+      items: entries.map((e) => mapNode(e.entry)),
+      totalItems: pagination?.totalItems ?? entries.length,
+      hasMoreItems: pagination?.hasMoreItems ?? false,
+      skipCount: pagination?.skipCount ?? skip,
+    };
+  }, skipCount, maxItems);
+}
+
+/**
+ * A page of children without the nodes `listings.exclude` hides: of one of its types exactly (no subtypes) or with
+ * one of its aspects (the nodes need `aspectNames`). The children API cannot negate nor filter by aspect, so this is
+ * done here; paging stays as the server gave it, so a page may come back shorter. A display filter only.
+ */
+export function withoutExcluded(page: Page<AppNode>, { types, aspects }: ListingExclude = getConfig().listings.exclude): Page<AppNode> {
+  if (types.length === 0 && aspects.length === 0) return page;
+  const items = page.items.filter((n) => !types.includes(n.nodeType) && !n.aspectNames.some((a) => aspects.includes(a)));
+  return { ...page, items, excluded: page.items.length - items.length };
+}
+
+/**
+ * The server page at `skipCount` without excluded nodes. A page whose nodes were all excluded would read as the end
+ * of the list, so while that happens and the server has more, the next page is read: the result is the first page
+ * with items (or the last one), with its `skipCount` and `hasMoreItems` and `excluded` counted over every page read.
+ */
+export async function listFiltered(
+  fetchPage: (skipCount: number) => Promise<Page<AppNode>>,
+  skipCount: number,
+  pageSize: number,
+): Promise<Page<AppNode>> {
+  let excluded = 0;
+  for (let skip = skipCount; ;) {
+    const page = withoutExcluded(await fetchPage(skip));
+    excluded += page.excluded ?? 0;
+    if (page.items.length > 0 || !page.hasMoreItems || !page.excluded) return page.excluded === undefined ? page : { ...page, excluded };
+    skip = page.skipCount + pageSize;
+  }
 }
 
 export interface FolderFields {
