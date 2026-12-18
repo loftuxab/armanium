@@ -20,9 +20,12 @@ export interface AppNode {
   sizeInBytes: number | null;
   /** ISO 8601, null when the server sent nothing. */
   createdAt: string | null;
+  /** Display names, else the user ids; the ids themselves (for the user pop-up), '' when unknown. */
   createdBy: string;
+  createdById: string;
   modifiedAt: string | null;
   modifiedBy: string;
+  modifiedById: string;
   /** cm:versionLabel, null for nodes without versions. */
   versionLabel: string | null;
   isLocked: boolean;
@@ -113,8 +116,10 @@ export function mapNode(node: Node): AppNode {
     sizeInBytes: node.content?.sizeInBytes ?? null,
     createdAt: iso(node.createdAt),
     createdBy: node.createdByUser?.displayName ?? node.createdByUser?.id ?? '',
+    createdById: node.createdByUser?.id ?? '',
     modifiedAt: iso(node.modifiedAt),
     modifiedBy: node.modifiedByUser?.displayName ?? node.modifiedByUser?.id ?? '',
+    modifiedById: node.modifiedByUser?.id ?? '',
     versionLabel: text(props['cm:versionLabel']) || null,
     isLocked: node.isLocked ?? false,
     lockOwner: lockOwner?.id ?? null,

@@ -68,7 +68,7 @@ test('read-only for a collaborator: names, roles, Denied and both sections, with
   await open(page, '/browse/case', { user: 'cora', extraNodes: withGoneUser() });
   await expect(panel(page).getByText('Inherits permissions from the parent folder.')).toBeVisible();
   await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
-  await expect(panel(page).getByRole('button')).toHaveCount(0);
+  await expect(panel(page).locator('button:not(.user-link)')).toHaveCount(0);
   await expect(panel(page).getByRole('combobox')).toHaveCount(0);
   // By display name; a user who no longer exists shows the id; another site's group by its id with a capital.
   await expect(rows(local(page))).toHaveText([
@@ -96,7 +96,8 @@ test('a consumer sees it read-only too; an empty local list says so', async ({ p
 
 test('names are asked for once per authority', async ({ page }) => {
   const asked: string[] = [];
-  page.on('request', (r) => /\/(people|groups)\/(?!-me-)[^/]+$/.test(new URL(r.url()).pathname) && asked.push(new URL(r.url()).pathname.split('/').pop()!));
+  // The repository's API only (the dev server serves src/core/people/ too).
+  page.on('request', (r) => /\/versions\/1\/(people|groups)\/(?!-me-)[^/]+$/.test(new URL(r.url()).pathname) && asked.push(new URL(r.url()).pathname.split('/').pop()!));
   await open(page, '/browse/case', { extraNodes: withGoneUser() });
   await expect(local(page)).toContainText('Editors');
   await page.getByRole('row', { name: /case\.txt/ }).click();

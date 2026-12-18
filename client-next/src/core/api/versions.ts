@@ -10,6 +10,7 @@ export interface AppVersion {
   /** ISO 8601, null when the server sent nothing. */
   modifiedAt: string | null;
   modifiedBy: string;
+  modifiedById: string;
   comment: string;
   sizeInBytes: number | null;
   /** cm:versionType MAJOR; false for MINOR or unknown. */
@@ -28,6 +29,7 @@ function mapVersion(v: Version): AppVersion {
     label: v.id,
     modifiedAt: at ? (at instanceof Date ? at.toISOString() : String(at)) : null,
     modifiedBy: v.modifiedByUser?.displayName ?? v.modifiedByUser?.id ?? '',
+    modifiedById: v.modifiedByUser?.id ?? '',
     comment: v.versionComment ?? '',
     sizeInBytes: v.content?.sizeInBytes ?? null,
     major: (v.properties as Record<string, unknown> | undefined)?.['cm:versionType'] === 'MAJOR',

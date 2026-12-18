@@ -14,12 +14,32 @@ const PNG_FIXTURE = readFileSync(new URL('./fixtures/pixel.png', import.meta.url
  * (recorded from the local stack; the model's author field left out): stock classes and the loftux test model.
  */
 type ModelProperty = { id: string; title?: string; dataType: string; isMultiValued?: boolean; defaultValue?: string; constraints?: { type: string; description?: string; parameters: Record<string, unknown> }[] };
-type ModelClass = { id: string; parentId?: string; mandatoryAspects?: string[]; properties: ModelProperty[] };
+type ModelAssociation = { id: string; title?: string; isChild: boolean; isProtected: boolean; source: { cls: string; isMany: boolean }; target: { cls: string; isMany: boolean } };
+type ModelClass = { id: string; parentId?: string; mandatoryAspects?: string[]; properties: ModelProperty[]; associations?: ModelAssociation[] };
 export const MODEL: Record<string, { kind: 'type' | 'aspect'; en: ModelClass; sv: ModelClass }> = JSON.parse(readFileSync(new URL('./fixtures/model.json', import.meta.url), 'utf8'));
 // The rule model's aspects (no properties), so their folders' aspects can be written back.
 for (const [id, title] of [['rule:rules', 'Rules'], ['rule:ignoreInheritedRules', 'Ignore Inherited Rules']]) {
   const def = { id, title, properties: [], mandatoryAspects: [] } as ModelClass;
   MODEL[id] = { kind: 'aspect', en: def, sv: def };
+}
+/**
+ * The test model's loftux:related aspect (version 1.2), in the shape ACS answers for associations (no message bundle
+ * entries for it, so Swedish requests get the model's English titles).
+ */
+{
+  const assoc = (id: string, title: string, cls: string, isMany: boolean) => ({
+    id, title, description: title, isChild: false, isProtected: false,
+    source: { cls: 'loftux:related', isMany: true, isMandatory: false },
+    target: { cls, isMany, isMandatory: false, isMandatoryEnforced: false },
+  });
+  const def = {
+    id: 'loftux:related', title: 'Related items', properties: [], mandatoryAspects: [],
+    associations: [
+      assoc('loftux:relatedDocuments', 'Related documents', 'cm:content', true), assoc('loftux:mainDocument', 'Main document', 'cm:content', false),
+      assoc('loftux:reviewers', 'Reviewers', 'cm:person', true), assoc('loftux:responsible', 'Responsible', 'cm:person', false),
+    ],
+  } as ModelClass;
+  MODEL['loftux:related'] = { kind: 'aspect', en: def, sv: def };
 }
 /** 60 pages of about 23 kB: big enough (over 2 x 256 kB) that pdf.js loads it with range requests. */
 export const BIG_PDF = pdf(60, 500);
@@ -237,6 +257,38 @@ function groupsOf(state: MockState): Record<string, string> {
 /** People of the repository with their display names. */
 const PEOPLE = (): Record<string, string> => ({ ...CREATORS, ...Object.fromEntries(Object.entries(USERS).map(([id, u]) => [id, u.displayName])) });
 
+/** What is stored about some people besides their names (carl's account is disabled). */
+export const PERSON_INFO: Record<string, { jobTitle?: string; organization?: string; location?: string; telephone?: string; mobile?: string; enabled?: boolean }> = {
+  ann: { jobTitle: 'Editor', organization: 'Example Publishing', location: 'Stockholm', telephone: '+46 8 123 45 67' },
+  carl: { enabled: false },
+};
+
+/** A person as GET /people/{id} and /queries/people answer: names, e-mail, `enabled`, and what else is stored; `fields` as asked. */
+function personEntry(id: string, fields: string | null) {
+  const [firstName, ...last] = PEOPLE()[id].split(' ');
+  const info = PERSON_INFO[id] ?? {};
+  const entry: Record<string, unknown> = {
+    id, firstName, ...(last.length && { lastName: last.join(' ') }), displayName: PEOPLE()[id], email: `${id}@example.com`,
+    enabled: info.enabled ?? true, emailNotificationsEnabled: true,
+    company: info.organization ? { organization: info.organization } : {},
+    ...(info.jobTitle && { jobTitle: info.jobTitle }), ...(info.location && { location: info.location }),
+    ...(info.telephone && { telephone: info.telephone }), ...(info.mobile && { mobile: info.mobile }),
+  };
+  const wanted = fields?.split(',');
+  return wanted ? Object.fromEntries(Object.entries(entry).filter(([k]) => wanted.includes(k))) : entry;
+}
+
+/** The node of a person (`person-<id>`, as the people search answers), with the properties of cm:person. */
+function personNode(id: string): MockNode | undefined {
+  const user = id.startsWith('person-') ? id.slice('person-'.length) : '';
+  if (!(user in PEOPLE())) return undefined;
+  const p = personEntry(user, null) as { firstName: string; lastName?: string; email: string };
+  return {
+    id, name: user, parentId: null, isFolder: false, nodeType: 'cm:person',
+    props: { 'cm:userName': user, 'cm:firstName': p.firstName, ...(p.lastName && { 'cm:lastName': p.lastName }), 'cm:email': p.email },
+  };
+}
+
 /** The site a node lies in (below its documentLibrary), or null. */
 function siteOfNode(nodes: MockNode[], node: MockNode): string | null {
   return searchView(node, nodes).site;
@@ -434,6 +486,8 @@ export interface MockState {
   ruleRequests?: string[];
   /** The repository refuses rule writes (500 "Insufficient permissions"), as for a user without updatePermissions. */
   refuseRuleWrites?: boolean;
+  /** Peer associations (see `associationResponse`): source and target node ids (a person's node is `person-<id>`); the mock changes it. */
+  assocs?: { source: string; target: string; type: string }[];
 }
 
 /** A rule as the web scripts describe it; conditions default to "All Items". */
@@ -923,6 +977,8 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
       if (comment) return comment;
       const classified = classificationResponse(route, state, opsOf);
       if (classified) return classified;
+      const linked = associationResponse(route, state, user, opsOf);
+      if (linked) return linked;
       const write = writeResponse(route, state, user, opsOf, opsIfAsked);
       if (write) return write;
       if (pathname.endsWith('/tickets/-me-')) {
@@ -937,8 +993,7 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
       const person = pathname.match(/\/people\/([^/]+)$/);
       if (person && person[1] !== '-me-') {
         const id = decodeURIComponent(person[1]);
-        const name = PEOPLE()[id];
-        return route.fulfill(name ? json({ entry: { id, displayName: name } }) : apiError(404, `11020340 The entity with id: ${id} was not found`));
+        return route.fulfill(id in PEOPLE() ? json({ entry: personEntry(id, url.searchParams.get('fields')) }) : apiError(404, `11020340 The entity with id: ${id} was not found`));
       }
       const group = pathname.match(/\/groups\/([^/]+)$/);
       if (group) {
@@ -956,7 +1011,7 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
           .sort(([, a], [, b]) => a.localeCompare(b));
         const skip = Number(url.searchParams.get('skipCount') ?? 0);
         const max = Number(url.searchParams.get('maxItems') ?? 100);
-        const entries = found.slice(skip, skip + max).map(([id, displayName]) => ({ id, displayName, email: `${id}@example.com` }));
+        const entries = found.slice(skip, skip + max).map(([id]) => personEntry(id, url.searchParams.get('fields')));
         return route.fulfill(json({
           list: {
             pagination: { count: entries.length, hasMoreItems: skip + entries.length < found.length, totalItems: found.length, skipCount: skip, maxItems: max },
@@ -1167,13 +1222,23 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
       if (modelClass) {
         const id = decodeURIComponent(modelClass[2]);
         const found = MODEL[id]?.kind === modelClass[1].slice(0, -1) ? MODEL[id] : undefined;
-        return route.fulfill(found ? json({ entry: found[langOf(route)] }) : apiError(404, `11030016 The entity with id: ${id} was not found`));
+        if (!found) return route.fulfill(apiError(404, `11030016 The entity with id: ${id} was not found`));
+        // As ACS: the associations only when asked for.
+        const { associations, ...entry } = found[langOf(route)];
+        const asked = (url.searchParams.get('include') ?? '').split(',').includes('associations');
+        return route.fulfill(json({ entry: asked ? { ...entry, associations: associations ?? [] } : entry }));
       }
       const children = pathname.match(/\/nodes\/([^/]+)\/children$/);
       if (children) {
         const parent = allNodes.find((n) => n.id === children[1]);
         if (parent && unreadableHome(allNodes, parent, user)) return route.fulfill(apiError(403, '11020341 Permission was denied'));
-        const folders = url.searchParams.get('where') === '(isFolder=true)';
+        // As the client asks: folders, documents, nodes of a type with its subtypes (by the model's parents), or all.
+        const where = url.searchParams.get('where');
+        const ofType = where?.match(/^\(nodeType='([^' ]+) INCLUDESUBTYPES'\)$/)?.[1];
+        if (where && !ofType && !['(isFolder=true)', '(isFile=true)'].includes(where)) return route.fulfill(apiError(400, `mock: unexpected where ${where}`));
+        const listedHere = (n: MockNode) =>
+          where === '(isFolder=true)' ? n.isFolder : where === '(isFile=true)' ? !n.isFolder
+            : ofType ? isA(typeOf(n), ofType) : true;
         const [field, dir] = (url.searchParams.get('orderBy') ?? 'name ASC').split(' ');
         // The real API silently ignores other fields, so a wrong sort field would pass unnoticed.
         if (!SORTABLE.includes(field) || !['ASC', 'DESC', undefined].includes(dir)) {
@@ -1181,7 +1246,7 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
         }
         const key = (n: MockNode) =>
           field === 'modifiedAt' ? (n.modifiedAt ?? '') : field === 'sizeInBytes' ? (n.size ?? 0) : n.name;
-        const listed = allNodes.filter((n) => n.parentId === children[1] && n.isFolder === folders).sort(
+        const listed = allNodes.filter((n) => n.parentId === children[1] && listedHere(n)).sort(
           (a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * (dir === 'DESC' ? -1 : 1),
         );
         const skip = Number(url.searchParams.get('skipCount') ?? 0);
@@ -1698,6 +1763,87 @@ function commentResponse(route: Route, state: MockState, user: string, opsOf: (n
 // ---- Tags and categories, as ACS 26.1 answers (probed with non-admin users; see client-next/src/core/api/tags.ts). ----
 
 /** The answer to a tags or categories request, or null. */
+/** The node's type, or one of its parents in MODEL. */
+const isA = (type: string | undefined, wanted: string): boolean => !!type && (type === wanted || isA(MODEL[type]?.en.parentId, wanted));
+const typeOf = (n: MockNode) => n.nodeType ?? (n.isFolder ? 'cm:folder' : 'cm:content');
+
+/**
+ * Peer associations, as ACS answers: GET /nodes/{id}/targets and /sources (without `where`; the check-out links are
+ * answered elsewhere) list the node at the other end with `association: { assocType }`, paged, with `path` and `properties`
+ * and `aspectNames` only when asked; POST /targets `{ targetId, assocType }` needs `update` on the source (403), a known target (404), a type
+ * of the model (400), and is 409 when the target is there already; a target of another class, or a second target of a
+ * single association, breaks the model's integrity (422, as ACS 26.1 says it); it adds the aspect that defines the type. DELETE
+ * /targets/{targetId}?assocType= removes it (404 when there is none). Null for any other request.
+ */
+function associationResponse(route: Route, state: MockState, user: string, opsOf: (n: MockNode) => string[]) {
+  const request = route.request();
+  const url = repositoryUrl(route);
+  const method = request.method();
+  const list = url.pathname.match(/\/nodes\/([^/]+)\/(targets|sources)$/);
+  const one = url.pathname.match(/\/nodes\/([^/]+)\/targets\/([^/]+)$/);
+  if (!(list && !url.searchParams.has('where')) && !one) return null;
+  const nodes = state.nodes!;
+  const assocs = (state.assocs ??= []);
+  const find = (id: string) => nodes.find((n) => n.id === id) ?? personNode(id);
+  const readable = (n: MockNode) => !state.unreadable?.includes(n.id) && !unreadableHome(nodes, n, user);
+  const node = find((list ?? one)![1]);
+  if (!node || !readable(node)) return route.fulfill(apiError(404, `11020340 The entity with id: ${(list ?? one)![1]} was not found`));
+  const definedBy = (type: string) => Object.entries(MODEL).find(([, c]) => c.en.associations?.some((a) => a.id === type && !a.isChild))?.[0];
+  if (list && method === 'GET') {
+    const include = (url.searchParams.get('include') ?? '').split(',');
+    const linked = assocs
+      .filter((a) => (list[2] === 'targets' ? a.source : a.target) === node.id)
+      .map((a) => ({ other: find(list[2] === 'targets' ? a.target : a.source), type: a.type }))
+      .filter((x): x is { other: MockNode; type: string } => !!x.other && readable(x.other));
+    const skip = Number(url.searchParams.get('skipCount') ?? 0);
+    const max = Number(url.searchParams.get('maxItems') ?? 100);
+    const entries = linked.slice(skip, skip + max).map(({ other, type }) => {
+      const full = toApiNode(other, undefined, nodes, undefined, include.includes('path'));
+      const keys = ['content', 'createdAt', 'createdByUser', 'id', 'isFile', 'isFolder', 'modifiedAt', 'modifiedByUser', 'name', 'nodeType', 'parentId',
+        ...['path', 'properties', 'aspectNames'].filter((k) => include.includes(k))];
+      const person = other.nodeType === 'cm:person' && { isFile: false };
+      return { entry: { ...Object.fromEntries(Object.entries(full).filter(([k]) => keys.includes(k))), ...person, association: { assocType: type } } };
+    });
+    return route.fulfill(json({ list: {
+      pagination: { count: entries.length, hasMoreItems: skip + entries.length < linked.length, totalItems: linked.length, skipCount: skip, maxItems: max },
+      entries,
+    } }));
+  }
+  if (list && list[2] === 'targets' && method === 'POST') {
+    state.writes!.push({ method, path: url.pathname, body: request.postData() });
+    const { targetId, assocType } = request.postDataJSON() as { targetId?: string; assocType?: string };
+    if (!opsOf(node).includes('update')) return route.fulfill(apiError(403, '11020341 Permission was denied'));
+    const target = targetId ? find(targetId) : undefined;
+    if (!target || !readable(target)) return route.fulfill(apiError(404, `11020340 The entity with id: ${targetId} was not found`));
+    const aspect = assocType && definedBy(assocType);
+    if (!aspect) return route.fulfill(apiError(400, `11020342 An invalid argument was received ${assocType}`));
+    if (assocs.some((a) => a.source === node.id && a.target === target.id && a.type === assocType)) {
+      return route.fulfill(apiError(409, `11020343 Node ${node.id} already has target ${target.id} with type ${assocType}`));
+    }
+    const def = MODEL[aspect].en.associations!.find((a) => a.id === assocType)!;
+    const violation = (what: string) => apiError(422, `Found 1 integrity violations:\n${what}\n   Association: ${assocType}`);
+    if (!isA(typeOf(target), def.target.cls)) {
+      return route.fulfill(violation(`The association target type is incorrect: \n   Target Node: ${target.id}\n   Target Node Type: ${typeOf(target)}\n   Required Target Type: ${def.target.cls}`));
+    }
+    if (!def.target.isMany && assocs.some((a) => a.source === node.id && a.type === assocType)) {
+      return route.fulfill(violation('The association target multiplicity has been violated: \n   Required target Multiplicity: 0..1\n   Actual target Multiplicity: 2'));
+    }
+    assocs.push({ source: node.id, target: target.id, type: assocType });
+    if (MODEL[aspect].kind === 'aspect') node.aspects = [...new Set([...(node.aspects ?? []), aspect])];
+    return route.fulfill(json({ entry: { targetId: target.id, assocType } }, 201));
+  }
+  if (one && method === 'DELETE') {
+    state.writes!.push({ method, path: url.pathname + url.search, body: null });
+    if (!opsOf(node).includes('update')) return route.fulfill(apiError(403, '11020341 Permission was denied'));
+    const type = url.searchParams.get('assocType');
+    const before = assocs.length;
+    state.assocs = assocs.filter((a) => !(a.source === node.id && a.target === one[2] && (!type || a.type === type)));
+    if (state.assocs.length === before) return route.fulfill(apiError(404, `11020340 The entity with id: ${one[2]} was not found`));
+    return route.fulfill({ status: 204 });
+  }
+  return null;
+}
+
 function classificationResponse(route: Route, state: MockState, opsOf: (n: MockNode) => string[]) {
   const request = route.request();
   const method = request.method();
@@ -2245,7 +2391,8 @@ function writeResponse(
         toApiNode(item, undefined, nodes, undefined, pathAsked, langOf(route));
       return {
         id: nodeId, name, nodeType, isFolder, isFile, createdAt, createdByUser, modifiedAt, modifiedByUser, ...(content && { content }),
-        archivedAt: e.at, archivedByUser: { id: e.by, displayName: PEOPLE()[e.by] ?? e.by },
+        // `by: ''`: an entry without the user who deleted it.
+        archivedAt: e.at, ...(e.by && { archivedByUser: { id: e.by, displayName: PEOPLE()[e.by] ?? e.by } }),
         // The path is the original parent's; gone with the parent.
         ...(path && find(item.parentId!) && { path: { name: `/${path.elements.map((x) => x.name).join('/')}`, isComplete: true, elements: path.elements } }),
       };
@@ -2368,15 +2515,22 @@ function personSearchResponse(body: SearchBody, query: string): { status: number
   } catch (e) {
     return { status: 500, body: { error: { statusCode: 500, briefSummary: (e as Error).message } } };
   }
-  const people = Object.entries(PEOPLE()).map(([id, name]) => {
+  const people = Object.entries(PEOPLE()).map(([id, name]): Record<string, string> => {
     const [first, ...last] = name.split(' ');
-    return { 'cm:userName': id, 'cm:firstName': first, 'cm:lastName': last.join(' '), 'cm:email': `${id}@example.com` };
+    const info = PERSON_INFO[id] ?? {};
+    return {
+      'cm:userName': id, 'cm:firstName': first, 'cm:lastName': last.join(' '), 'cm:email': `${id}@example.com`,
+      ...(info.jobTitle && { 'cm:jobtitle': info.jobTitle }), ...(info.organization && { 'cm:organization': info.organization }),
+      ...(info.location && { 'cm:location': info.location }),
+    };
   });
   const match = (q: Afts, p: Record<string, string>): boolean => {
     if (q.op === 'and') return q.items.every((i) => match(i, p));
     if (q.op === 'or') return q.items.some((i) => match(i, p));
     if (q.op === 'not') return !match(q.item, p);
     if (q.op === 'phrase' && q.field === 'TYPE') return q.value === 'cm:person';
+    // `=field:"value"`: the whole value, exactly.
+    if (q.op === 'phrase' && q.field === '=cm:userName') return p['cm:userName'] === q.value;
     if (q.op === 'phrase' && q.field in p) return containsPhrase(p[q.field], q.value);
     throw new AftsError(`mock: unexpected person query part ${JSON.stringify(q)}`);
   };
@@ -2604,7 +2758,7 @@ type Afts =
 /** Thrown for a query the real API cannot parse; it answers those with HTTP 500. */
 class AftsError extends Error {}
 
-const FIELD = /^[A-Za-z][\w.-]*(?::[A-Za-z][\w.-]*)?:/;
+const FIELD = /^=?[A-Za-z][\w.-]*(?::[A-Za-z][\w.-]*)?:/;
 const PHRASE = /^"((?:\\.|[^"\\])*)"/;
 const RANGE = /^\[(\S+) TO (\S+)\]/;
 

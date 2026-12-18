@@ -75,7 +75,11 @@ export interface Authority {
   name: string;
   /** People: the e-mail address, shown to tell same-named people apart. */
   detail?: string;
+  /** People: the user id, job title, organisation and location that are known. */
+  more?: string;
 }
+
+const more = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 /** Quotes and backslashes are dropped: the repository answers 500 to a query with them, even escaped. */
 const searchText = (term: string) => term.replace(/["\\]/g, '').replace(/[*?]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -105,13 +109,21 @@ export async function findPeople(term: string, skipCount: number): Promise<Page<
       const props = (entry.properties ?? {}) as Record<string, string | undefined>;
       const id = props['cm:userName'] ?? '';
       const name = [props['cm:firstName'], props['cm:lastName']].filter(Boolean).join(' ');
-      return { id, name: name || id, ...(props['cm:email'] && { detail: props['cm:email'] }) };
+      return {
+        id, name: name || id, ...(props['cm:email'] && { detail: props['cm:email'] }),
+        more: more(id, props['cm:jobtitle'], props['cm:organization'], props['cm:location']),
+      };
     });
     const p = res.list?.pagination;
     return { items, totalItems: p?.totalItems ?? items.length, hasMoreItems: !!p?.hasMoreItems, skipCount: p?.skipCount ?? skipCount };
   }
-  const res = await apis.queries.findPeople(text, { skipCount, maxItems: AUTHORITY_PAGE_SIZE, fields: ['id', 'displayName', 'email'] });
-  const items = (res.list?.entries ?? []).map(({ entry }) => ({ id: entry.id, name: entry.displayName || entry.id, ...(entry.email && { detail: entry.email }) }));
+  const res = await apis.queries.findPeople(text, {
+    skipCount, maxItems: AUTHORITY_PAGE_SIZE, fields: ['id', 'displayName', 'email', 'jobTitle', 'company', 'location'],
+  });
+  const items = (res.list?.entries ?? []).map(({ entry }) => ({
+    id: entry.id, name: entry.displayName || entry.id, ...(entry.email && { detail: entry.email }),
+    more: more(entry.id, entry.jobTitle, entry.company?.organization, entry.location),
+  }));
   const p = res.list?.pagination;
   return { items, totalItems: p?.totalItems ?? items.length, hasMoreItems: !!p?.hasMoreItems, skipCount: p?.skipCount ?? skipCount };
 }

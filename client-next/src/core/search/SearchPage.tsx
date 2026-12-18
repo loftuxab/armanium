@@ -23,6 +23,7 @@ import { SearchHitGrid } from './SearchHitGrid';
 import { useLanguage, useT } from '../i18n';
 import type { Messages } from '../i18n/en';
 import { plainText } from '../markdown/plainText';
+import { UserInText } from '../people/UserLink';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { useChangeSearch } from '../routerLocation';
 import { StateMessage } from '../pages/StateMessage';
@@ -206,7 +207,9 @@ function HitRow({ hit }: { hit: SearchHit }) {
           <span className="hit-where"><HitWhere hit={hit} /></span>
           {snippet && <p className="hit-snippet">… <Highlight snippet={snippet} /> …</p>}
           <span className="hit-meta">
-            <span>{t('hitModified', { date: formatDateTime(hit.modifiedAt, language), user: hit.modifiedBy })}</span>
+            <span>
+              <UserInText text={(user) => t('hitModified', { date: formatDateTime(hit.modifiedAt, language), user })} id={hit.modifiedById} name={hit.modifiedBy} />
+            </span>
             {hit.versionLabel && <span className="mono">{t('versionShort', { version: hit.versionLabel })}</span>}
             {hit.isFile && <span>{formatSize(hit.sizeInBytes, language)}</span>}
             {matched.length > 0 && <span>{t('matchedIn', { fields: matched.join(', ') })}</span>}

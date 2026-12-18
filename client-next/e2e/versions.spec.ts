@@ -15,7 +15,8 @@ const menuItems = (page: Page) => page.getByRole('menu').getByRole('menuitem');
 const versionsTab = (page: Page) => details(page).getByRole('tab', { name: /^(Versions|Versioner)$/ });
 const history = (page: Page) => details(page).getByRole('list', { name: /^(Version history|Versionshistorik)$/ });
 /** The history's buttons that change something: all but each version's Download. */
-const changes = (page: Page) => history(page).getByRole('button').filter({ hasNotText: /^(Download|Ladda ner)$/ });
+// Not the user names (they open the user pop-up).
+const changes = (page: Page) => history(page).locator('button:not(.user-link)').filter({ hasNotText: /^(Download|Ladda ner)$/ });
 const versions = (page: Page) => history(page).getByRole('listitem');
 const labels = (page: Page) => versions(page).locator('.version-label');
 const preview = (page: Page) => page.getByRole('region', { name: /^(Preview|Förhandsgranskning)$/ });
@@ -138,7 +139,7 @@ test.describe('version history', () => {
     await expect(labels(page)).toHaveText(['1.2', '1.1', '1.0']);
     await expect(history(page).getByRole('button', { name: /^Download version/ })).toHaveText(['Download', 'Download', 'Download']);
     // Only the downloads: nothing that changes.
-    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
+    await expect(details(page).getByRole('tabpanel').locator('button:not(.user-link)').filter({ hasNotText: 'Download' })).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More actions for report.pdf' }).click();
     await expect(menuItems(page)).toHaveText(['View', 'Download', 'Copy to…']);
     expect(s.writes).toEqual([]);
@@ -928,7 +929,7 @@ test.describe('locked by another user', () => {
     await openVersions(page);
     await expect(labels(page)).toHaveText(['2.0', '1.2', '1.1', '1.0']);
     // Only the downloads: nothing that changes.
-    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
+    await expect(details(page).getByRole('tabpanel').locator('button:not(.user-link)').filter({ hasNotText: 'Download' })).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More actions for minutes.docx' }).click();
     await expect(menuItems(page)).toHaveText(['View', 'Download', 'Unlock', 'Copy to…']);
     await page.keyboard.press('Escape');
@@ -942,7 +943,7 @@ test.describe('locked by another user', () => {
     await expect(details(page).getByRole('button')).not.toHaveText([/Upload new version|Edit properties|Delete/]);
     await openVersions(page);
     // Only the downloads: nothing that changes.
-    await expect(details(page).getByRole('tabpanel').getByRole('button').filter({ hasNotText: 'Download' })).toHaveCount(0);
+    await expect(details(page).getByRole('tabpanel').locator('button:not(.user-link)').filter({ hasNotText: 'Download' })).toHaveCount(0);
 
     // The upload conflict dialog offers no new version of it either.
     await page.goto('/browse/lib');

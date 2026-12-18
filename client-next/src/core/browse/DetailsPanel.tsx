@@ -25,6 +25,7 @@ import { Markdown } from '../markdown/Markdown';
 import { PermissionsTab } from '../permissions/PermissionsTab';
 import { RulesTab } from '../rules/RulesTab';
 import { getConfig } from '../config/config';
+import { UserInText } from '../people/UserLink';
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -131,11 +132,13 @@ function Actions({ node, omit, label, placement = 'panel' }: { node: AppNode; om
 function Dates({ node }: { node: AppNode }) {
   const t = useT();
   const { language } = useLanguage();
-  const when = (at: string | null, by: string) => t('dateBy', { date: formatDateTime(at, language), user: by });
+  const when = (at: string | null, by: string, id: string) => (
+    <UserInText text={(user) => t('dateBy', { date: formatDateTime(at, language), user })} id={id} name={by} />
+  );
   return (
     <>
-      <Row label={t('detailModified')}>{when(node.modifiedAt, node.modifiedBy)}</Row>
-      <Row label={t('detailCreated')}>{when(node.createdAt, node.createdBy)}</Row>
+      <Row label={t('detailModified')}>{when(node.modifiedAt, node.modifiedBy, node.modifiedById)}</Row>
+      <Row label={t('detailCreated')}>{when(node.createdAt, node.createdBy, node.createdById)}</Row>
     </>
   );
 }

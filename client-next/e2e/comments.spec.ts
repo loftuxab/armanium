@@ -27,9 +27,9 @@ test.describe('comments', () => {
     await expect(list(page).locator('img, b')).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
     // The repository's canEdit/canDelete: the own comment only.
-    await expect(comments(page).nth(0).getByRole('button')).toHaveText(['Edit', 'Delete']);
+    await expect(comments(page).nth(0).locator('button:not(.user-link)')).toHaveText(['Edit', 'Delete']);
     await expect(comments(page).nth(0).getByRole('button', { name: /^Edit the comment by Administrator, / })).toBeVisible();
-    await expect(comments(page).nth(1).getByRole('button')).toHaveCount(0);
+    await expect(comments(page).nth(1).locator('button:not(.user-link)')).toHaveCount(0);
   });
 
   test('add: an empty comment is refused; the comment is sent as typed and shown as text', async ({ page }) => {
@@ -97,14 +97,14 @@ test.describe('comments', () => {
     });
     await login(page, s, '/browse/lib?sel=report');
     await openComments(page);
-    await expect(comments(page).nth(0).getByRole('button')).toHaveText(['Delete']);
+    await expect(comments(page).nth(0).locator('button:not(.user-link)')).toHaveText(['Delete']);
     // Taken away meanwhile: the server refuses.
     s.comments!.report[1].canEdit = false;
     await comments(page).nth(1).getByRole('button', { name: /^Edit/ }).click();
     await details(page).getByRole('textbox', { name: 'Comment', exact: true }).fill('Changed');
     await details(page).getByRole('button', { name: 'Save' }).click();
     await expect(notices(page).getByRole('alert')).toContainText('The comment could not be saved: not allowed.');
-    await expect(comments(page).nth(1).getByRole('button')).toHaveText(['Delete']);
+    await expect(comments(page).nth(1).locator('button:not(.user-link)')).toHaveText(['Delete']);
     await expect(comments(page).nth(1).locator('.comment-text')).toHaveText('Mine');
   });
 
@@ -144,7 +144,7 @@ test.describe('comments', () => {
     await expect(comments(page)).toHaveCount(2);
     await expect(details(page).getByRole('tabpanel')).toContainText('You may read the comments but not add any.');
     await expect(addField(page)).toHaveCount(0);
-    await expect(list(page).getByRole('button')).toHaveCount(0);
+    await expect(list(page).locator('button:not(.user-link)')).toHaveCount(0);
     expect(writes(s)).toEqual([]);
   });
 
@@ -189,7 +189,7 @@ test.describe('comments', () => {
     await setLanguage(page, 'Svenska');
     await expect(commentsTab(page)).toHaveText('Kommentarer (2)');
     await openComments(page);
-    await expect(comments(page).nth(0).getByRole('button')).toHaveText(['Redigera', 'Ta bort']);
+    await expect(comments(page).nth(0).locator('button:not(.user-link)')).toHaveText(['Redigera', 'Ta bort']);
     await details(page).getByRole('button', { name: 'Lägg till kommentar' }).click();
     await expect(addField(page)).toHaveAccessibleDescription('Skriv en kommentar först.');
     await addField(page).fill('Hej');

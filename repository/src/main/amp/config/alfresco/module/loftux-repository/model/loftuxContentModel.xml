@@ -4,13 +4,14 @@
   `loftux:classified` is the original sample aspect. The rest (types loftux:document and
   loftux:caseFolder, aspects loftux:identification, loftux:measures, loftux:dates and
   loftux:retention) are mock-ups covering every property data type and constraint kind,
-  for testing configurable forms in a client.
+  for testing configurable forms in a client. loftux:related has peer associations to
+  documents and to people, one and many of each, for testing associations.
 -->
 <model name="loftux:contentModel" xmlns="http://www.alfresco.org/model/dictionary/1.0">
 
     <description>Loftux sample content model</description>
     <author>Loftux AB</author>
-    <version>1.1</version>
+    <version>1.2</version>
 
     <imports>
         <import uri="http://www.alfresco.org/model/dictionary/1.0" prefix="d"/>
@@ -262,6 +263,61 @@
                     <type>d:date</type>
                 </property>
             </properties>
+        </aspect>
+
+        <!-- Peer associations: to documents and to people, 1..many and at most one of each; none mandatory. -->
+        <aspect name="loftux:related">
+            <title>Related items</title>
+            <associations>
+                <association name="loftux:relatedDocuments">
+                    <title>Related documents</title>
+                    <source>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </source>
+                    <target>
+                        <class>cm:content</class>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </target>
+                </association>
+                <association name="loftux:mainDocument">
+                    <title>Main document</title>
+                    <source>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </source>
+                    <target>
+                        <class>cm:content</class>
+                        <mandatory>false</mandatory>
+                        <many>false</many>
+                    </target>
+                </association>
+                <association name="loftux:reviewers">
+                    <title>Reviewers</title>
+                    <source>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </source>
+                    <target>
+                        <class>cm:person</class>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </target>
+                </association>
+                <association name="loftux:responsible">
+                    <title>Responsible</title>
+                    <source>
+                        <mandatory>false</mandatory>
+                        <many>true</many>
+                    </source>
+                    <target>
+                        <class>cm:person</class>
+                        <mandatory>false</mandatory>
+                        <many>false</many>
+                    </target>
+                </association>
+            </associations>
         </aspect>
     </aspects>
 

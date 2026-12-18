@@ -15,6 +15,7 @@ import { useLanguage, useT } from '../i18n';
 import { PageHeading, useDocumentTitle } from '../pages/PageHeading';
 import { DeleteForeverDialog, RestoreToDialog, useRestoreNow } from './TrashDialogs';
 import { filterByName, locationText, uniqueById } from './rules';
+import { UserInText, UserLink } from '../people/UserLink';
 
 // Not in the document action registry: they apply to deleted items only.
 const RESTORE_TO: DocumentAction = { id: 'restoreTo', label: 'trashRestoreTo', isAvailable: () => true, dialog: RestoreToDialog };
@@ -149,7 +150,11 @@ export function TrashcanPage() {
                           <>
                             <Where item={item} />
                             <span className="trash-line">
-                              {[formatDateTime(item.archivedAt, language), item.archivedBy, item.isFile && formatSize(item.sizeInBytes, language)].filter(Boolean).join(' · ')}
+                              <UserInText
+                                text={(user) => [formatDateTime(item.archivedAt, language), item.archivedBy && user, item.isFile && formatSize(item.sizeInBytes, language)].filter(Boolean).join(' · ')}
+                                id={item.archivedById}
+                                name={item.archivedBy}
+                              />
                             </span>
                           </>
                         )}
@@ -159,7 +164,7 @@ export function TrashcanPage() {
                         <Cell>
                           <span className="doc-stack">
                             <span>{formatDateTime(item.archivedAt, language)}</span>
-                            <span className="doc-sub">{item.archivedBy}</span>
+                            <span className="doc-sub"><UserLink id={item.archivedById} name={item.archivedBy} /></span>
                           </span>
                         </Cell>
                       )}

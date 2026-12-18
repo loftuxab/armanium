@@ -202,8 +202,10 @@ test('a hit\'s details open in a sheet, as in browse', async ({ page }) => {
   await expect(page).toHaveURL(/sel=report/);
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toHaveCount(0);
-  // Back in the list on the hit's row (the list's own focus rule); its Details button is one Right away.
+  // Back in the list on the hit's row (the list's own focus rule); its Details button is two Rights away, after the user's name.
   await expect(hitRows(page).filter({ hasText: 'report.pdf' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(hitRows(page).filter({ hasText: 'report.pdf' }).getByRole('button', { name: 'Ann Author' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(info).toBeFocused();
 });

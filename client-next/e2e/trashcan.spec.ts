@@ -949,6 +949,12 @@ test.describe('mobile', () => {
     await expect(names(page)).toHaveCount(4);
   });
 
+  test('an item without the user who deleted it: date and size only', async ({ page }) => {
+    // An administrator sees everyone's items.
+    await open(page, state({ deleted: [{ node: file('t-nobody', 'nobody.txt', 'lib', { mime: 'text/plain', size: 12 }), by: '', at: at(5) }] }), 'sam');
+    await expect(row(page, 'nobody.txt').locator('.trash-line').last()).toHaveText(/^Jun \d+, 2024, \d+:\d+ [AP]M · 12 B$/);
+  });
+
   for (const language of ['en', 'sv'] as const) {
     test(`stacked rows without overflow, 44px targets and axe (${language})`, async ({ page }) => {
       await open(page, state({ deleted: seeded().slice(0, 4) }), 'admin', language);

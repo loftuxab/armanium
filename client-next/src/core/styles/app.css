@@ -1064,6 +1064,19 @@ a.class-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; whi
 .perm-pick:not([aria-disabled='true']):hover { background: var(--surface-2); }
 .perm-detail { font-size: 12px; }
 .perm-name .perm-detail { display: block; font-weight: 400; }
+
+/* ---- A user's name opens what is stored about the user: underlined like a link, sized as the text around it ---- */
+.user-link { padding: 0; font: inherit; color: var(--primary-text); text-align: left; text-underline-offset: 2px; cursor: pointer; }
+.user-popover { max-width: min(360px, calc(100vw - 16px)); padding: 12px; }
+.user-card { outline: none; display: flex; flex-direction: column; gap: 8px; }
+.user-card-name { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.user-disabled { margin: 0; font-weight: 600; }
+
+/* ---- Associations in the Properties tab: each linked node with its icon (and Remove) ---- */
+.assoc-list { margin: 0 0 4px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.assoc-list li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.assoc-icon { flex: none; display: inline-flex; color: var(--muted); }
+.assoc-link { min-width: 0; overflow-wrap: anywhere; color: var(--primary-text); text-underline-offset: 2px; }
 /* ---- Rules tab ---- */
 .rules-tab > p { margin: 0; }
 .rule-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
@@ -1250,6 +1263,7 @@ a.class-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; whi
   .icon-btn, .pin-btn, .check, .view-switch button, .nav-filter-clear, .filter-chip-remove, .class-chip-remove, .header-advanced { width: 44px; height: 44px; }
   .group-toggle { min-height: 44px; }
   a.class-chip-text { min-width: 44px; line-height: 44px; text-align: center; }
+  .assoc-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   input:not([type='checkbox'], [type='radio'], [type='file']), select, .nav-filter input, .nav-filter-search input, .sort-field select, .header-scope {
     min-height: 44px;
   }

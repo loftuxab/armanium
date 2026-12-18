@@ -23,10 +23,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Finds a person or a group by name (both paged, 10 at a time) and offers each hit as a button; `fixed` are
  * choices offered without searching. Site groups are never offered (left out of the query and once more here, whatever
  * the index answers), nor the ids in `without`. `isAdded` marks a choice that cannot be picked again; nothing is
- * picked while `busy`.
+ * picked while `busy`. Without `groups` only people are found.
  */
-export function AuthorityPicker({ fixed = [], without = [], isAdded, busy, onPick }: {
+export function AuthorityPicker({ fixed = [], without = [], groups: withGroups = true, isAdded, busy, onPick }: {
   fixed?: Authority[];
+  groups?: boolean;
   without?: string[];
   isAdded: (a: Authority) => boolean;
   busy: boolean;
@@ -37,7 +38,7 @@ export function AuthorityPicker({ fixed = [], without = [], isAdded, busy, onPic
   const term = useDebounced(text.trim(), 300);
   const searching = isSearchTerm(term);
   const people = useAuthoritySearch('people', term, searching);
-  const groups = useAuthoritySearch('groups', term, searching);
+  const groups = useAuthoritySearch('groups', term, searching && withGroups);
   const list = (items: Authority[]) => (
     <ul className="perm-picks">
       {items.map((a) => {
@@ -48,6 +49,7 @@ export function AuthorityPicker({ fixed = [], without = [], isAdded, busy, onPic
               <span className="perm-icon">{a.id.startsWith('GROUP_') ? <GroupIcon /> : <UserIcon />}</span>
               <span className="perm-name">{a.name}</span>
               {a.detail && <span className="muted perm-detail">{a.detail}</span>}
+              {a.more && <span className="muted perm-detail">{a.more}</span>}
               {added && <span className="muted perm-detail">({t('permAlreadyAdded')})</span>}
             </button>
           </li>
@@ -79,7 +81,7 @@ export function AuthorityPicker({ fixed = [], without = [], isAdded, busy, onPic
   return (
     <>
       <SearchField className="field" value={text} onChange={setText} autoFocus>
-        <Label>{t('permAddSearch')}</Label>
+        <Label>{t(withGroups ? 'permAddSearch' : 'personSearch')}</Label>
         <Input />
       </SearchField>
       <span className="muted" role="status">{busy ? t('permSaving') : ''}</span>
@@ -87,7 +89,7 @@ export function AuthorityPicker({ fixed = [], without = [], isAdded, busy, onPic
       {searching ? (
         <>
           {results('people', people)}
-          {results('groups', groups)}
+          {withGroups && results('groups', groups)}
         </>
       ) : (
         <p className="muted">{t('permAddHint')}</p>

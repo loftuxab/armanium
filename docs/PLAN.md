@@ -128,6 +128,14 @@ Hardening is better done once these are in, so they come before M7.
     `app.config.json` (see `client-next/README.md`, Folder rules). Not done: linking to another folder's rules, "run
     rules now", reordering, editing a compensating action.
 
+11. **Associations and user information** (tickets 16 and 17). Done: peer associations of a node's type and aspects in
+    the Properties tab, as links (people as their names), with "Linked from" for the nodes that link to it; with `update`
+    Add (a dialog that searches or browses, people by search only) and Remove, written at once; a single association
+    offers Add only while it has none. Every user name (created, modified, versions, comments, permissions, search hits,
+    listings, trashcan, lock owner) opens a pop-up with what is stored about the user (see `client-next/README.md`,
+    Associations). Not done: child associations, associations to groups, mandatory associations in the edit form,
+    association search facets, avatars and profile editing.
+
 ## Ideas (nice to have, to be decided later)
 
 - Drag and drop in the UI: move files and folders.

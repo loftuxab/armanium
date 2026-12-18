@@ -27,15 +27,15 @@ const PROBLEM_TEXT: Record<DestinationProblem, keyof Messages> = {
 };
 
 /**
- * The user's sites where they may add items, ten at a time (Show more), filtered by title as typed.
- * Memberships come 100 per page; further pages load while the filter has too few matches.
+ * The user's sites where they may add items (with `anyRole` all of them), ten at a time (Show more), filtered by title as
+ * typed. Memberships come 100 per page; further pages load while the filter has too few matches.
  */
-function SitePicker({ siteId, onChange }: { siteId: string | null; onChange: (site: AppSite) => void }) {
+function SitePicker({ siteId, anyRole, onChange }: { siteId: string | null; anyRole: boolean; onChange: (site: AppSite) => void }) {
   const t = useT();
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(SITES_SHOWN);
   const query = useMySites();
-  const writable = (query.data?.pages ?? []).flatMap((p) => p.items).filter((s) => WRITER_ROLES.includes(s.role ?? ''));
+  const writable = (query.data?.pages ?? []).flatMap((p) => p.items).filter((s) => anyRole || WRITER_ROLES.includes(s.role ?? ''));
   const term = filter.trim().toLowerCase();
   const matches = term ? writable.filter((s) => `${s.title} ${s.id}`.toLowerCase().includes(term)) : writable;
   useFetchUntil(query, matches.length > limit);
@@ -125,13 +125,14 @@ export interface DestinationTarget {
 /**
  * The two columns of a destination dialog (Shared Files, My Files or a site, then a folder in it) and the line saying
  * what is chosen. It starts in the site or root `node` is in, when the user may add items there. `problem` says why a folder cannot be
- * chosen (shown with it), or null.
+ * chosen (shown with it), or null. `forReading`: a folder to look into, in any of the user's sites or roots (no destination line).
  */
-export function DestinationPicker({ node, problem, target, onTarget }: {
+export function DestinationPicker({ node, problem, target, onTarget, forReading = false }: {
   node: AppNode;
   problem: FolderPick['problem'];
   target: DestinationTarget | null;
   onTarget: (target: DestinationTarget | null) => void;
+  forReading?: boolean;
 }) {
   const t = useT();
   // What the user chose; a site and a root are never both.
@@ -143,8 +144,8 @@ export function DestinationPicker({ node, problem, target, onTarget }: {
   const parent = useNode(node.pathElements.length ? undefined : (node.parentId ?? undefined)).data;
   const start = locateNode(parent ?? node, undefined, roots);
   const mine = useMySites().data?.pages.flatMap((p) => p.items) ?? [];
-  const shownSite = site ?? (rootKind ? null : mine.find((s) => s.id === start.siteId && WRITER_ROLES.includes(s.role ?? '')) ?? null);
-  const shownRoot = site ? null : roots.find((r) => (rootKind ? r.kind === rootKind : r.kind === start.root && r.canCreate)) ?? null;
+  const shownSite = site ?? (rootKind ? null : mine.find((s) => s.id === start.siteId && (forReading || WRITER_ROLES.includes(s.role ?? ''))) ?? null);
+  const shownRoot = site ? null : roots.find((r) => (rootKind ? r.kind === rootKind : r.kind === start.root && (forReading || r.canCreate))) ?? null;
 
   const pick: FolderPick = {
     selectedId: target?.node.id ?? null,
@@ -164,7 +165,7 @@ export function DestinationPicker({ node, problem, target, onTarget }: {
           {roots.length > 0 && (
             <RootPicker roots={roots} kind={shownRoot?.kind ?? null} onChange={(r) => (setRootKind(r.kind), setSite(null), onTarget(null))} />
           )}
-          <SitePicker siteId={shownSite?.id ?? null} onChange={(s) => (setSite(s), setRootKind(null), onTarget(null))} />
+          <SitePicker siteId={shownSite?.id ?? null} anyRole={forReading} onChange={(s) => (setSite(s), setRootKind(null), onTarget(null))} />
         </section>
         <section className="picker-col" aria-labelledby="picker-folders-heading">
           <h3 id="picker-folders-heading" className="picker-heading">{t('pickerFolder')}</h3>
@@ -177,7 +178,7 @@ export function DestinationPicker({ node, problem, target, onTarget }: {
           )}
         </section>
       </div>
-      <p className="picker-chosen" role="status">{target ? t('destinationChosen', { folder: target.name }) : t('destinationNone')}</p>
+      {!forReading && <p className="picker-chosen" role="status">{target ? t('destinationChosen', { folder: target.name }) : t('destinationNone')}</p>}
     </>
   );
 }

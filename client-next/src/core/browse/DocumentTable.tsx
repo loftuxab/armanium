@@ -10,6 +10,7 @@ import { FileChip, NodeBadges } from './FileChip';
 import { FolderIcon, InfoIcon } from './icons';
 import { NodeIndicators, PropertyLines } from './Indicator';
 import { columnsFor, formatValue, hasIndicators, localText } from './listings';
+import { UserLink } from '../people/UserLink';
 
 export interface DocumentListProps {
   docs: AppNode[];
@@ -153,7 +154,7 @@ export function DocumentTable({ docs, currentId, onCurrent, checked, onCheck, on
                 <Cell>
                   <span className="doc-stack">
                     <span>{formatDateTime(d.modifiedAt, language)}</span>
-                    <span className="doc-sub">{d.modifiedBy}</span>
+                    <span className="doc-sub"><UserLink id={d.modifiedById} name={d.modifiedBy} /></span>
                   </span>
                 </Cell>
               )}

@@ -4,7 +4,7 @@ import { coreDocumentActions, getDocumentActions, getSelectionActions, type Acti
 
 const doc = (over: Partial<AppNode> = {}): AppNode => ({
   id: 'd', name: 'a.txt', title: '', description: '', isFolder: false, isFile: true, mimeType: 'text/plain', sizeInBytes: 1,
-  createdAt: null, createdBy: '', modifiedAt: null, modifiedBy: '', versionLabel: '1.0', isLocked: false, lockOwner: null,
+  createdAt: null, createdBy: '', createdById: '', modifiedAt: null, modifiedBy: '', modifiedById: '', versionLabel: '1.0', isLocked: false, lockOwner: null,
   lockOwnerName: null, lockType: null, checkedOut: false, workingCopy: false, workingCopyOwner: null, workingCopyOwnerName: null, nodeType: 'cm:content', aspectNames: [], properties: {},
   allowableOperations: ['update', 'delete'], parentId: 'f',
   pathElements: [{ id: 'f', name: 'Folder' }], ...over,

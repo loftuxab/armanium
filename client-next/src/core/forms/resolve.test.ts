@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClassDefinition, PropertyDefinition } from '../api/model';
+import type { AssociationDefinition, ClassDefinition, PropertyDefinition } from '../api/model';
 import { DEFAULT_FORMS_CONFIG, parseFormsConfig, type FormsConfig } from './formsConfig';
 import {
   changedValues, isChanged, refusedField, resolveForm, toApiValue, toDay, toFormValue, toLocalDateTime, validateValue,
@@ -14,7 +14,8 @@ const NAME = prop('cm:name', 'd:text', {
   title: 'Name', isMandatory: true,
   constraints: [{ id: 'cm:filename', type: 'REGEX', parameters: { requiresMatch: false, expression: '(.*[\\"\\*\\\\\\>\\<\\?\\/\\:\\|]+.*)|(.*[\\.]?.*[\\.]+$)|(.*[ ]+$)' } }],
 });
-const cls = (id: string, title: string, properties: PropertyDefinition[], parentId: string | null = null): ClassDefinition => ({ id, title, parentId, properties, mandatoryAspects: [] });
+const cls = (id: string, title: string, properties: PropertyDefinition[], parentId: string | null = null, associations: AssociationDefinition[] = []): ClassDefinition =>
+  ({ id, title, parentId, properties, mandatoryAspects: [], associations });
 
 const CLASSES: Record<string, ClassDefinition> = Object.fromEntries([
   cls('sys:base', 'Base', []),
@@ -104,6 +105,38 @@ describe('resolveForm: groups', () => {
     expect([sv.label, ...sv.fields.map((f) => f.label)]).toEqual(['Grupp', 'Rubrik', 'Description']);
     const [en] = resolve(doc(), config, 'en');
     expect([en.label, en.fields[0].label]).toEqual(['Grupp', 'Title']);
+  });
+
+  it('puts peer associations in the group of their class, after its fields: inherited ones once, hidden and excluded ones not', () => {
+    const assoc = (id: string, title: string, targetClass: string, isMany: boolean): AssociationDefinition => ({ id, title, targetClass, isMany, isProtected: false });
+    const owner = assoc('acme:owner', 'Owner', 'cm:person', false);
+    const classes = {
+      ...CLASSES,
+      'acme:case': cls('acme:case', 'Case', [NAME], 'cm:content', [owner]),
+      'acme:subcase': cls('acme:subcase', 'Subcase', [NAME], 'acme:case', [owner, assoc('acme:extra', 'Extra', 'cm:content', true)]),
+      'loftux:related': cls('loftux:related', 'Related items', [], null, [
+        assoc('loftux:relatedDocuments', 'Related documents', 'cm:content', true), assoc('loftux:responsible', '', 'cm:person', false),
+      ]),
+    };
+    const node = doc({ nodeType: 'acme:subcase', aspectNames: ['loftux:related'] });
+    const form = (config: FormsConfig = DEFAULT_FORMS_CONFIG) =>
+      resolveForm(node, { typeChain: ['acme:subcase', 'acme:case', 'cm:content', 'cm:cmobject', 'sys:base'], classes }, config, 'en')
+        .map((g) => [g.label, g.fields.length, g.associations.map((a) => a.label)]);
+    expect(form()).toEqual([
+      ['General', 3, []],
+      ['Subcase', 0, ['Extra']],
+      ['Case', 0, ['Owner']],
+      ['Related items', 0, ['Related documents', 'loftux:responsible']],
+    ]);
+    expect(form({ ...DEFAULT_FORMS_CONFIG, hidden: ['loftux:relatedDocuments', 'acme:extra'] })).toEqual([
+      ['General', 3, []], ['Case', 0, ['Owner']], ['Related items', 0, ['loftux:responsible']],
+    ]);
+    expect(form({ ...DEFAULT_FORMS_CONFIG, autoGroups: { excludePrefixes: ['sys', 'cm', 'loftux'] } })).toEqual([
+      ['General', 3, []], ['Subcase', 0, ['Extra']], ['Case', 0, ['Owner']],
+    ]);
+    // A configured group covering the aspect takes its associations.
+    const covering = { ...DEFAULT_FORMS_CONFIG, groups: [...DEFAULT_FORMS_CONFIG.groups, { id: 'rel', label: { en: 'Links' }, appliesTo: ['loftux:related'], properties: [] }] };
+    expect(form(covering)[1]).toEqual(['Links', 0, ['Related documents', 'loftux:responsible']]);
   });
 });
 

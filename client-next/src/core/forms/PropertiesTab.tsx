@@ -17,6 +17,7 @@ import { Markdown } from '../markdown/Markdown';
 import { useNotify } from '../notifications';
 import { Classification } from '../classification/Classification';
 import { CollapsibleGroup, useClosedGroups, type GroupsState } from '../classification/CollapsibleGroup';
+import { AssociationRows, LinkedFrom } from './Associations';
 import { adoptable, clearEditRequest, dropDraft, editRequested, leaveDraft, writeDraft, type Draft } from './draft';
 import { getFormsConfig } from './formsConfig';
 import { clearLeaveGuard, setLeaveGuard } from './leaveGuard';
@@ -142,7 +143,10 @@ export function PropertiesTab({ node, facts }: { node: AppNode; facts: ReactNode
           onDone={leave}
         />
       ) : (
-        groups.map((g) => <ViewGroup key={g.id} node={node} group={g} groupState={groupState} />)
+        <>
+          {groups.map((g) => <ViewGroup key={g.id} node={node} group={g} groupState={groupState} />)}
+          <LinkedFrom node={node} classes={model.data.classes} config={getFormsConfig()} groups={groupState} />
+        </>
       )}
     </>
   );
@@ -160,6 +164,7 @@ function ViewGroup({ node, group, groupState }: { node: AppNode; group: FormGrou
             <dd>{isDescription(f) && node.description ? <Markdown text={node.description} /> : display(f, rawValue(node, f.name), language, t) || '–'}</dd>
           </Fragment>
         ))}
+        {group.associations.length > 0 && <AssociationRows node={node} associations={group.associations} />}
       </dl>
     </CollapsibleGroup>
   );
@@ -347,7 +352,8 @@ function PropertiesForm({ node, groups, fieldsOf, carried, onDone }: {
   return (
     <form ref={form} className="prop-form" aria-label={t('propertiesForm', { name: node.name })} onSubmit={(e) => void submit(e)} noValidate>
       {hasRequired && <p className="muted field-help">{t('propertiesRequiredNote')}</p>}
-      {groups.map((g, i) => (
+      {/* Associations are not part of the form (they are written at once): a group of only those is left out. */}
+      {groups.filter((g) => g.fields.length > 0).map((g, i) => (
         <fieldset key={g.id} className="prop-group">
           <legend>{g.label}</legend>
           {g.fields.map((f) => (

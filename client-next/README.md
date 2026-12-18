@@ -301,6 +301,32 @@ Numbers: `d:int` takes whole numbers from -2147483648 to 2147483647 (the reposit
 stored value may show). A config `pattern` is a JavaScript expression with the `u` flag (so `\\p{Lu}` works), both
 when the file is read and when a value is checked; a model REGEX is read without flags.
 
+## Associations
+
+Peer associations defined by a node's type and aspects (the model is read with `include=associations`; child
+associations are skipped) show as rows of their class's group in the Properties tab, after its properties: the label is
+the association's title (its id when it has none), the value the linked nodes as links that open them, `–` for none. A
+target that is a person (`cm:person`) shows the full name from `cm:firstName`/`cm:lastName`, which opens the user pop-up.
+A read-only group **Linked from** lists the nodes that link to this one (`GET /nodes/{id}/sources`), by association.
+`hidden` and `autoGroups.excludePrefixes` of the forms config apply to associations as to properties.
+
+With `update` in `allowableOperations` and an association that is not protected, each target has a Remove button and the
+association an **Add…** button (for a single association only while it has no target); both write at once
+(`POST /nodes/{id}/targets`, `DELETE /nodes/{id}/targets/{targetId}?assocType=`) and read the node again (the repository
+adds the aspect that defines the association). Add opens a dialog: **Search** (the search API over the sites' libraries
+and the enabled roots) or **Browse** (the Copy to… picker, read access is enough; the chosen folder's children are listed).
+The target class narrows what can be picked: `cm:content` documents, `cm:folder` folders, `cm:cmobject` or `sys:base`
+both, any other class its nodes and subtypes (`nodeType='<class> INCLUDESUBTYPES'`, `TYPE:"<class>"` in search). The node
+itself and nodes already linked are shown as "already added". A "many" association's dialog stays open for more; a single
+one closes after the pick. For people the dialog only searches (the people query, as the Permissions tab: full name, user
+name, e-mail, job title, organisation, location); the person's node is found with `TYPE:"cm:person" AND =cm:userName:"<id>"`.
+
+**User pop-up.** A user's name (created and modified by, versions, comments, Permissions tab users, search hits, listing
+rows, trashcan, lock owner) is a button that opens a pop-up with what `GET /people/{id}` returns (read when opened):
+full name, user name, e-mail, job title, organisation, location, telephone, mobile, description, status, and "This account
+is disabled.". 403 or 404 say that there is no more information. A press outside or Escape closes it. The signed-in
+user's own name in the header is not a button.
+
 ## Tags and categories
 
 The Properties tab shows **Tags** and **Categories** between the Summary and the property groups, also in edit mode

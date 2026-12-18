@@ -13,6 +13,7 @@ import { FolderIcon } from './icons';
 import { NodeIndicators } from './Indicator';
 import { ruleState } from '../rules/rules';
 import { columnsFor, formatValue, hasIndicators, localText } from './listings';
+import { UserLink } from '../people/UserLink';
 
 interface Cell {
   language: ReturnType<typeof useLanguage>['language'];
@@ -39,7 +40,7 @@ const COLUMNS: { id: string; header: keyof Messages; cell: (f: AppNode, c: Cell)
     cell: (f, { language }) => (
       <span className="doc-stack">
         <span>{formatDateTime(f.modifiedAt, language)}</span>
-        <span className="doc-sub">{f.modifiedBy}</span>
+        <span className="doc-sub"><UserLink id={f.modifiedById} name={f.modifiedBy} /></span>
       </span>
     ),
   },

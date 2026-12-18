@@ -12,6 +12,7 @@ import { useNodeLocation } from '../hooks/useBrowseLocation';
 import { useLanguage, useT } from '../i18n';
 import { CloseIcon, useNotify } from '../notifications';
 import { AuthorityPicker } from './AuthorityPicker';
+import { UserLink } from '../people/UserLink';
 import {
   bareId, fixedName, hasLocalRole, isKeptManagerEntry, parseSiteGroup, roleLabel, sortRows, SITE_ROLES, type PermissionRow,
 } from './authorities';
@@ -201,7 +202,9 @@ function Row({ row, children }: { row: PermissionRow; children: ReactNode }) {
   return (
     <li className="perm-row">
       <span className="perm-icon" role="img" aria-label={t(row.isGroup ? 'permGroup' : 'permUser')}>{row.isGroup ? <GroupIcon /> : <UserIcon />}</span>
-      <span className="perm-name">{row.displayName}</span>
+      <span className="perm-name">
+        {row.isGroup || row.authorityId.startsWith('ROLE_') ? row.displayName : <UserLink id={row.authorityId} name={row.displayName} />}
+      </span>
       {children}
     </li>
   );

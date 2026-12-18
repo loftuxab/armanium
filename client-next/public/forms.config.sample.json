@@ -405,7 +405,8 @@
       "loftux:measures",
       "loftux:dates",
       "loftux:retention",
-      "loftux:classified"
+      "loftux:classified",
+      "loftux:related"
     ]
   }
 }

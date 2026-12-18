@@ -1,6 +1,6 @@
 import { nameProblem, type NameProblem } from '../actions/names';
 import type { AppNode } from '../api/nodes';
-import type { ClassDefinition, PropertyDefinition } from '../api/model';
+import type { AssociationDefinition, ClassDefinition, PropertyDefinition } from '../api/model';
 import type { Messages } from '../i18n/en';
 import type { Language } from '../i18n/languages';
 import { PATTERN_FLAGS, type FormsConfig, type LocalText, type PropertyConfig, type ValidatorName } from './formsConfig';
@@ -46,10 +46,17 @@ export interface FormField {
   rules: Rule[];
 }
 
+/** A peer association shown in a group; `label` is its title, else its id. */
+export interface FormAssociation extends AssociationDefinition {
+  label: string;
+}
+
 export interface FormGroup {
   id: string;
   label: string;
   fields: FormField[];
+  /** The peer associations of the group's classes, shown after the fields. */
+  associations: FormAssociation[];
 }
 
 /** A field's value in the form: text of an input, a checkbox, or the items of a multi-valued property. */
@@ -116,6 +123,7 @@ export const hasValue = (v: unknown) => v !== undefined && v !== null && v !== '
  * The groups to show for the node: the config's groups that apply (by type, its parent types included,
  * or by aspect), in config order; then one automatic group per type or aspect of the node that no
  * group names, unless its namespace is excluded. `hidden` properties never show; each property shows once.
+ * A class's peer associations go to the group that shows the class, after its properties; `hidden` hides them too.
  */
 export function resolveForm(node: FormNode, model: FormModel, config: FormsConfig, language: Language): FormGroup[] {
   const defs = new Map<string, PropertyDefinition>();
@@ -126,6 +134,14 @@ export function resolveForm(node: FormNode, model: FormModel, config: FormsConfi
   const shown = new Set<string>();
   const applies = (id: string) => model.typeChain.includes(id) || node.aspectNames.includes(id);
   const groups: FormGroup[] = [];
+  // A class's own associations: a type lists its parents' too.
+  const associationsOf = (id: string): FormAssociation[] => {
+    const def = model.classes[id];
+    const inherited = new Set(model.typeChain.includes(id) && def?.parentId ? (model.classes[def.parentId]?.associations ?? []).map((a) => a.id) : []);
+    return (def?.associations ?? [])
+      .filter((a) => !inherited.has(a.id) && !hidden.has(a.id) && !shown.has(a.id))
+      .map((a) => (shown.add(a.id), { ...a, label: a.title || a.id }));
+  };
 
   const matched = config.groups.filter((g) => g.appliesTo.some(applies));
   for (const g of matched) {
@@ -138,7 +154,10 @@ export function resolveForm(node: FormNode, model: FormModel, config: FormsConfi
       shown.add(conf.name);
       fields.push(makeField(conf.name, def, conf, language));
     }
-    if (fields.length) groups.push({ id: g.id, label: local(g.label, language) ?? Object.values(g.label ?? {})[0] ?? g.id, fields });
+    const associations = g.appliesTo.filter(applies).flatMap(associationsOf);
+    if (fields.length || associations.length) {
+      groups.push({ id: g.id, label: local(g.label, language) ?? Object.values(g.label ?? {})[0] ?? g.id, fields, associations });
+    }
   }
 
   const covered = new Set(matched.flatMap((g) => g.appliesTo));
@@ -151,7 +170,8 @@ export function resolveForm(node: FormNode, model: FormModel, config: FormsConfi
     const fields = def.properties
       .filter((p) => !inherited.has(p.id) && !hidden.has(p.id) && !shown.has(p.id))
       .map((p) => (shown.add(p.id), makeField(p.id, p, undefined, language)));
-    if (fields.length) groups.push({ id, label: def.title || id, fields });
+    const associations = associationsOf(id);
+    if (fields.length || associations.length) groups.push({ id, label: def.title || id, fields, associations });
   }
   return groups;
 }

@@ -6,6 +6,7 @@ export interface TrashItem extends AppNode {
   archivedAt: string | null;
   /** Display name of whoever deleted it. */
   archivedBy: string;
+  archivedById: string;
   /** False when the original folder is gone itself: the repository sends no path then. */
   hasOriginalFolder: boolean;
 }
@@ -25,6 +26,7 @@ export async function listDeleted(skipCount: number): Promise<Page<TrashItem>> {
             ...mapNode(entry),
             archivedAt: iso(entry.archivedAt),
             archivedBy: entry.archivedByUser?.displayName ?? entry.archivedByUser?.id ?? '',
+            archivedById: entry.archivedByUser?.id ?? '',
             hasOriginalFolder: !!entry.path,
           }]
         : [],

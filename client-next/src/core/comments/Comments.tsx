@@ -15,6 +15,7 @@ import { useLanguage, useT } from '../i18n';
 import type { Messages } from '../i18n/en';
 import { useNotify } from '../notifications';
 import { commentActions, commentText, mayComment } from './commentRules';
+import { UserLink } from '../people/UserLink';
 
 /** The tab's name, with the number of comments once known: "Comments (3)". */
 export function CommentsTabLabel({ node }: { node: AppNode }) {
@@ -173,7 +174,7 @@ function CommentItem({ node, comment, onDelete }: { node: AppNode; comment: AppC
   return (
     <li ref={row} className="comment" tabIndex={-1} data-comment={comment.id}>
       <div className="comment-head">
-        <span className="comment-author">{comment.author}</span>
+        <span className="comment-author"><UserLink id={comment.authorId} name={comment.author} /></span>
         <span className="muted">{comment.edited ? `${date} · ${t('commentEdited')}` : date}</span>
       </div>
       {editing !== null ? (

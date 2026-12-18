@@ -4,6 +4,7 @@ import { checkoutState } from '../checkout/checkoutRules';
 import { fileChip } from '../format';
 import { useT } from '../i18n';
 import { LockIcon } from './icons';
+import { UserInText } from '../people/UserLink';
 
 /** File-type chip; the text on it carries the meaning, the colour pair only supports it. */
 export function FileChip({ node, large = false, id }: { node: AppNode; large?: boolean; id?: string }) {
@@ -30,7 +31,9 @@ export function LockBadge({ node, full = false }: { node: AppNode; full?: boolea
   return (
     <span className="lock-badge">
       <LockIcon />
-      {full || !owner ? text : (
+      {full && owner && node.lockOwner !== userId ? (
+        <UserInText text={(name) => t(by, { name })} id={node.lockOwner ?? ''} name={node.lockOwnerName ?? ''} />
+      ) : full || !owner ? text : (
         <>
           <span aria-hidden="true">{t(word)}</span>
           <span className="visually-hidden">{text}</span>

@@ -33,6 +33,8 @@ import { waitForRendition } from '../preview/previewPlan';
 import { getClassDefinition, type ClassDefinition } from '../api/model';
 import { AUTHORITY_PAGE_SIZE, findGroups, findPeople, getGroupName, getPersonName, type Authority } from '../api/permissions';
 import type { FormModel } from '../forms/resolve';
+import { getPerson } from '../api/people';
+import { listLinked, listPickable, PICK_SEARCH_PAGE_SIZE, searchPickable } from '../api/associations';
 import { findTags, listNodeTags, TAGS_PAGE_SIZE, type AppTag } from '../api/tags';
 import { getInheritedRules, getRuleConstraints, getRuleDefinitions, getRuleDetail, getRuleSet } from '../api/rules';
 import { inheritProbe } from '../rules/rules';
@@ -78,6 +80,13 @@ export const queryKeys = {
   formModel: (nodeType: string, aspectNames: string[]) => ['model', 'form', nodeType, ...aspectNames] as const,
   /** The display name of a user or group. */
   authority: (id: string) => ['authority', id] as const,
+  /** The targets or sources of a node's peer associations; both with no direction. */
+  associations: (nodeId: string, direction?: 'targets' | 'sources') => (direction ? ['associations', nodeId, direction] : ['associations', nodeId]) as readonly string[],
+  /** Nodes of a class to link to: a folder's children, or a search. */
+  pickable: (from: string, cls: string) => ['pickable', from, cls] as const,
+  pickSearch: (term: string, cls: string, rootIds: string[]) => ['pickable', 'search', term, cls, rootIds] as const,
+  /** What is stored about a user (the user pop-up). */
+  person: (id: string) => ['person', id] as const,
   /** People or groups matching a term (the Add user or group dialog). */
   authoritySearch: (kind: 'people' | 'groups', term: string) => ['authoritySearch', kind, term] as const,
   /** The tags of a node; tags matching a typed text (suggestions). */
@@ -320,10 +329,10 @@ export function useFormModel(node: AppNode) {
   });
 }
 
-/** The aspects by id, each read once per UI language; an entry's data is null when the repository does not know it. */
-export function useAspectDefinitions(ids: string[]) {
+/** The aspects (or types) by id, each read once per UI language; an entry's data is null when the repository does not know it. */
+export function useAspectDefinitions(ids: string[], kind: 'type' | 'aspect' = 'aspect') {
   return useQueries({
-    queries: ids.map((id) => ({ queryKey: queryKeys.modelClass('aspect', id), queryFn: () => getClassDefinition('aspect', id), staleTime: Infinity })),
+    queries: ids.map((id) => ({ queryKey: queryKeys.modelClass(kind, id), queryFn: () => getClassDefinition(kind, id), staleTime: Infinity })),
   });
 }
 
@@ -434,6 +443,39 @@ export function useAuthorityNames(ids: string[]): Map<string, string> {
     })),
   });
   return new Map(ids.flatMap((id, i) => (results[i].data ? [[id, results[i].data!] as const] : [])));
+}
+
+/** What the repository stores about a user, asked for once per session (while mounted: the pop-up is open). */
+export function usePerson(id: string) {
+  return useQuery({ queryKey: queryKeys.person(id), queryFn: () => getPerson(id), staleTime: Infinity, retry: retryUnlessClientError });
+}
+
+/** All the targets (or sources) of the node's peer associations. */
+export function useLinkedNodes(nodeId: string, direction: 'targets' | 'sources') {
+  return useQuery({ queryKey: queryKeys.associations(nodeId, direction), queryFn: () => listLinked(nodeId, direction), retry: retryUnlessClientError });
+}
+
+/** A folder's children of the class, in pages of 50; none while `folderId` is null. */
+export function usePickable(folderId: string | null, cls: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.pickable(folderId ?? '', cls),
+    queryFn: ({ pageParam }) => listPickable(folderId!, cls, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: Page<AppNode>) => (last.hasMoreItems ? last.skipCount + PAGE_SIZE : undefined),
+    enabled: !!folderId,
+    retry: retryUnlessClientError,
+  });
+}
+
+/** Nodes of the class found by words in the sites and the roots, in pages of 25; asked for only while `enabled`. */
+export function usePickSearch(term: string, cls: string, rootIds: string[], enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.pickSearch(term, cls, rootIds),
+    queryFn: ({ pageParam }) => searchPickable(term, cls, rootIds, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: Page<AppNode>) => (last.hasMoreItems ? last.skipCount + PICK_SEARCH_PAGE_SIZE : undefined),
+    enabled,
+  });
 }
 
 /** People or groups matching `term`, in pages of 10; asked for only while `enabled`. */

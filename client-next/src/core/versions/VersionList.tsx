@@ -18,6 +18,7 @@ import { useLanguage, useT } from '../i18n';
 import { useNotify } from '../notifications';
 import { VersionFields } from './VersionFields';
 import { currentVersion, uniqueByLabel } from './versionRules';
+import { UserInText } from '../people/UserLink';
 
 /** Revert to `version`: major or minor and a comment, as the API takes them. */
 function RevertDialog({ node, version, onClose }: { node: AppNode; version: AppVersion; onClose: () => void }) {
@@ -133,7 +134,8 @@ function VersionItem({ node, version, current, canRevert, canDelete, onRevert, o
   const { language } = useLanguage();
   const vars = { version: version.label };
   const [saving, setSaving] = useState(false);
-  const about = [t('dateBy', { date: formatDateTime(version.modifiedAt, language), user: version.modifiedBy }), formatSize(version.sizeInBytes, language)];
+  const about = (user: string) =>
+    [t('dateBy', { date: formatDateTime(version.modifiedAt, language), user }), formatSize(version.sizeInBytes, language)].filter(Boolean).join(' · ');
   return (
     <li className={current ? 'version current' : 'version'} tabIndex={-1} data-version={version.label}>
       <div className="version-head">
@@ -141,7 +143,7 @@ function VersionItem({ node, version, current, canRevert, canDelete, onRevert, o
         <span className="version-kind">{t(version.major ? 'versionMajor' : 'versionMinor')}</span>
         {current && <span className="version-current">{t('versionCurrent')}</span>}
       </div>
-      <span className="muted version-about">{about.filter(Boolean).join(' · ')}</span>
+      <span className="muted version-about"><UserInText text={about} id={version.modifiedById} name={version.modifiedBy} /></span>
       {version.comment && <p className="version-comment">{version.comment}</p>}
       <div className="version-actions">
         <Button className="btn" aria-label={t('versionDownloadLabel', vars)} onPress={() => setSaving(true)}>{t('actionDownload')}</Button>
