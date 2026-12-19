@@ -94,7 +94,9 @@ installation without rebuilding.
   and never part of a production build. It explains every setting where the text cursor is and
   changes its value in the JSON text, checks both files against your content models (uploaded
   model files, or read from the repository), inserts types, aspects and properties from a model
-  browser with their labels, and lists the settings an older file does not have yet. See
+  browser with their labels, lists the settings an older file does not have yet, shows the real
+  client live on the texts being edited (desktop or phone width), and has colour pickers for the
+  theme's colour tokens. See
   [docs/CONFIG.md](docs/CONFIG.md#configurator).
 
   ![The configurator: an older app.config.json, the explanation of the setting at the cursor, and the settings the file does not have yet](docs/images/configurator.png)

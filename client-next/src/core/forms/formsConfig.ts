@@ -1,3 +1,4 @@
+import { draftText } from '../config/draft';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n/languages';
 
 /** The flags of a config `pattern`, when parsed and when checked (resolve.ts). */
@@ -208,9 +209,15 @@ let loaded: FormsConfig = DEFAULT_FORMS_CONFIG;
 /** Fetched once at start (see loadConfig); a missing or unreadable file means the built-in defaults. */
 export async function loadFormsConfig(path: string): Promise<FormsConfig> {
   try {
-    const res = await fetch(path, { cache: 'no-cache' });
-    if (res.ok) loaded = parseFormsConfig(await res.json());
-    else console.warn(`${path}: HTTP ${res.status}, using the built-in forms config`);
+    // The preview's draft stands for whatever path app.config.json names.
+    // The DEV constant here too: the production build then has no draft branch at all.
+    const draft = import.meta.env.DEV ? draftText('forms.config.json') : null;
+    if (draft !== null) loaded = parseFormsConfig(JSON.parse(draft));
+    else {
+      const res = await fetch(path, { cache: 'no-cache' });
+      if (res.ok) loaded = parseFormsConfig(await res.json());
+      else console.warn(`${path}: HTTP ${res.status}, using the built-in forms config`);
+    }
   } catch (err) {
     console.warn(`${path}: could not be loaded, using the built-in forms config`, err);
   }

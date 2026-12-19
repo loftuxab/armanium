@@ -27,7 +27,7 @@ M5 permissions — Permissions tab (local/inherited, names, site groups), change
 associations in the Properties tab (add by search or browse, people by search, remove, "Linked from") and the user pop-up on every user name;
 exclusions — `upload` (refused names, size limit) and `listings.exclude` (types, aspects) in `app.config.json`;
 configurator — dev-only page `client-next/configurator.html` (`src/configurator/`, never in `dist/`): setting panel at the cursor,
-checks against content models, model browser inserts, "Not in this file" for older config files).
+checks against content models, model browser inserts, "Not in this file" for older config files, live preview, theme colour pickers).
 - Actions are offered from the repository's `allowableOperations` per node and user; the e2e mock
   must only return what the real API returns for the same `include` (it once hid a bug).
 

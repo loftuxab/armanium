@@ -431,8 +431,35 @@ Names checked: `searchFacets[].field` (field facets), `listings.columns[]` and `
 left to the client's own warnings. A name whose prefix is known but whose namespace has no loaded class cannot be checked
 and gives no warning: the repository's lists leave out the system model, so `sys:hidden` or `sys:locale` pass unchecked.
 
-Nothing is stored: no browser storage, cookies or address changes; a reload starts with empty files and the built-in
-models only.
+- **Preview**, between the files and the models: **Show preview** opens the real client in a frame, running on the two
+  texts as they are in the configurator, not on the files of the development server. It follows each change a moment
+  after the typing stops (about half a second): the frame reloads at the page it shows, so a folder you went to stays.
+  An empty text is `{}`, the client's defaults. While a text is not valid JSON the preview keeps its last valid text and
+  says so ("Preview shows the last valid text of …"). **Reload preview** reloads it by hand; **Desktop** and **Phone**
+  (390 pixels wide) switch its width, for the client's phone layout. The client in the frame starts at its login page:
+  sign in inside it, or in the client in another tab, to see the repository. `theme.css` and every other file come from
+  the development server as always: the preview cannot show a file the texts only name (a `logoUrl` the development
+  server does not serve), nor anything of the production container (nginx).
+  The texts are handed over in this tab's session storage (keys `armanium-preview-draft:app.config.json` and
+  `…forms.config.json`): the client reads them only in the development server and only when it is framed, so the
+  client opened on its own, and every production build, ignores them (`scripts/check-dist.mjs` fails a build that
+  contains the key). They are removed when the preview is hidden, when the page is left, and when the configurator
+  starts.
+- **Theme colours**: with the cursor on `theme`, the Setting panel has **Colours**, a colour picker per colour token of
+  the core styles (read from `:root` in `src/core/styles/app.css` when the configurator is built, so a new token shows
+  up by itself): the common ones (`--header-bg`, `--header-text`, `--primary`, `--primary-text`, `--primary-soft`,
+  `--bg`, `--surface`, `--text`, `--muted`, `--border`), the others under **More colours**. Each row shows the value in
+  the text, or "default #1565c0" when the token is not set; picking a colour writes it into `theme` as lower-case
+  `#rrggbb` through the same check as every other write, and **Remove** takes the key out (back to the default). The
+  picker writes while it is dragged; the checks and the preview wait until the text settles. With the cursor on one
+  entry (`theme.--x`) a picker sits beside its text field when the value is a hex colour or the token is a known colour
+  token. A value such as `rgb(…)`, a colour name or `var(…)` stays as it is in the text field; for a known token the
+  picker beside it starts from the token's default, and picking writes `#rrggbb` over the value. An unknown token with
+  such a value has the text field only. These are tokens (CSS custom properties), not arbitrary CSS: other CSS belongs in `theme.css`
+  (FORK-GUIDE.md, "Theming").
+
+Nothing is stored: no browser storage other than the preview's drafts while it is shown (in this tab only, see
+Preview), no cookies or address changes; a reload starts with empty files and the built-in models only.
 
 Regenerate the built-in models after a repository upgrade, against a repository without extra modules (any user may
 read the model; only namespaces under `http://www.alfresco.org/model/` are kept, except optional modules listed in the

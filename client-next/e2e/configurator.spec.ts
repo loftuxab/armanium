@@ -389,6 +389,8 @@ test('an uploaded file edited through the panel keeps every untouched byte, and 
 });
 
 test('the setting panel has no axe violations in its states', async ({ page }) => {
+  // Ten axe runs, the theme one over every colour token: more than the default time on a busy machine.
+  test.slow();
   await startFromDefaults(page);
   await cursorAt(page, 'app.config.json', '{', 0);
   await expect(settingHeading(page)).toHaveText('app.config.json');
@@ -798,4 +800,148 @@ test('an older file: the settings it does not have are listed, added one by one 
   await text(page, 'app.config.json').fill(JSON.stringify(defaults, null, 2));
   await missing.getByRole('button', { name: 'Add all with defaults' }).click();
   await expect(page.getByRole('status').first()).toHaveText('Added 1 setting with its default to app.config.json: rules.');
+});
+
+// The live preview: the client in a frame, on the texts being edited, handed over in this tab's sessionStorage.
+
+const DRAFT = 'armanium-preview-draft:';
+const preview = (page: Page) => page.frameLocator('iframe[title="Preview of the client"]');
+const drafts = (page: Page) => page.evaluate((prefix) => Object.keys(sessionStorage).filter((k) => k.startsWith(prefix)).sort(), DRAFT);
+const draftOf = (page: Page, file: string) => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? 'null'), DRAFT + file);
+
+test('the preview runs the client on the texts, keeps the last valid one, switches width, and leaves nothing when hidden', async ({ page }) => {
+  await mockBackend(page);
+  await startFromDefaults(page);
+  const show = page.getByRole('button', { name: 'Show preview' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await drafts(page)).toEqual([]);
+
+  await show.click();
+  await expect(page.getByRole('button', { name: 'Hide preview' })).toHaveAttribute('aria-expanded', 'true');
+  expect(await drafts(page)).toEqual([`${DRAFT}app.config.json`, `${DRAFT}forms.config.json`]);
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Armanium');
+  // The empty forms text is the client's defaults.
+  expect(await draftOf(page, 'forms.config.json')).toEqual({});
+
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await panel(page).getByRole('textbox', { name: 'appName' }).fill('Preview Archive');
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Preview Archive');
+
+  await text(page, 'app.config.json').fill('{ "appName": "Broken" ');
+  await expect(page.getByText('Preview shows the last valid text of app.config.json: this text is not valid JSON.')).toBeVisible();
+  expect((await draftOf(page, 'app.config.json')).appName).toBe('Preview Archive');
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Preview Archive');
+  expect((await axe(page)).violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Phone' }).click();
+  await expect(page.getByRole('button', { name: 'Phone' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('iframe')).toHaveCSS('width', '390px');
+  await page.getByRole('button', { name: 'Reload preview' }).click();
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Preview Archive');
+
+  await page.getByRole('button', { name: 'Hide preview' }).click();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await drafts(page)).toEqual([]);
+});
+
+test('drafts go when the configurator is left; the client on its own ignores one, and the configurator clears it at start', async ({ page }) => {
+  await mockBackend(page);
+  await startFromDefaults(page);
+  await page.getByRole('button', { name: 'Show preview' }).click();
+  expect(await drafts(page)).toHaveLength(2);
+  await page.goto('/');
+  expect(await drafts(page)).toEqual([]);
+
+  await page.evaluate((key) => sessionStorage.setItem(key, '{ "appName": "Draft only" }'), `${DRAFT}app.config.json`);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Armanium');
+  await page.goto(PAGE);
+  await expect(page.getByRole('button', { name: 'Show preview' })).toBeVisible();
+  expect(await drafts(page)).toEqual([]);
+});
+
+test('theme colours: a picked colour is written as hex through the guard, shown by the preview, and Remove takes it out', async ({ page }) => {
+  await mockBackend(page);
+  await startFromDefaults(page);
+  await page.getByRole('button', { name: 'Show preview' }).click();
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Armanium');
+  const theme = () => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).theme);
+
+  await cursorAt(page, 'app.config.json', '"theme"');
+  await expect(settingHeading(page)).toHaveText('theme');
+  const picker = panel(page).getByLabel('--header-bg', { exact: true });
+  await expect(picker).toHaveValue('#1565c0');
+  await expect(panel(page).getByRole('group', { name: 'Colours' })).toContainText('default #1565c0');
+  await expect(panel(page).getByLabel('--indicator-danger-bg', { exact: true })).toBeHidden();
+  await picker.fill('#aa3300');
+  await expect.poll(theme).toEqual({ '--header-bg': '#aa3300' });
+  expect(await text(page, 'app.config.json').inputValue()).toContain('"--header-bg": "#aa3300"');
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect.poll(() => preview(page).locator('html').evaluate((el) => el.style.getPropertyValue('--header-bg'))).toBe('#aa3300');
+
+  // The entry itself: its text and a picker beside it.
+  await cursorAt(page, 'app.config.json', '"--header-bg"');
+  await expect(settingHeading(page)).toHaveText('theme.--header-bg');
+  await expect(panel(page).getByLabel('Colour picker for --header-bg')).toHaveValue('#aa3300');
+  await panel(page).getByLabel('Colour picker for --header-bg').fill('#003366');
+  await expect.poll(theme).toEqual({ '--header-bg': '#003366' });
+
+  await cursorAt(page, 'app.config.json', '"theme"');
+  await expect(settingHeading(page)).toHaveText('theme');
+  await panel(page).getByRole('button', { name: 'Remove --header-bg' }).click();
+  await expect.poll(theme).toEqual({});
+  await expect(picker).toBeFocused();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('the preview cannot take the page down: a text never valid shows the defaults, a frame on another origin comes back, a full storage is said', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('http://other.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Other</title><h1>Other site</h1>' }));
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{ "appName": ');
+  await page.getByRole('button', { name: 'Show preview' }).click();
+  await expect(page.getByText('Preview shows the client\'s defaults for app.config.json: this text is not valid JSON.')).toBeVisible();
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Armanium');
+  await text(page, 'app.config.json').fill('{ "appName": "First" }');
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('First');
+  await expect(page.getByText(/^Preview shows/)).toHaveCount(0);
+
+  // A frame that went to another origin cannot be reloaded from the configurator: it is sent back to the client.
+  await page.locator('iframe').evaluate((f: HTMLIFrameElement) => { f.contentWindow!.location.href = 'http://other.test/'; });
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Other site');
+  await text(page, 'app.config.json').fill('{ "appName": "Second" }');
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Second');
+  await expect(page.getByRole('heading', { name: 'Configurator', level: 1 })).toBeVisible();
+  await expect(text(page, 'app.config.json')).toHaveValue('{ "appName": "Second" }');
+
+  // Storage that refuses the draft: a line says so, the page stays.
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
+  await text(page, 'app.config.json').fill('{ "appName": "Third" }');
+  await expect(page.getByText('Preview could not be updated: The quota has been exceeded.')).toBeVisible();
+  await expect(text(page, 'app.config.json')).toHaveValue('{ "appName": "Third" }');
+  await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText('Second');
+});
+
+test('theme colours: axe clean with every colour shown; a value that is not hex keeps its text, the picker starts from the default', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{\n  "appName": "x",\n  "theme": { "--primary": "rgb(0, 0, 0)" }\n}');
+  await cursorAt(page, 'app.config.json', '"theme"');
+  await expect(settingHeading(page)).toHaveText('theme');
+  await panel(page).getByText('More colours').click();
+  await expect(panel(page).getByLabel('--indicator-danger-bg', { exact: true })).toBeVisible();
+  await expect(panel(page).getByLabel('--primary', { exact: true })).toHaveValue('#1565c0');
+  await expect(panel(page).getByRole('group', { name: 'Colours' })).toContainText('rgb(0, 0, 0)');
+  expect((await axe(page)).violations).toEqual([]);
+
+  await cursorAt(page, 'app.config.json', '"--primary"');
+  await expect(settingHeading(page)).toHaveText('theme.--primary');
+  await expect(panel(page).getByRole('textbox', { name: '--primary', exact: true })).toHaveValue('rgb(0, 0, 0)');
+  const picker = panel(page).getByLabel('Colour picker for --primary');
+  await expect(picker).toHaveValue('#1565c0');
+  expect((await axe(page)).violations).toEqual([]);
+  await picker.fill('#224466');
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).theme)).toEqual({ '--primary': '#224466' });
+  await expect(panel(page).getByRole('textbox', { name: '--primary', exact: true })).toHaveValue('#224466');
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
 });

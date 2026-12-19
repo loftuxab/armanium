@@ -149,8 +149,9 @@ Hardening is better done once these are in, so they come before M7.
     `src/configurator/`, never in the production build), edits both files as JSON text (defaults, upload, download),
     lists the client's warnings and every name the models do not have, with its path, and has a small model browser. Models
     from a built-in snapshot (`scripts/builtin-models.mjs`), uploaded model XML files and the repository (with the
-    client's session). English only; nothing is stored (see `docs/CONFIG.md`, Configurator). Not done: form editors and
-    pickers (stage 3), a live preview of the client, theme editing.
+    client's session). English only; nothing is stored (see `docs/CONFIG.md`, Configurator). A live preview: the real
+    client in a frame on the draft texts (handed over in the tab's session storage, read only by a framed client in the
+    development server), and colour pickers for the theme's colour tokens. Not done: form editors and pickers (stage 3).
 
 ## Ideas (nice to have, to be decided later)
 

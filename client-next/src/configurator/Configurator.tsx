@@ -13,6 +13,7 @@ import { mergeModels, type Dictionary, type ModelSet } from './models';
 import { APP_FILE, checkReferences, findReferences, FORMS_FILE, type ConfigFile, type Finding } from './references';
 import { NoSession, readRepositoryModels } from './repository';
 import { CATALOGUES } from './settings';
+import { Preview } from './Preview';
 import { SettingPanel } from './SettingPanel';
 
 const FILES: { file: ConfigFile; defaults: string }[] = [
@@ -40,7 +41,7 @@ const counts = (set: ModelSet) =>
 interface View { cursor: number; pinned: Path | null; moves: number; draft: Draft | null; draftKey: number; edited: boolean }
 const START: View = { cursor: 0, pinned: null, moves: 0, draft: null, draftKey: 0, edited: false };
 
-/** Everything is held in this component's state: nothing is stored, a reload starts empty. */
+/** Everything is held in this component's state: nothing is stored (the preview's drafts only while shown), a reload starts empty. */
 export function Configurator() {
   const [texts, setTexts] = useState<Record<ConfigFile, string>>({ [APP_FILE]: '', [FORMS_FILE]: '' });
   const [views, setViews] = useState<Record<ConfigFile, View>>({ [APP_FILE]: START, [FORMS_FILE]: START });
@@ -178,7 +179,8 @@ export function Configurator() {
         <p className="muted">
           Builds the client's <code>app.config.json</code> and <code>forms.config.json</code> and checks them against the content
           models. Put the text cursor on a key: the Setting panel beside the text explains it and changes its value in the text
-          (Tab from the text goes to it). Nothing is stored: everything stays in this page, and a reload starts over.
+          (Tab from the text goes to it). Nothing is stored: everything stays in this page, and a reload starts over (the
+          preview hands its texts to the client in this tab's session storage while it is shown).
         </p>
         <p role="status" className="cfg-status">{status}</p>
       </div>
@@ -219,6 +221,8 @@ export function Configurator() {
           ))}
         </Tabs>
       </section>
+
+      <Preview texts={texts} />
 
       <section aria-labelledby="cfg-models">
         <h2 id="cfg-models">Models</h2>

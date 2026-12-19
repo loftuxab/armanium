@@ -1,4 +1,5 @@
 import { loadFormsConfig, type LocalText } from '../forms/formsConfig';
+import { draftText } from './draft';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n/languages';
 import type { SearchFormProfile } from '../searchForms/config';
 import { parseSearchForms } from '../searchForms/parse';
@@ -470,9 +471,14 @@ let loaded: AppConfig = DEFAULT_CONFIG;
 /** Loaded before the first render from app.config.json under the app base path, then the forms config it names. */
 export async function loadConfig(): Promise<AppConfig> {
   try {
-    const res = await fetch('app.config.json', { cache: 'no-cache' });
-    if (res.ok) loaded = parseConfig(await res.json());
-    else console.warn(`app.config.json: HTTP ${res.status}, using defaults`);
+    // The DEV constant here too: the production build then has no draft branch at all.
+    const draft = import.meta.env.DEV ? draftText('app.config.json') : null;
+    if (draft !== null) loaded = parseConfig(JSON.parse(draft));
+    else {
+      const res = await fetch('app.config.json', { cache: 'no-cache' });
+      if (res.ok) loaded = parseConfig(await res.json());
+      else console.warn(`app.config.json: HTTP ${res.status}, using defaults`);
+    }
   } catch (err) {
     console.warn('app.config.json: could not be loaded, using defaults', err);
   }

@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Button, ComboBox, FieldError, Input, Label, ListBox, ListBoxItem, NumberField, Popover, TextArea, TextField } from 'react-aria-components';
 import { LANGUAGE_NAMES } from '../core/i18n/languages';
+import { COLOURS, colourToken, toHex, type ColourToken } from './colours';
 import { addedKey, draftFields, draftProblems, editProblems, insertDraft, insertedPath, keyDraft, newItem, type Change, type Draft } from './inserts';
 import { appendItem, locate, nodeAt, parseTree, pathText, remove, setValue, valueOf, type Edit, type Path } from './jsonText';
 import type { Dictionary } from './models';
@@ -214,6 +215,7 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
   } else if (setting.kind.type === 'map') {
     body = isObject(value) ? (
       <>
+        {pattern === 'theme' && <ThemeColours value={value} ops={ops} disabled={disabled} />}
         {Object.keys(value).length > 0 && (
           <ul className="cfg-children" aria-label="Entries">
             {Object.keys(value).map((k) => (
@@ -229,6 +231,17 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
     ) : <p>The text has <code>{show(value)}</code> here, not an object.</p>;
   } else {
     body = <ValueEditor key={where} kind={setting.kind} value={value} label={name} ops={ops} disabled={disabled} dict={dict} languages={languages} />;
+    // A theme entry that is a colour: a picker beside its text, starting from the token's default when the value is not hex.
+    const token = pattern === 'theme.*' ? colourToken(name) : undefined;
+    if (pattern === 'theme.*' && (toHex(value) || token)) {
+      body = (
+        <div className="cfg-add">
+          {body}
+          <ColourInput label={`Colour picker for ${name}`} value={toHex(value) ?? token!.default} disabled={disabled}
+            write={(hex) => ops.set([], hex)} lost={(why) => ops.lost([], why)} />
+        </div>
+      );
+    }
   }
 
   // Optional keys and items; an unknown key too. A required key goes with its object.
@@ -260,6 +273,55 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * A native colour picker. It writes on each `input` event, as the browser fires them while the picker is dragged: a
+ * write is one small text edit, and the checks and the preview wait until the text settles.
+ */
+function ColourInput({ label, value, disabled, write, lost, inputRef }: {
+  label: string; value: string; disabled: boolean; write: (hex: string) => string | null; lost: (reason: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
+  return <input ref={inputRef} type="color" aria-label={label} value={value} disabled={disabled}
+    onChange={(e) => { const why = write(e.target.value.toLowerCase()); if (why) lost(why); }} />;
+}
+
+/** The colour tokens of the core styles, each with a picker: the common ones, then the others under "More colours". */
+function ThemeColours({ value, ops, disabled }: { value: Record<string, unknown>; ops: Ops; disabled: boolean }) {
+  const row = (t: ColourToken) => <ColourRow key={t.name} token={t} value={value[t.name]} set={Object.hasOwn(value, t.name)} ops={ops} disabled={disabled} />;
+  return (
+    <fieldset className="field field-set cfg-fields cfg-colours" disabled={disabled}>
+      <legend>Colours</legend>
+      <p className="muted">
+        These are the client's colour tokens (CSS custom properties), not any CSS: other CSS goes in <code>theme.css</code>
+        (FORK-GUIDE.md, "Theming"). Remove sets a token back to its default.
+      </p>
+      {COLOURS.common.map(row)}
+      <details>
+        <summary>More colours</summary>
+        <div className="cfg-fields">{COLOURS.more.map(row)}</div>
+      </details>
+    </fieldset>
+  );
+}
+
+function ColourRow({ token, value, set, ops, disabled }: { token: ColourToken; value: unknown; set: boolean; ops: Ops; disabled: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="cfg-colour">
+      <code>{token.name}</code>
+      <ColourInput inputRef={input} label={token.name} value={toHex(value) ?? token.default} disabled={disabled}
+        write={(hex) => ops.set([token.name], hex)} lost={(why) => ops.lost([token.name], why)} />
+      <span className="muted">{set ? str(value) : `default ${token.default}`}</span>
+      {set ? (
+        <Button className="btn" aria-label={`Remove ${token.name}`} isDisabled={disabled}
+          onPress={() => { const why = ops.drop([token.name]); if (why) ops.lost([token.name], why); else input.current?.focus(); }}>
+          Remove
+        </Button>
+      ) : <span />}
+    </div>
   );
 }
 

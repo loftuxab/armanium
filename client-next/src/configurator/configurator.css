@@ -46,3 +46,11 @@
 }
 /* A long default wraps its own text, not the row's buttons. */
 .cfg-missing .cfg-row-actions { flex-wrap: nowrap; flex-shrink: 0; }
+/* The live preview: the client in a frame, as wide as the section or a phone. */
+.cfg .view-switch button { width: auto; padding: 0 12px; }
+.cfg-preview { width: 100%; height: 70vh; min-height: 480px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); }
+.cfg-preview-phone { width: 390px; max-width: 100%; align-self: center; }
+/* The theme's colour pickers: token, picker, value, Remove. */
+.cfg-colour { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.cfg-colour input[type='color'] { width: 44px; height: 28px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
+.cfg-colours details > summary { cursor: pointer; padding: 4px 0; }
