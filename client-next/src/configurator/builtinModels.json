@@ -1,0 +1,6747 @@
+{
+ "namespaces": {
+  "act": "http://www.alfresco.org/model/action/1.0",
+  "aos": "http://www.alfresco.org/model/aos/1.0",
+  "app": "http://www.alfresco.org/model/application/1.0",
+  "audio": "http://www.alfresco.org/model/audio/1.0",
+  "blg": "http://www.alfresco.org/model/blogintegration/1.0",
+  "bpm": "http://www.alfresco.org/model/bpm/1.0",
+  "cm": "http://www.alfresco.org/model/content/1.0",
+  "cmis": "http://www.alfresco.org/model/cmis/1.0/cs01",
+  "cmiscustom": "http://www.alfresco.org/model/cmis/custom",
+  "cmisext": "http://www.alfresco.org/model/cmis/1.0/cs01ext",
+  "cmm": "http://www.alfresco.org/model/custommodelmanagement/1.0",
+  "dl": "http://www.alfresco.org/model/datalist/1.0",
+  "download": "http://www.alfresco.org/model/download/1.0",
+  "dp": "http://www.alfresco.org/model/distributionpolicies/1.0/model",
+  "emailserver": "http://www.alfresco.org/model/emailserver/1.0",
+  "exif": "http://www.alfresco.org/model/exif/1.0",
+  "facebook": "http://www.alfresco.org/model/publishing/facebook/1.0",
+  "flickr": "http://www.alfresco.org/model/publishing/flickr/1.0",
+  "fm": "http://www.alfresco.org/model/forum/1.0",
+  "gd2": "http://www.alfresco.org/model/googledocs/2.0",
+  "ia": "http://www.alfresco.org/model/calendar",
+  "imap": "http://www.alfresco.org/model/imap/1.0",
+  "imwf": "http://www.alfresco.org/model/workflow/invite/moderated/1.0",
+  "inwf": "http://www.alfresco.org/model/workflow/invite/nominated/1.0",
+  "iptcxmp": "http://www.alfresco.org/model/content/metadata/IPTCXMP/1.0",
+  "linkedin": "http://www.alfresco.org/model/publishing/linkedin/1.0",
+  "lnk": "http://www.alfresco.org/model/linksmodel/1.0",
+  "pub": "http://www.alfresco.org/model/publishing/1.0",
+  "qshare": "http://www.alfresco.org/model/qshare/1.0",
+  "rc": "http://www.alfresco.org/model/remotecredentials/1.0",
+  "resetpasswordwf": "http://www.alfresco.org/model/workflow/resetpassword/1.0",
+  "rn": "http://www.alfresco.org/model/rendition/1.0",
+  "rule": "http://www.alfresco.org/model/rule/1.0",
+  "slideshare": "http://www.alfresco.org/model/publishing/slideshare/1.0",
+  "smf": "http://www.alfresco.org/model/content/smartfolder/1.0",
+  "srft": "http://www.alfresco.org/model/solrfacet/1.0",
+  "st": "http://www.alfresco.org/model/site/1.0",
+  "surf": "http://www.alfresco.org/model/surf/1.0",
+  "sys": "http://www.alfresco.org/model/system/1.0",
+  "trx": "http://www.alfresco.org/model/transfer/1.0",
+  "twitter": "http://www.alfresco.org/model/publishing/twitter/1.0",
+  "usr": "http://www.alfresco.org/model/user/1.0",
+  "ver": "http://www.alfresco.org/model/versionstore/1.0",
+  "ver2": "http://www.alfresco.org/model/versionstore/2.0",
+  "webdav": "http://www.alfresco.org/model/webdav/1.0",
+  "wf": "http://www.alfresco.org/model/workflow/1.0",
+  "youtube": "http://www.alfresco.org/model/publishing/youtube/1.0"
+ },
+ "classes": [
+  {
+   "name": "act:action",
+   "kind": "type",
+   "title": "Action",
+   "parent": "act:actionbase",
+   "properties": [
+    {
+     "name": "act:actionDescription",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:actionTitle",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:executeAsynchronously",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "act:executionActionStatus",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:executionEndDate",
+     "title": "",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "act:executionFailureMessage",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:executionStartDate",
+     "title": "",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "act:runAsPassword",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:runAsUser",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:trackStatus",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "act:compensatingAction",
+     "title": "",
+     "target": "act:action",
+     "child": true
+    },
+    {
+     "name": "act:conditions",
+     "title": "",
+     "target": "act:actioncondition",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:actionSchedule",
+   "kind": "type",
+   "title": "Persistent Action Schedule",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "act:intervalCount",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "act:intervalPeriod",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:lastExecutedAt",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "act:startDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "act:scheduledAction",
+     "title": "",
+     "target": "act:action",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "act:actionbase",
+   "kind": "type",
+   "title": "Action Base Type",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "act:definitionName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "act:parameters",
+     "title": "",
+     "target": "act:actionparameter",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:actioncondition",
+   "kind": "type",
+   "title": "Action Condition",
+   "parent": "act:actionbase",
+   "properties": [
+    {
+     "name": "act:invert",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "act:actionexecutiondetails",
+   "kind": "type",
+   "title": "Action Execution Details",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "act:actionExecutionTitle",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:errorDetails",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:errorMessage",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:executionStatus",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "act:actionexecutionhistory",
+   "kind": "aspect",
+   "title": "Action Execution History",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "act:actionExecutionDetails",
+     "title": "",
+     "target": "act:actionexecutiondetails",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:actionparameter",
+   "kind": "type",
+   "title": "Action/Condition Parameter",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "act:parameterName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "act:parameterValue",
+     "title": "",
+     "dataType": "d:any",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "act:actions",
+   "kind": "aspect",
+   "title": "Rules",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "act:actionFolder",
+     "title": "",
+     "target": "cm:systemfolder",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:compositeaction",
+   "kind": "type",
+   "title": "Composite Action",
+   "parent": "act:action",
+   "properties": [],
+   "associations": [
+    {
+     "name": "act:actions",
+     "title": "",
+     "target": "act:action",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:compositeactioncondition",
+   "kind": "type",
+   "title": "Composite Condition",
+   "parent": "act:actioncondition",
+   "properties": [
+    {
+     "name": "act:orconditions",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "act:compositeconditions",
+     "title": "",
+     "target": "act:actioncondition",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "act:savedactionfolder",
+   "kind": "type",
+   "title": "Saved Action Folder",
+   "parent": "cm:systemfolder",
+   "properties": [],
+   "associations": [
+    {
+     "name": "act:savedActions",
+     "title": "",
+     "target": "act:action",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "aos:checkedOutToLocal",
+   "kind": "aspect",
+   "title": "Checked out to local",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:configurable",
+   "kind": "aspect",
+   "title": "Configurable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "app:configurations",
+     "title": "Configurations",
+     "target": "app:configurations",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "app:configurations",
+   "kind": "type",
+   "title": "Configurations",
+   "parent": "cm:systemfolder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:defaultViewConfig",
+   "kind": "aspect",
+   "title": "Default View Config",
+   "parent": null,
+   "properties": [
+    {
+     "name": "app:defaultViewId",
+     "title": "Default View Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "app:feedsource",
+   "kind": "aspect",
+   "title": "Feed Source",
+   "parent": null,
+   "properties": [
+    {
+     "name": "app:template",
+     "title": "Feed Template",
+     "dataType": "d:noderef",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "app:filelink",
+   "kind": "type",
+   "title": "File Link Object",
+   "parent": "cm:link",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:folderlink",
+   "kind": "type",
+   "title": "Folder Link Object",
+   "parent": "cm:link",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:glossary",
+   "kind": "type",
+   "title": "Data Dictionary",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:inlineeditable",
+   "kind": "aspect",
+   "title": "Inline Editable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "app:editInline",
+     "title": "Edit Inline",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "app:linked",
+   "kind": "aspect",
+   "title": "Marker aspect to indicate that the node has been linked.",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "app:simpleworkflow",
+   "kind": "aspect",
+   "title": "Workflow",
+   "parent": "app:workflow",
+   "properties": [
+    {
+     "name": "app:approveFolder",
+     "title": "Approve Folder",
+     "dataType": "d:noderef",
+     "multiple": false
+    },
+    {
+     "name": "app:approveMove",
+     "title": "Move or Copy",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "app:approveStep",
+     "title": "Approve Step",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "app:rejectFolder",
+     "title": "Reject Folder",
+     "dataType": "d:noderef",
+     "multiple": false
+    },
+    {
+     "name": "app:rejectMove",
+     "title": "Move or Copy",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "app:rejectStep",
+     "title": "Reject Step",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "app:uifacets",
+   "kind": "aspect",
+   "title": "UI Facets",
+   "parent": "cm:titled",
+   "properties": [
+    {
+     "name": "app:icon",
+     "title": "Icon",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "app:workflow",
+   "kind": "aspect",
+   "title": "Workflow",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "audio:audio",
+   "kind": "aspect",
+   "title": "Audio",
+   "parent": null,
+   "properties": [
+    {
+     "name": "audio:album",
+     "title": "Album",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:artist",
+     "title": "Artist",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:channelType",
+     "title": "Channel Type",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:composer",
+     "title": "Composer",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:compressor",
+     "title": "Compressor",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:engineer",
+     "title": "Engineer",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:genre",
+     "title": "Genre",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:releaseDate",
+     "title": "Release Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "audio:sampleRate",
+     "title": "Sample Rate",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "audio:sampleType",
+     "title": "Sample Type",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "audio:trackNumber",
+     "title": "Track Number",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "blg:blogDetails",
+   "kind": "aspect",
+   "title": "Blog Details",
+   "parent": null,
+   "properties": [
+    {
+     "name": "blg:blogImplementation",
+     "title": "Blog Type",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:description",
+     "title": "Blog Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:id",
+     "title": "Blog Identifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:name",
+     "title": "Blog Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:password",
+     "title": "Blog User Password",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:url",
+     "title": "Blog URL",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:userName",
+     "title": "Blog User Name",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "blg:blogPost",
+   "kind": "aspect",
+   "title": "Blog Post",
+   "parent": null,
+   "properties": [
+    {
+     "name": "blg:lastUpdate",
+     "title": "Date last updated",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "blg:link",
+     "title": "Blog post link",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:postId",
+     "title": "Blog post identifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "blg:posted",
+     "title": "Date posted",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "blg:published",
+     "title": "Blog published",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "blg:blogDetails",
+     "title": "Blog details",
+     "target": "blg:blogDetails",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:activitiOutcomeTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:workflowTask",
+   "properties": [
+    {
+     "name": "bpm:outcomePropertyName",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "bpm:activitiStartTask",
+   "kind": "type",
+   "title": "Workflow Start Task",
+   "parent": "bpm:startTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "bpm:assignee",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "bpm:assignee",
+     "title": "Workflow Assignee",
+     "target": "cm:person",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:assignees",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "bpm:assignees",
+     "title": "Workflow Assignees",
+     "target": "cm:person",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:endAutomatically",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "bpm:groupAssignee",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "bpm:groupAssignee",
+     "title": "Workflow Group Assignee",
+     "target": "cm:authorityContainer",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:groupAssignees",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "bpm:groupAssignees",
+     "title": "Workflow Group Assignees",
+     "target": "cm:authorityContainer",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:package",
+   "kind": "type",
+   "title": "Package Folder",
+   "parent": "cm:systemfolder",
+   "properties": [],
+   "associations": [
+    {
+     "name": "bpm:packageContains",
+     "title": "",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "bpm:startTask",
+   "kind": "type",
+   "title": "Workflow Start Task",
+   "parent": "bpm:workflowTask",
+   "properties": [
+    {
+     "name": "bpm:sendEMailNotifications",
+     "title": "Send Email Notifications",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowDescription",
+     "title": "Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowDueDate",
+     "title": "Workflow Due Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowPriority",
+     "title": "Workflow Priority",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "bpm:task",
+   "kind": "type",
+   "title": "Task",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "bpm:comment",
+     "title": "Comment",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:completionDate",
+     "title": "Completion Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "bpm:description",
+     "title": "Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:dueDate",
+     "title": "Due Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "bpm:percentComplete",
+     "title": "Percent Complete",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "bpm:priority",
+     "title": "Priority",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "bpm:startDate",
+     "title": "Start Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "bpm:status",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:taskId",
+     "title": "Identifier",
+     "dataType": "d:long",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "bpm:pooledActors",
+     "title": "Pooled Users",
+     "target": "sys:base",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "bpm:workflowDefinition",
+   "kind": "type",
+   "title": "Workflow Process Definition",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "bpm:definitionDeployed",
+     "title": "Workflow Deployed",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "bpm:definitionName",
+     "title": "Workflow Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:engineId",
+     "title": "Workflow Engine Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "bpm:workflowPackage",
+   "kind": "aspect",
+   "title": "Workflow Package",
+   "parent": null,
+   "properties": [
+    {
+     "name": "bpm:isSystemPackage",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowDefinitionId",
+     "title": "Workflow Definition Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowDefinitionName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:workflowInstanceId",
+     "title": "Workflow Instance Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "bpm:workflowTask",
+   "kind": "type",
+   "title": "Workflow Task",
+   "parent": "bpm:task",
+   "properties": [
+    {
+     "name": "bpm:completedItems",
+     "title": "Completed Items",
+     "dataType": "d:noderef",
+     "multiple": true
+    },
+    {
+     "name": "bpm:context",
+     "title": "Task Context",
+     "dataType": "d:noderef",
+     "multiple": false
+    },
+    {
+     "name": "bpm:hiddenTransitions",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "bpm:outcome",
+     "title": "Outcome",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:packageActionGroup",
+     "title": "Package Actions",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:packageItemActionGroup",
+     "title": "Package Item Actions",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "bpm:reassignable",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "bpm:package",
+     "title": "Content Package",
+     "target": "bpm:workflowPackage",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:annullable",
+   "kind": "aspect",
+   "title": "Annullable",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:attachable",
+   "kind": "aspect",
+   "title": "Attachable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:attachments",
+     "title": "Attachments",
+     "target": "cm:cmobject",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:auditable",
+   "kind": "aspect",
+   "title": "Auditable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:accessed",
+     "title": "Last Accessed Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:created",
+     "title": "Created Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:creator",
+     "title": "Creator",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:modified",
+     "title": "Modified Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:modifier",
+     "title": "Modifier",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:author",
+   "kind": "aspect",
+   "title": "Author",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:author",
+     "title": "Author",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:authority",
+   "kind": "type",
+   "title": "Alfresco Authority Abstract Type",
+   "parent": "sys:base",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:authorityContainer",
+   "kind": "type",
+   "title": "Alfresco Authority Type",
+   "parent": "cm:authority",
+   "properties": [
+    {
+     "name": "cm:authorityDisplayName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:authorityName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "cm:member",
+     "title": "",
+     "target": "cm:authority",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:basable",
+   "kind": "aspect",
+   "title": "Basable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:basis",
+     "title": "Basis",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:category",
+   "kind": "type",
+   "title": "Category",
+   "parent": "cm:cmobject",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:subcategories",
+     "title": "Categories",
+     "target": "cm:category",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:category_root",
+   "kind": "type",
+   "title": "Category Root",
+   "parent": "cm:cmobject",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:categories",
+     "title": "Categories",
+     "target": "cm:category",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:checkedOut",
+   "kind": "aspect",
+   "title": "Checked Out",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:workingcopylink",
+     "title": "",
+     "target": "cm:workingcopy",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:classifiable",
+   "kind": "aspect",
+   "title": "Classifiable",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:cmisCreatedCheckedOut",
+   "kind": "aspect",
+   "title": "CMIS Created Checked Out",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:cmobject",
+   "kind": "type",
+   "title": "Object",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "cm:name",
+     "title": "Name",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:complianceable",
+   "kind": "aspect",
+   "title": "Complianceable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:removeAfter",
+     "title": "Remove After",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:content",
+   "kind": "type",
+   "title": "Content",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "cm:content",
+     "title": "Content",
+     "dataType": "d:content",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:copiedfrom",
+   "kind": "aspect",
+   "title": "Copied From",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:original",
+     "title": "",
+     "target": "cm:cmobject",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:countable",
+   "kind": "aspect",
+   "title": "Countable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:counter",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "cm:hits",
+     "title": "Hits",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:dictionaryModel",
+   "kind": "type",
+   "title": "Dictionary Model",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "cm:modelActive",
+     "title": "Model Active",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:modelAuthor",
+     "title": "Author",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:modelDescription",
+     "title": "Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:modelName",
+     "title": "Model name",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "cm:modelPublishedDate",
+     "title": "Published Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "cm:modelVersion",
+     "title": "Version",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:dublincore",
+   "kind": "aspect",
+   "title": "Dublin Core",
+   "parent": "cm:titled",
+   "properties": [
+    {
+     "name": "cm:contributor",
+     "title": "Contributor",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:coverage",
+     "title": "Coverage",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:dcsource",
+     "title": "Source",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:identifier",
+     "title": "Identifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:publisher",
+     "title": "Publisher",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:rights",
+     "title": "Rights",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:subject",
+     "title": "Subject",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:type",
+     "title": "Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:effectivity",
+   "kind": "aspect",
+   "title": "Effectivity",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:from",
+     "title": "Effective From",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:to",
+     "title": "Effective To",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:emailed",
+   "kind": "aspect",
+   "title": "Emailed",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:addressee",
+     "title": "To",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:addressees",
+     "title": "All Recipients",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "cm:originator",
+     "title": "From",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:sentdate",
+     "title": "Sent Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:subjectline",
+     "title": "Subject",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:failedThumbnail",
+   "kind": "type",
+   "title": "Failed Thumbnail",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "cm:failedThumbnailTime",
+     "title": "Failed Thumbnail Time",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:failureCount",
+     "title": "Count of thumbnail failures",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:failedThumbnailSource",
+   "kind": "aspect",
+   "title": "Failed Thumbnail Source",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:failedThumbnail",
+     "title": "",
+     "target": "cm:failedThumbnail",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:fiveStarRatingSchemeRollups",
+   "kind": "aspect",
+   "title": "Five star rating scheme rollups",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:fiveStarRatingSchemeCount",
+     "title": "Five Star Rating Scheme ratings count",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "cm:fiveStarRatingSchemeTotal",
+     "title": "Five Star Rating Scheme ratings total",
+     "dataType": "d:float",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:folder",
+   "kind": "type",
+   "title": "Folder",
+   "parent": "cm:cmobject",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:contains",
+     "title": "Contains",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:generalclassifiable",
+   "kind": "aspect",
+   "title": "Classifiable",
+   "parent": "cm:classifiable",
+   "properties": [
+    {
+     "name": "cm:categories",
+     "title": "Categories",
+     "dataType": "d:category",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:geographic",
+   "kind": "aspect",
+   "title": "Geographic",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:latitude",
+     "title": "Latitude",
+     "dataType": "d:double",
+     "multiple": false
+    },
+    {
+     "name": "cm:longitude",
+     "title": "Longitude",
+     "dataType": "d:double",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:indexControl",
+   "kind": "aspect",
+   "title": "Index Control",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:isContentIndexed",
+     "title": "Is Content Indexed",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:isIndexed",
+     "title": "Is Indexed",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:likesRatingSchemeRollups",
+   "kind": "aspect",
+   "title": "Likes rating scheme rollups",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:likesRatingSchemeCount",
+     "title": "Likes Rating Scheme ratings count",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "cm:likesRatingSchemeTotal",
+     "title": "Likes Rating Scheme ratings total",
+     "dataType": "d:float",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:link",
+   "kind": "type",
+   "title": "Link Object",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "cm:destination",
+     "title": "Link Destination",
+     "dataType": "d:noderef",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:localizable",
+   "kind": "aspect",
+   "title": "Localizable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:locale",
+     "title": "Locale",
+     "dataType": "d:category",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:lockable",
+   "kind": "aspect",
+   "title": "Lockable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:expiryDate",
+     "title": "Expiry Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "cm:lockAdditionalInfo",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:lockIsDeep",
+     "title": "Deep Lock",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:lockLifetime",
+     "title": "Lock Lifetime",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:lockOwner",
+     "title": "Lock Owner",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:lockType",
+     "title": "Lock Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:mlContainer",
+   "kind": "type",
+   "title": "Multilingual Container",
+   "parent": "sys:container",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:mlChild",
+     "title": "",
+     "target": "cm:mlDocument",
+     "child": true
+    },
+    {
+     "name": "sys:children",
+     "title": "Children",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:mlDocument",
+   "kind": "aspect",
+   "title": "Multilingual Document",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:mlEmptyTranslation",
+   "kind": "aspect",
+   "title": "Empty Translation",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:mlRoot",
+   "kind": "type",
+   "title": "Multilingual Root",
+   "parent": "sys:container",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:mlContainer",
+     "title": "",
+     "target": "cm:mlContainer",
+     "child": true
+    },
+    {
+     "name": "sys:children",
+     "title": "Children",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:ownable",
+   "kind": "aspect",
+   "title": "Ownable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:owner",
+     "title": "Owner",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:partable",
+   "kind": "aspect",
+   "title": "Partable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:parts",
+     "title": "Parts",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:person",
+   "kind": "type",
+   "title": "Person",
+   "parent": "cm:authority",
+   "properties": [
+    {
+     "name": "cm:companyaddress1",
+     "title": "Address",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companyaddress2",
+     "title": "Address Line 2",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companyaddress3",
+     "title": "Address Line 3",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companyemail",
+     "title": "Email",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companyfax",
+     "title": "Fax",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companypostcode",
+     "title": "Post Code",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:companytelephone",
+     "title": "Telephone",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:defaultHomeFolderPath",
+     "title": "Home Folder Path",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:email",
+     "title": "E-mail Address",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:emailFeedDisabled",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:emailFeedId",
+     "title": "Email Feed Id",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "cm:firstName",
+     "title": "First Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:googleusername",
+     "title": "Google User Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:homeFolder",
+     "title": "Home Folder",
+     "dataType": "d:noderef",
+     "multiple": false
+    },
+    {
+     "name": "cm:homeFolderProvider",
+     "title": "Home Folder Provider",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:instantmsg",
+     "title": "IM",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:jobtitle",
+     "title": "Job Title",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:lastName",
+     "title": "Last Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:location",
+     "title": "Location",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:middleName",
+     "title": "Middle Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:mobile",
+     "title": "Mobile",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:organization",
+     "title": "Company",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:organizationId",
+     "title": "Organization Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:persondescription",
+     "title": "Summary",
+     "dataType": "d:content",
+     "multiple": false
+    },
+    {
+     "name": "cm:presenceProvider",
+     "title": "Presense Provider",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:presenceUsername",
+     "title": "Presense User Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:sizeCurrent",
+     "title": "Usage",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "cm:sizeQuota",
+     "title": "Quota",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "cm:skype",
+     "title": "Skype",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:subscriptionsPrivate",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:telephone",
+     "title": "Telephone",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:userName",
+     "title": "User Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:userStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:userStatusTime",
+     "title": "Status Time",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "cm:avatar",
+     "title": "Avatar",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:personDisabled",
+   "kind": "aspect",
+   "title": "Person Disabled",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:preferences",
+   "kind": "aspect",
+   "title": "Preferences",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:preferenceValues",
+     "title": "",
+     "dataType": "d:content",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "cm:preferenceImage",
+     "title": "",
+     "target": "cm:content",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:projectsummary",
+   "kind": "aspect",
+   "title": "Project Summary",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:summaryWebscript",
+     "title": "Project Summary Webscript",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:rateable",
+   "kind": "aspect",
+   "title": "Rateable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:ratings",
+     "title": "",
+     "target": "cm:rating",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cm:rating",
+   "kind": "type",
+   "title": "Rating",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "cm:ratedAt",
+     "title": "Rated at",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:ratingScheme",
+     "title": "Rating Scheme",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:ratingScore",
+     "title": "Rating",
+     "dataType": "d:float",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:referencesnode",
+   "kind": "aspect",
+   "title": "References Node",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:noderef",
+     "title": "Node Reference",
+     "dataType": "d:noderef",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:referencing",
+   "kind": "aspect",
+   "title": "Referencing",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:references",
+     "title": "References",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:replaceable",
+   "kind": "aspect",
+   "title": "Replacable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:replaces",
+     "title": "Replaces",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:savedquery",
+   "kind": "type",
+   "title": "Saved Query",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:storeSelector",
+   "kind": "aspect",
+   "title": "ContentStore Selector",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:storeName",
+     "title": "Store Name",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:subscribable",
+   "kind": "aspect",
+   "title": "Subscribable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:subscribedBy",
+     "title": "Subscribed By",
+     "target": "cm:person",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:summarizable",
+   "kind": "aspect",
+   "title": "Summarizable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:summary",
+     "title": "Summary",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:syndication",
+   "kind": "aspect",
+   "title": "Content syndication",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:published",
+     "title": "Published",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cm:updated",
+     "title": "Updated",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:systemfolder",
+   "kind": "type",
+   "title": "System Folder",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cm:taggable",
+   "kind": "aspect",
+   "title": "Taggable",
+   "parent": "cm:classifiable",
+   "properties": [
+    {
+     "name": "cm:taggable",
+     "title": "Tags",
+     "dataType": "d:category",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:tagscope",
+   "kind": "aspect",
+   "title": "Tag Scope",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:tagScopeCache",
+     "title": "Tags",
+     "dataType": "d:content",
+     "multiple": false
+    },
+    {
+     "name": "cm:tagScopeSummary",
+     "title": "Tag Summary",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:templatable",
+   "kind": "aspect",
+   "title": "Templatable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:template",
+     "title": "Template",
+     "dataType": "d:noderef",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:thumbnail",
+   "kind": "type",
+   "title": "Thumbnail",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "cm:contentPropertyName",
+     "title": "Thumbnailed Content Property Name",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "cm:thumbnailName",
+     "title": "Thumbnail Name",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:thumbnailModification",
+   "kind": "aspect",
+   "title": "Thumbnail Modification Data",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:lastThumbnailModification",
+     "title": "Last thumbnail modifcation data",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:thumbnailed",
+   "kind": "aspect",
+   "title": "Thumbnailed",
+   "parent": "rn:renditioned",
+   "properties": [
+    {
+     "name": "cm:automaticUpdate",
+     "title": "Automatic Update",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:titled",
+   "kind": "aspect",
+   "title": "Titled",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:description",
+     "title": "Description",
+     "dataType": "d:mltext",
+     "multiple": false
+    },
+    {
+     "name": "cm:title",
+     "title": "Title",
+     "dataType": "d:mltext",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:transformable",
+   "kind": "aspect",
+   "title": "Transformable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:formats",
+     "title": "Formats",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:translatable",
+   "kind": "aspect",
+   "title": "Translatable",
+   "parent": "cm:localizable",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:translations",
+     "title": "Translations",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cm:versionable",
+   "kind": "aspect",
+   "title": "Versionable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:autoVersion",
+     "title": "Auto Version",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:autoVersionOnUpdateProps",
+     "title": "Auto Version - on update properties only",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:initialVersion",
+     "title": "Initial Version",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cm:versionLabel",
+     "title": "Version Label",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:versionType",
+     "title": "Version Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:webscriptable",
+   "kind": "aspect",
+   "title": "Webscriptable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:webscript",
+     "title": "Webscript",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:workingcopy",
+   "kind": "aspect",
+   "title": "Working Copy",
+   "parent": null,
+   "properties": [
+    {
+     "name": "cm:workingCopyLabel",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:workingCopyMode",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cm:workingCopyOwner",
+     "title": "Working Copy Owner",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cm:zone",
+   "kind": "type",
+   "title": "Alfresco Authentication Zone Type",
+   "parent": "cm:cmobject",
+   "properties": [],
+   "associations": [
+    {
+     "name": "cm:inZone",
+     "title": "",
+     "target": "cm:authority",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "cmis:document",
+   "kind": "type",
+   "title": "Document",
+   "parent": "cmisext:object",
+   "properties": [
+    {
+     "name": "cmis:checkinComment",
+     "title": "Checkin Comment",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:contentStreamFileName",
+     "title": "Content Stream Filename",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:contentStreamId",
+     "title": "Content Stream Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:contentStreamLength",
+     "title": "Content Stream Length",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "cmis:contentStreamMimeType",
+     "title": "Content Stream MIME Type",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isImmutable",
+     "title": "Is Immutable",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isLatestMajorVersion",
+     "title": "Is Latest Major Version",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isLatestVersion",
+     "title": "Is Latest Version",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isMajorVersion",
+     "title": "Is Major Version",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isPrivateWorkingCopy",
+     "title": "Is private working copy",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:isVersionSeriesCheckedOut",
+     "title": "Is Version Series Checked Out",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "cmis:versionLabel",
+     "title": "Version Label",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:versionSeriesCheckedOutBy",
+     "title": "Version Series Checked Out By",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:versionSeriesCheckedOutId",
+     "title": "Version Series Checked Out Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:versionSeriesId",
+     "title": "Version series id",
+     "dataType": "cmis:id",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmis:folder",
+   "kind": "type",
+   "title": "Folder",
+   "parent": "cmisext:object",
+   "properties": [
+    {
+     "name": "cmis:allowedChildObjectTypeIds",
+     "title": "Allowed Child Object Types Ids",
+     "dataType": "cmis:id",
+     "multiple": true
+    },
+    {
+     "name": "cmis:parentId",
+     "title": "Parent Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:path",
+     "title": "Path",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmis:item",
+   "kind": "type",
+   "title": "Item Type",
+   "parent": "cmisext:object",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cmis:policy",
+   "kind": "type",
+   "title": "Policy",
+   "parent": "cmisext:object",
+   "properties": [
+    {
+     "name": "cmis:policyText",
+     "title": "Policy Text",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmis:relationship",
+   "kind": "type",
+   "title": "Relationship",
+   "parent": "cmisext:object",
+   "properties": [
+    {
+     "name": "cmis:sourceId",
+     "title": "Source Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:targetId",
+     "title": "Target Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmis:secondary",
+   "kind": "type",
+   "title": "Secondary Type",
+   "parent": "cmisext:object",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cmiscustom:document",
+   "kind": "type",
+   "title": "Custom Document",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "cmiscustom:docprop_boolean_multi",
+     "title": "Custom Document Property (multi-valued boolean)",
+     "dataType": "d:boolean",
+     "multiple": true
+    },
+    {
+     "name": "cmiscustom:docprop_datetime",
+     "title": "Custom Document Property (datetime)",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cmiscustom:docprop_string",
+     "title": "Custom Document Property (string)",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "cmiscustom:assoc",
+     "title": "",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "cmiscustom:folder",
+   "kind": "type",
+   "title": "Custom Folder",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "cmiscustom:folderprop_string",
+     "title": "Custom Folder Property (string)",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmisext:aspects",
+   "kind": "type",
+   "title": "Aspects",
+   "parent": "cmis:policy",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "cmisext:object",
+   "kind": "type",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "alfcmis:nodeRef",
+     "title": "Alfresco Node Ref",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:baseTypeId",
+     "title": "Base Type Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:changeToken",
+     "title": "Change token",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:createdBy",
+     "title": "Created by",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:creationDate",
+     "title": "Creation Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cmis:description",
+     "title": "Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:lastModificationDate",
+     "title": "Last Modified Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "cmis:lastModifiedBy",
+     "title": "Last Modified By",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:name",
+     "title": "Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "cmis:objectId",
+     "title": "Object Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:objectTypeId",
+     "title": "Object Type Id",
+     "dataType": "cmis:id",
+     "multiple": false
+    },
+    {
+     "name": "cmis:secondaryObjectTypeIds",
+     "title": "Secondary Object Type Ids",
+     "dataType": "cmis:id",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "cmm:customModelManagement",
+   "kind": "aspect",
+   "title": "Marker aspect to indicate the model is created as a custom model by CMM service.",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "dl:contact",
+   "kind": "type",
+   "title": "Contact List",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:contactCompany",
+     "title": "Company",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactEmail",
+     "title": "Email",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactFirstName",
+     "title": "First Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactJobTitle",
+     "title": "Job Title",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactLastName",
+     "title": "Last Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactNotes",
+     "title": "Notes",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactPhoneMobile",
+     "title": "Phone (Mobile)",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:contactPhoneOffice",
+     "title": "Phone (Office)",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:dataList",
+   "kind": "type",
+   "title": "Data List folder type",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "dl:dataListItemType",
+     "title": "Data List Item Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:dataListItem",
+   "kind": "type",
+   "title": "Data List parent type",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "dl:event",
+   "kind": "type",
+   "title": "Event List",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:eventEndDate",
+     "title": "End Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventLocation",
+     "title": "Location",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventNote",
+     "title": "Notes",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventRegistrations",
+     "title": "Registrations",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventStartDate",
+     "title": "Start Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:eventAgenda",
+   "kind": "type",
+   "title": "Event Agenda",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:eventAgendaAudience",
+     "title": "Audience",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaEndTime",
+     "title": "End Time",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaNotes",
+     "title": "Notes",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaPresenter",
+     "title": "Presenter",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaRef",
+     "title": "Reference",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaSessionName",
+     "title": "Session Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:eventAgendaStartTime",
+     "title": "Start Time",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:gantt",
+   "kind": "aspect",
+   "title": "Gantt",
+   "parent": null,
+   "properties": [
+    {
+     "name": "dl:ganttEndDate",
+     "title": "End Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "dl:ganttPercentComplete",
+     "title": "% Complete",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "dl:ganttStartDate",
+     "title": "Start Date",
+     "dataType": "d:date",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:issue",
+   "kind": "type",
+   "title": "Issue List",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:issueComments",
+     "title": "Comments",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:issueDueDate",
+     "title": "Due Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "dl:issueID",
+     "title": "Issue ID",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:issuePriority",
+     "title": "Priority",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:issueStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "dl:issueAssignedTo",
+     "title": "Assigned To",
+     "target": "cm:person",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "dl:location",
+   "kind": "type",
+   "title": "Location List",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:locationAddress1",
+     "title": "Address Line 1",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:locationAddress2",
+     "title": "Address Line 2",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:locationAddress3",
+     "title": "Address Line 3",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:locationCountry",
+     "title": "Country",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:locationState",
+     "title": "State/County",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:locationZip",
+     "title": "Zip/Post Code",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:meetingAgenda",
+   "kind": "type",
+   "title": "Meeting Agenda",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:meetingAgendaOwner",
+     "title": "Owner",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:meetingAgendaRef",
+     "title": "Reference",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:meetingAgendaTime",
+     "title": "Time (mins)",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:simpletask",
+   "kind": "type",
+   "title": "Task List (Simple)",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:simpletaskComments",
+     "title": "Comments",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:simpletaskDueDate",
+     "title": "Due Date",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "dl:simpletaskPriority",
+     "title": "Priority",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:simpletaskStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "dl:task",
+   "kind": "type",
+   "title": "Task List (Advanced)",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:taskComments",
+     "title": "Comments",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:taskPriority",
+     "title": "Priority",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:taskStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "dl:taskAssignee",
+     "title": "Assignee",
+     "target": "cm:person",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "dl:todoList",
+   "kind": "type",
+   "title": "To Do List",
+   "parent": "dl:dataListItem",
+   "properties": [
+    {
+     "name": "dl:todoDueDate",
+     "title": "Due Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "dl:todoNotes",
+     "title": "Notes",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:todoPriority",
+     "title": "Priority",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "dl:todoStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "dl:todoTitle",
+     "title": "Title",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "dl:assignee",
+     "title": "Assignee",
+     "target": "cm:person",
+     "child": false
+    },
+    {
+     "name": "dl:attachments",
+     "title": "Attachments",
+     "target": "cm:cmobject",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "download:download",
+   "kind": "type",
+   "title": "",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "download:cancelled",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "download:done",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "download:filesAdded",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "download:recursive",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "download:sequenceNumber",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "download:status",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "download:total",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "download:totalFiles",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "download:requestedNodes",
+     "title": "",
+     "target": "cm:cmobject",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "dp:restrictable",
+   "kind": "aspect",
+   "title": "Restrictable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "dp:offlineExpiresAfter",
+     "title": "Offline Expires After (hours)",
+     "dataType": "d:long",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "emailserver:aliasable",
+   "kind": "aspect",
+   "title": "Email Alias",
+   "parent": null,
+   "properties": [
+    {
+     "name": "emailserver:alias",
+     "title": "Alias",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "emailserver:attached",
+   "kind": "aspect",
+   "title": "Attached",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "emailserver:attachment",
+     "title": "Attachment",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "emailserver:emailed",
+   "kind": "aspect",
+   "title": "Emailed",
+   "parent": "cm:emailed",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "exif:exif",
+   "kind": "aspect",
+   "title": "EXIF",
+   "parent": null,
+   "properties": [
+    {
+     "name": "exif:dateTimeOriginal",
+     "title": "Date and Time",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "exif:exposureTime",
+     "title": "Exposure Time",
+     "dataType": "d:double",
+     "multiple": false
+    },
+    {
+     "name": "exif:fNumber",
+     "title": "F Number",
+     "dataType": "d:double",
+     "multiple": false
+    },
+    {
+     "name": "exif:flash",
+     "title": "Flash Activated",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "exif:focalLength",
+     "title": "Focal Length",
+     "dataType": "d:double",
+     "multiple": false
+    },
+    {
+     "name": "exif:isoSpeedRatings",
+     "title": "ISO Speed",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "exif:manufacturer",
+     "title": "Camera Manufacturer",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "exif:model",
+     "title": "Camera Model",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "exif:orientation",
+     "title": "Orientation",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "exif:pixelXDimension",
+     "title": "Image Width",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "exif:pixelYDimension",
+     "title": "Image Height",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "exif:resolutionUnit",
+     "title": "Resolution Unit",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "exif:software",
+     "title": "Camera Software",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "exif:xResolution",
+     "title": "Horizontal Resolution",
+     "dataType": "d:double",
+     "multiple": false
+    },
+    {
+     "name": "exif:yResolution",
+     "title": "Vertical Resolution",
+     "dataType": "d:double",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "facebook:DeliveryChannel",
+   "kind": "type",
+   "title": "Facebook Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "facebook:DeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "Facebook Delivery Channel Aspect",
+   "parent": "pub:OAuth2DeliveryChannelAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "flickr:AssetAspect",
+   "kind": "aspect",
+   "title": "Flickr Asset",
+   "parent": "pub:AssetAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "flickr:DeliveryChannel",
+   "kind": "type",
+   "title": "Flickr Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "fm:commentsRollup",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "fm:commentCount",
+     "title": "Comment count rollup for this node",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "fm:discussable",
+   "kind": "aspect",
+   "title": "Discussable",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "fm:discussion",
+     "title": "Discussion",
+     "target": "fm:forum",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "fm:forum",
+   "kind": "type",
+   "title": "Forum",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "fm:forums",
+   "kind": "type",
+   "title": "Forum Space",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "fm:post",
+   "kind": "type",
+   "title": "Forum Article",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "fm:topic",
+   "kind": "type",
+   "title": "Topic",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "gd2:editingInGoogle",
+   "kind": "aspect",
+   "title": "Google Docs",
+   "parent": null,
+   "properties": [
+    {
+     "name": "gd2:currentPermissions",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "gd2:driveWorkingDir",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "gd2:editorURL",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "gd2:locked",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "gd2:resourceID",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "gd2:revisionID",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "gd2:sharedInGoogle",
+   "kind": "aspect",
+   "title": "Google Docs Shared",
+   "parent": null,
+   "properties": [
+    {
+     "name": "gd2:permissions",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ia:calendar",
+   "kind": "type",
+   "title": "Calendar Space",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "ia:colorEventDefault",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:fromDateDefault",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:toDateDefault",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:whatEventDefault",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:whereEventDefault",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "ia:subscribedCalendarList",
+     "title": "",
+     "target": "ia:calendar",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "ia:calendarEvent",
+   "kind": "type",
+   "title": "Calendar Event",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "ia:colorEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:descriptionEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:fromDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:isOutlook",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "ia:outlookUID",
+     "title": "Outlook UID",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:recurrenceLastMeeting",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:recurrenceRule",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:toDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:whatEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:whereEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "ia:ignoreEventList",
+     "title": "",
+     "target": "ia:ignoreEvent",
+     "child": true
+    },
+    {
+     "name": "ia:updatedEventList",
+     "title": "",
+     "target": "ia:updateEvent",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ia:docFoldered",
+   "kind": "aspect",
+   "title": "Doc folder",
+   "parent": null,
+   "properties": [
+    {
+     "name": "ia:docFolder",
+     "title": "DocFolder",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ia:ignoreEvent",
+   "kind": "type",
+   "title": "Separate Ignored Recurring Event",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "ia:date",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ia:updateEvent",
+   "kind": "type",
+   "title": "Separate Updated Recurring Event",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "ia:newEnd",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:newStart",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ia:newWhatEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:newWhereEvent",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ia:updatedDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imap:flaggable",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "imap:flagAnswered",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "imap:flagDeleted",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "imap:flagDraft",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "imap:flagFlagged",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "imap:flagRecent",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "imap:flagSeen",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imap:imapAttach",
+   "kind": "type",
+   "title": "Attachment to the IMAP message",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "imap:attachID",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imap:imapBody",
+   "kind": "type",
+   "title": "Body of the IMAP message",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "imap:imapContent",
+   "kind": "aspect",
+   "title": "IMAP File",
+   "parent": "imap:flaggable",
+   "properties": [
+    {
+     "name": "imap:dateReceived",
+     "title": "Date Received",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "imap:dateSent",
+     "title": "Date Sent",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "imap:messageCc",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:messageFrom",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:messageId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:messageSubject",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:messageTo",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:threadIndex",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "imap:attachment",
+     "title": "Attachment",
+     "target": "cm:cmobject",
+     "child": false
+    },
+    {
+     "name": "imap:attachmentsFolder",
+     "title": "Attachments Folder",
+     "target": "cm:cmobject",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "imap:imapFolder",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "imap:changeToken",
+     "title": "CHANGETOKEN",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imap:maxUid",
+     "title": "MAXUID",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "imap:uidValidity",
+     "title": "UIDVALIDITY",
+     "dataType": "d:long",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imap:imapPreferences",
+   "kind": "aspect",
+   "title": "IMAP Preferences",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "imap:imapUnsubscribed",
+     "title": "Unsubscribed",
+     "target": "cm:folder",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "imap:messageHeaders",
+   "kind": "aspect",
+   "title": "IMAP Message Headers",
+   "parent": null,
+   "properties": [
+    {
+     "name": "imap:messageHeaders",
+     "title": "Message Headers",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imap:nonSelectable",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "imap:nonSubscribed",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "imwf:activitiModeratedInvitationReviewTask",
+   "kind": "type",
+   "title": "Moderated Site Invitation",
+   "parent": "bpm:activitiOutcomeTask",
+   "properties": [
+    {
+     "name": "imwf:reviewOutcome",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imwf:moderatedInvitationStats",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "imwf:clientName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:inviteeComments",
+     "title": "Invitee Comments",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:inviteeRole",
+     "title": "Invitee Role",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:inviteeUserName",
+     "title": "Invitee Username",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:modifiedAt",
+     "title": "",
+     "dataType": "d:date",
+     "multiple": false
+    },
+    {
+     "name": "imwf:resourceName",
+     "title": "Resource Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:resourceType",
+     "title": "Resource Type",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "imwf:reviewComments",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "imwf:moderatedInvitationSubmitTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:startTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "inwf:acceptInviteTask",
+   "kind": "type",
+   "title": "Site Invitation Accepted",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "inwf:activitiInvitePendingTask",
+   "kind": "type",
+   "title": "Invitation To Join Site",
+   "parent": "bpm:activitiOutcomeTask",
+   "properties": [
+    {
+     "name": "inwf:inviteOutcome",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "inwf:inviteToSiteTask",
+   "kind": "type",
+   "title": "Start",
+   "parent": "bpm:startTask",
+   "properties": [
+    {
+     "name": "inwf:acceptUrl",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteTicket",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteeGenPassword",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:rejectUrl",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:serverPath",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "inwf:nominatedInvitationStats",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "inwf:inviteeEmail",
+     "title": "Invitee Email Address",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteeFirstName",
+     "title": "Invitee First Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteeLastName",
+     "title": "Invitee Last Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteeRole",
+     "title": "Invitee Role",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviteeUserName",
+     "title": "Invitee Username",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:inviterUserName",
+     "title": "Invited By",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:resourceDescription",
+     "title": "Resource Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:resourceName",
+     "title": "Resource Name",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:resourceTitle",
+     "title": "Resource Title",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "inwf:resourceType",
+     "title": "Resource Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "inwf:rejectInviteTask",
+   "kind": "type",
+   "title": "Site Invitation Rejected",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "iptcxmp:iptcxmpAspect",
+   "kind": "aspect",
+   "title": "IPTC",
+   "parent": null,
+   "properties": [
+    {
+     "name": "Iptc4xmpCore:CiAdrCity",
+     "title": "City",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiAdrCtry",
+     "title": "Country",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiAdrExtadr",
+     "title": "Address",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiAdrPcode",
+     "title": "Postal Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiAdrRegion",
+     "title": "State/Province",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiEmailWork",
+     "title": "Email(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiTelWork",
+     "title": "Phone(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CiUrlWork",
+     "title": "Web URL(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:CountryCode",
+     "title": "ISO Country Code",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpCore:IntellectualGenre",
+     "title": "Intellectual Genre",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpCore:Location",
+     "title": "Sublocation",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpCore:Scene",
+     "title": "IPTC Scene Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpCore:SubjectCode",
+     "title": "IPTC Subject Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AOCopyrightNotice",
+     "title": "Copyright Notice",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AOCreator",
+     "title": "Creator",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AODateCreated",
+     "title": "Date Created",
+     "dataType": "d:datetime",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AOSource",
+     "title": "Source",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AOSourceInvNo",
+     "title": "Source Inventory Number",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AOTitle",
+     "title": "Title",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:AddlModelInfo",
+     "title": "Additional Model Info",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:CVterm",
+     "title": "Controlled Vocabulary Term",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:DigImageGUID",
+     "title": "Digital Image Identifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:DigitalSourceType",
+     "title": "Type of Source for this Photo",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:Event",
+     "title": "Event",
+     "dataType": "d:mltext",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:IptcLastEdited",
+     "title": "IPTC Fields Last Edited",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedCity",
+     "title": "City",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedCountryCode",
+     "title": "Country ISO-Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedCountryName",
+     "title": "Country Name",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedProvinceState",
+     "title": "Province/State",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedSublocation",
+     "title": "Sublocation",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationCreatedWorldRegion",
+     "title": "World Region",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownCity",
+     "title": "City",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownCountryCode",
+     "title": "Country ISO-Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownCountryName",
+     "title": "Country Name",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownProvinceState",
+     "title": "Province/State",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownSublocation",
+     "title": "Sublocation",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:LocationShownWorldRegion",
+     "title": "World Region",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:MaxAvailHeight",
+     "title": "Maximum Available Height",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:MaxAvailWidth",
+     "title": "Maximum Available Width",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "Iptc4xmpExt:ModelAge",
+     "title": "Model Age",
+     "dataType": "d:int",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:OrganisationInImageCode",
+     "title": "Code of Featured Organization",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:OrganisationInImageName",
+     "title": "Name of Featured Organization",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:PersonInImage",
+     "title": "Person Shown",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:RegItemId",
+     "title": "Item Identifier",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "Iptc4xmpExt:RegOrgId",
+     "title": "Organization Identifier",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "dc:creator",
+     "title": "Creator",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "dc:description",
+     "title": "Caption/Description",
+     "dataType": "d:mltext",
+     "multiple": false
+    },
+    {
+     "name": "dc:rights",
+     "title": "Copyright Notice",
+     "dataType": "d:mltext",
+     "multiple": false
+    },
+    {
+     "name": "dc:subject",
+     "title": "Keywords",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "dc:title",
+     "title": "Title",
+     "dataType": "d:mltext",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:AuthorsPosition",
+     "title": "Creator's Job Title",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:CaptionWriter",
+     "title": "Caption/Description writer",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:City",
+     "title": "City",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:Country",
+     "title": "Country",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:Credit",
+     "title": "Credit Line",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:DateCreated",
+     "title": "Date Created",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:Headline",
+     "title": "Headline",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:Instructions",
+     "title": "Instructions",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:Source",
+     "title": "Source",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:State",
+     "title": "Province/State",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "photoshop:TransmissionReference",
+     "title": "Job Identifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "plus:CopyrightOwnerID",
+     "title": "Copyright Owner ID(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:CopyrightOwnerName",
+     "title": "Copyright Owner Name(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:ImageCreatorID",
+     "title": "Image Creator ID(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:ImageCreatorName",
+     "title": "Image Creator Name(s)",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:ImageSupplierID",
+     "title": "Image Supplier ID",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:ImageSupplierImageID",
+     "title": "Image Supplier Image ID",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "plus:ImageSupplierName",
+     "title": "Image Supplier Name",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorCity",
+     "title": "City",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorCountry",
+     "title": "Country",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorEmail",
+     "title": "Email",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorExtendedAddress",
+     "title": "Extended Address",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorID",
+     "title": "PLUS ID",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorName",
+     "title": "Name",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorPostalCode",
+     "title": "Postal Code",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorRegion",
+     "title": "Region",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorStreetAddress",
+     "title": "Street Address",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorTelephone1",
+     "title": "Telephone 1",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorTelephone2",
+     "title": "Telephone 2",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorTelephoneType1",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorTelephoneType2",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:LicensorURL",
+     "title": "URL",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:MinorModelAgeDisclosure",
+     "title": "Minor Model Age Disclosure",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "plus:ModelReleaseID",
+     "title": "Model Release ID",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:ModelReleaseStatus",
+     "title": "Model Release Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "plus:PropertyReleaseID",
+     "title": "Property Release ID",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "plus:PropertyReleaseStatus",
+     "title": "Property Release Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "plus:Version",
+     "title": "PLUS Version",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "xmpRights:UsageTerms",
+     "title": "Rights Usage Terms",
+     "dataType": "d:mltext",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "linkedin:AssetAspect",
+   "kind": "aspect",
+   "title": "LinkedIn Asset",
+   "parent": "pub:AssetAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "linkedin:DeliveryChannel",
+   "kind": "type",
+   "title": "LinkedIn Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "lnk:internal",
+   "kind": "aspect",
+   "title": "Internal Link",
+   "parent": null,
+   "properties": [
+    {
+     "name": "lnk:isInternal",
+     "title": "Is Internal",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "lnk:link",
+   "kind": "type",
+   "title": "",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "lnk:description",
+     "title": "Link Description",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "lnk:title",
+     "title": "Link Title",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "lnk:url",
+     "title": "Link URL",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:AssetAspect",
+   "kind": "aspect",
+   "title": "Published Asset",
+   "parent": null,
+   "properties": [
+    {
+     "name": "pub:assetId",
+     "title": "Published Asset Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:assetUrl",
+     "title": "Published Asset URL",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:Connection",
+   "kind": "type",
+   "title": "Publishing Connectiont",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "pub:accessToken",
+     "title": "Access Token",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:accountId",
+     "title": "Account Id",
+     "dataType": "d:any",
+     "multiple": false
+    },
+    {
+     "name": "pub:providerAccountId",
+     "title": "Provider Account Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:providerId",
+     "title": "Provider Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:refreshToken",
+     "title": "Refresh Token",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:secret",
+     "title": "Access Secret",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:DeliveryChannel",
+   "kind": "type",
+   "title": "Delivery Channel",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "pub:authorisationComplete",
+     "title": "Has the channel authorisation process been completed?",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "pub:channelTypeId",
+     "title": "Channel Type Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "pub:deliveryServers",
+     "title": "",
+     "target": "pub:DeliveryServer",
+     "child": true
+    },
+    {
+     "name": "pub:publishedNodes",
+     "title": "",
+     "target": "cm:cmobject",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "pub:DeliveryServer",
+   "kind": "type",
+   "title": "Delivery Server",
+   "parent": "sys:base",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "pub:Environment",
+   "kind": "type",
+   "title": "Publishing Environment",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": [
+    {
+     "name": "pub:publishingQueueAssoc",
+     "title": "",
+     "target": "pub:PublishingQueue",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "pub:OAuth1DeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "OAuth1 Authenticated Delivery Channel",
+   "parent": null,
+   "properties": [
+    {
+     "name": "pub:oauth1TokenSecret",
+     "title": "The secret of the OAuth1 token",
+     "dataType": "d:encrypted",
+     "multiple": false
+    },
+    {
+     "name": "pub:oauth1TokenValue",
+     "title": "The value of the OAuth1 token",
+     "dataType": "d:encrypted",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:OAuth2DeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "OAuth2 Authenticated Delivery Channel",
+   "parent": null,
+   "properties": [
+    {
+     "name": "pub:oauth2Token",
+     "title": "The value of the OAuth2 token",
+     "dataType": "d:encrypted",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:PublishingEvent",
+   "kind": "type",
+   "title": "Publishing Event",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "pub:publishingEventChannel",
+     "title": "Channel to publish to",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventComment",
+     "title": "Comment for the event",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventNodesDependedOn",
+     "title": "Nodes depended on",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "pub:publishingEventNodesToPublish",
+     "title": "Nodes to publish",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "pub:publishingEventNodesToUnpublish",
+     "title": "Nodes to unpublish",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "pub:publishingEventPayload",
+     "title": "Payload",
+     "dataType": "d:content",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventStatus",
+     "title": "Status",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventTime",
+     "title": "Scheduled time for the event",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventTimeZone",
+     "title": "Time zone of the scheduled time for the event",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:publishingEventWorkflowId",
+     "title": "The Id of the associated Publishing Event Workflow Instance",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:statusUpdateChannelNames",
+     "title": "The names of the channels to be notified of this status update.",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "pub:statusUpdateMessage",
+     "title": "The status update message",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "pub:statusUpdateNodeRef",
+     "title": "The status update NodeRef used to generate a URL",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:PublishingQueue",
+   "kind": "type",
+   "title": "Publishing Queue",
+   "parent": "sys:base",
+   "properties": [],
+   "associations": [
+    {
+     "name": "pub:publishingEventAssoc",
+     "title": "",
+     "target": "pub:PublishingEvent",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "pub:SiteChannelContainer",
+   "kind": "type",
+   "title": "Delivery Channel Container",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "pub:UserPasswordDeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "Username and Password Authenticated Delivery Channel",
+   "parent": null,
+   "properties": [
+    {
+     "name": "pub:channelPassword",
+     "title": "The authenticated channel password",
+     "dataType": "d:encrypted",
+     "multiple": false
+    },
+    {
+     "name": "pub:channelUsername",
+     "title": "The authenticated channel username",
+     "dataType": "d:encrypted",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:channelInfo",
+   "kind": "aspect",
+   "title": "Channel Info",
+   "parent": "cm:titled",
+   "properties": [
+    {
+     "name": "pub:channel",
+     "title": "Containing Channel Node",
+     "dataType": "d:noderef",
+     "multiple": false
+    },
+    {
+     "name": "pub:channelType",
+     "title": "Containing Channel Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "pub:published",
+   "kind": "aspect",
+   "title": "Published",
+   "parent": "cm:titled",
+   "properties": [],
+   "associations": [
+    {
+     "name": "pub:lastPublishingEvent",
+     "title": "",
+     "target": "pub:PublishingEvent",
+     "child": false
+    },
+    {
+     "name": "pub:source",
+     "title": "",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "qshare:shared",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "qshare:expiryDate",
+     "title": "Shared Link Expiry Date",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "qshare:sharedBy",
+     "title": "Shared By",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "qshare:sharedId",
+     "title": "Shared Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rc:credentialBase",
+   "kind": "type",
+   "title": "Credentials Base Type",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "rc:lastAuthenticationSucceeded",
+     "title": "Last Authentication Succeeded",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "rc:remoteUsername",
+     "title": "Remote Username",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rc:oauth1Credentials",
+   "kind": "type",
+   "title": "OAuth 1.0 based Credentials",
+   "parent": "rc:credentialBase",
+   "properties": [
+    {
+     "name": "rc:oauth1Token",
+     "title": "OAuth 1.0 Token Identifier",
+     "dataType": "d:encrypted",
+     "multiple": false
+    },
+    {
+     "name": "rc:oauth1TokenSecret",
+     "title": "OAuth 1.0 Token Secret",
+     "dataType": "d:encrypted",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rc:oauth2Credentials",
+   "kind": "type",
+   "title": "OAuth 2.0 based Credentials",
+   "parent": "rc:credentialBase",
+   "properties": [
+    {
+     "name": "rc:oauth2AccessToken",
+     "title": "OAuth 2.0 Access Token",
+     "dataType": "d:encrypted",
+     "multiple": false
+    },
+    {
+     "name": "rc:oauth2RefreshToken",
+     "title": "OAuth 2.0 Refresh Token",
+     "dataType": "d:encrypted",
+     "multiple": false
+    },
+    {
+     "name": "rc:oauth2TokenExpiresAt",
+     "title": "OAuth 2.0 Token Expires At",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "rc:oauth2TokenIssuedAt",
+     "title": "OAuth 2.0 Token Issued At",
+     "dataType": "d:datetime",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rc:passwordCredentials",
+   "kind": "type",
+   "title": "Password based Credentials",
+   "parent": "rc:credentialBase",
+   "properties": [
+    {
+     "name": "rc:remotePassword",
+     "title": "Remote Password",
+     "dataType": "d:encrypted",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rc:remoteCredentialsSystem",
+   "kind": "type",
+   "title": "Remote Credentials System",
+   "parent": "cm:cmobject",
+   "properties": [],
+   "associations": [
+    {
+     "name": "rc:credentials",
+     "title": "",
+     "target": "rc:credentialBase",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "rc:remoteCredentialsSystemContainer",
+   "kind": "aspect",
+   "title": "Remote Credentials System Container",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "rc:credentialsSystem",
+     "title": "",
+     "target": "rc:remoteCredentialsSystem",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "resetpasswordwf:performResetPassword",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "resetpasswordwf:requestPasswordResetTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:startTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "resetpasswordwf:resetPasswordInitialProperties",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "resetpasswordwf:clientName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "resetpasswordwf:key",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "resetpasswordwf:userEmail",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "resetpasswordwf:userName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "resetpasswordwf:resetPasswordTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "resetpasswordwf:sendResetPasswordConfirmationEmailTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "resetpasswordwf:sendResetPasswordEmailTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rn:hiddenRendition",
+   "kind": "aspect",
+   "title": "Hidden Rendition",
+   "parent": "rn:rendition",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rn:preventRenditions",
+   "kind": "aspect",
+   "title": "Marker aspect to prevent the creation of renditions for a node.",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rn:rendition",
+   "kind": "aspect",
+   "title": "Rendition",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rn:rendition2",
+   "kind": "aspect",
+   "title": "Rendition2",
+   "parent": null,
+   "properties": [
+    {
+     "name": "rn:contentUrlHashCode",
+     "title": "Hash code of the source content url",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "rn:renditioned",
+   "kind": "aspect",
+   "title": "Renditioned",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "rn:rendition",
+     "title": "",
+     "target": "cm:content",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "rn:visibleRendition",
+   "kind": "aspect",
+   "title": "Visible Rendition",
+   "parent": "rn:rendition",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rule:ignoreInheritedRules",
+   "kind": "aspect",
+   "title": "Ignore Inherited Rules",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "rule:rule",
+   "kind": "type",
+   "title": "Rule",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "rule:applyToChildren",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "rule:disabled",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "rule:executeAsynchronously",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "rule:ruleType",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": [
+    {
+     "name": "rule:action",
+     "title": "",
+     "target": "act:action",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "rule:rules",
+   "kind": "aspect",
+   "title": "Rules",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "rule:ruleFolder",
+     "title": "",
+     "target": "cm:systemfolder",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "slideshare:AssetAspect",
+   "kind": "aspect",
+   "title": "SlideShare Asset",
+   "parent": "pub:AssetAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "slideshare:DeliveryChannel",
+   "kind": "type",
+   "title": "SlideShare Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "slideshare:DeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "SlideShare Delivery Channel Aspect",
+   "parent": "pub:UserPasswordDeliveryChannelAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "smf:customConfigSmartFolder",
+   "kind": "aspect",
+   "title": "Custom Smart Folder",
+   "parent": "smf:virtualization",
+   "properties": [],
+   "associations": [
+    {
+     "name": "smf:custom-template-association",
+     "title": "Smart Folder Template",
+     "target": "cm:content",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "smf:smartFolder",
+   "kind": "aspect",
+   "title": "Smart Folder",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "smf:smartFolderChild",
+   "kind": "aspect",
+   "title": "Smart Folder Child",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "smf:smartFolderTemplate",
+   "kind": "type",
+   "title": "Smart Folder Template",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "smf:systemConfigSmartFolder",
+   "kind": "aspect",
+   "title": "System Smart Folder",
+   "parent": "smf:virtualization",
+   "properties": [
+    {
+     "name": "smf:system-template-location",
+     "title": "Smart Folder Template",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "smf:virtualization",
+   "kind": "aspect",
+   "title": "Container Smart Folder",
+   "parent": null,
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "srft:customProperties",
+   "kind": "aspect",
+   "title": "Facet Custom Properties",
+   "parent": null,
+   "properties": [
+    {
+     "name": "srftcustom:extraInformation",
+     "title": "Additional Facet Information",
+     "dataType": "d:any",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "srft:facetField",
+   "kind": "type",
+   "title": "Facet Field",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "srft:displayControl",
+     "title": "Field Display Control",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "srft:fieldLabel",
+     "title": "Field Display Label Key",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "srft:fieldType",
+     "title": "Field Type",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "srft:hitThreshold",
+     "title": "Hit Threshold",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "srft:isDefault",
+     "title": "Is Default (loaded from a properties file)",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "srft:isEnabled",
+     "title": "Is enabled",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "srft:maxFilters",
+     "title": "Maximum Filters",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "srft:minFilterValueLength",
+     "title": "Minimum Filter Value Length",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "srft:scope",
+     "title": "Scope",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "srft:scopedSites",
+     "title": "Scoped Sites",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "srft:sortBy",
+     "title": "Sort By",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "srft:facets",
+   "kind": "type",
+   "title": "Facets",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "srft:facetOrder",
+     "title": "Ordered sequence of Facet IDs",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "st:customSiteProperties",
+   "kind": "aspect",
+   "title": "Custom Site Properties",
+   "parent": null,
+   "properties": [
+    {
+     "name": "stcp:additionalInformation",
+     "title": "Additional Site Information",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "st:site",
+   "kind": "type",
+   "title": "Site",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "st:sitePreset",
+     "title": "Site Preset",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "st:siteVisibility",
+     "title": "Site Visibility",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "st:siteContainer",
+   "kind": "aspect",
+   "title": "Site Container",
+   "parent": null,
+   "properties": [
+    {
+     "name": "st:componentId",
+     "title": "Component Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "st:sites",
+   "kind": "type",
+   "title": "Sites",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "surf:amdpage",
+   "kind": "type",
+   "title": "Surf AMD Page",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "surf:applicationInstance",
+   "kind": "type",
+   "title": "Surf Application Instance",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": [
+    {
+     "name": "surf:applicationType",
+     "title": "",
+     "target": "surf:applicationType",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "surf:applicationType",
+   "kind": "type",
+   "title": "Surf Application Type",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "surf:groupVisibility",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "surf:rootRage",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "surf:jsresource",
+   "kind": "aspect",
+   "title": "JavaScript Resource",
+   "parent": null,
+   "properties": [
+    {
+     "name": "surf:label",
+     "title": "Label",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "surf:mid",
+     "title": "mid",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "surf:service",
+   "kind": "aspect",
+   "title": "Service",
+   "parent": "surf:jsresource",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "surf:widget",
+   "kind": "aspect",
+   "title": "Widget",
+   "parent": "surf:jsresource",
+   "properties": [
+    {
+     "name": "surf:widgetType",
+     "title": "Widget Type",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:alien",
+   "kind": "aspect",
+   "title": "Alien Node",
+   "parent": null,
+   "properties": [
+    {
+     "name": "trx:invadedBy",
+     "title": "Invaded By",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:enableable",
+   "kind": "aspect",
+   "title": "Enableable",
+   "parent": null,
+   "properties": [
+    {
+     "name": "trx:enabled",
+     "title": "Enabled",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:fileTransferTarget",
+   "kind": "type",
+   "title": "File Transfer Target",
+   "parent": "trx:transferTarget",
+   "properties": [],
+   "associations": [
+    {
+     "name": "trx:fileTransferRootNode",
+     "title": "Root Folder",
+     "target": "cm:folder",
+     "child": false
+    }
+   ]
+  },
+  {
+   "name": "trx:tempTransferStore",
+   "kind": "type",
+   "title": "Temp Transfer Store",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": [
+    {
+     "name": "trx:orphan",
+     "title": "Transfer Orphan",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "trx:transferGroup",
+   "kind": "type",
+   "title": "Transfer Group",
+   "parent": "cm:folder",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "trx:transferLock",
+   "kind": "type",
+   "title": "Transfer Lock",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "trx:transferRecord",
+   "kind": "type",
+   "title": "Transfer Record",
+   "parent": "cm:content",
+   "properties": [
+    {
+     "name": "trx:progressEndpoint",
+     "title": "Progress Endpoint",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "trx:progressPosition",
+     "title": "Progress Position",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "trx:transferError",
+     "title": "Transfer Error",
+     "dataType": "d:any",
+     "multiple": false
+    },
+    {
+     "name": "trx:transferStatus",
+     "title": "Transfer Status",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:transferRelated",
+   "kind": "aspect",
+   "title": "Transfer Related",
+   "parent": null,
+   "properties": [
+    {
+     "name": "trx:transferId",
+     "title": "Transfer Id",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:transferReport",
+   "kind": "type",
+   "title": "Transfer Report",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "trx:transferReportDest",
+   "kind": "type",
+   "title": "Transfer Report From Destination",
+   "parent": "cm:content",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "trx:transferTarget",
+   "kind": "type",
+   "title": "Transfer Target",
+   "parent": "cm:folder",
+   "properties": [
+    {
+     "name": "trx:endpointhost",
+     "title": "Endpoint Host",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "trx:endpointpath",
+     "title": "Endpoint Path",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "trx:endpointport",
+     "title": "Endpoint Port",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "trx:endpointprotocol",
+     "title": "Endpoint Protocol",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "trx:password",
+     "title": "Password",
+     "dataType": "d:any",
+     "multiple": false
+    },
+    {
+     "name": "trx:username",
+     "title": "Username",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "trx:transferred",
+   "kind": "aspect",
+   "title": "Transferred Node",
+   "parent": null,
+   "properties": [
+    {
+     "name": "trx:fromContent",
+     "title": "ContentProperties",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "trx:fromRepositoryId",
+     "title": "From Repository Id",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "trx:repositoryId",
+     "title": "Source Repository.",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "twitter:AssetAspect",
+   "kind": "aspect",
+   "title": "Twitter Asset",
+   "parent": "pub:AssetAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "twitter:DeliveryChannel",
+   "kind": "type",
+   "title": "Twitter Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "usr:authority",
+   "kind": "type",
+   "title": "Alfresco Authority Abstract Type",
+   "parent": "sys:base",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "usr:authorityContainer",
+   "kind": "type",
+   "title": "Deprecated Alfresco Authority Type - NOT USED",
+   "parent": "usr:authority",
+   "properties": [
+    {
+     "name": "usr:authorityDisplayName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:authorityName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:members",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": [
+    {
+     "name": "usr:member",
+     "title": "",
+     "target": "usr:authority",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "usr:user",
+   "kind": "type",
+   "title": "Alfresco User Type",
+   "parent": "usr:authority",
+   "properties": [
+    {
+     "name": "usr:accountExpires",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "usr:accountExpiryDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "usr:accountLocked",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "usr:credentialsExpire",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "usr:credentialsExpiryDate",
+     "title": "",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "usr:enabled",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "usr:hashIndicator",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": true
+    },
+    {
+     "name": "usr:password",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:password2",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:passwordHash",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:salt",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "usr:username",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ver2:version",
+   "kind": "aspect",
+   "title": "Version",
+   "parent": null,
+   "properties": [
+    {
+     "name": "ver2:description",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenAccessed",
+     "title": "Accessed",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenAspects",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": true
+    },
+    {
+     "name": "ver2:frozenCreated",
+     "title": "Created",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenCreator",
+     "title": "Creator",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenModified",
+     "title": "Modified",
+     "dataType": "d:datetime",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenModifier",
+     "title": "Modifier",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenNodeDbId",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenNodeId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenNodeStoreId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenNodeStoreProtocol",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:frozenNodeType",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "ver2:versionLabel",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver2:versionNumber",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "ver2:versionedAssocs",
+     "title": "",
+     "target": "ver2:versionedAssoc",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver2:versionHistory",
+   "kind": "type",
+   "title": "",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "ver2:versionedNodeId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "ver2:rootVersion",
+     "title": "",
+     "target": "sys:base",
+     "child": false
+    },
+    {
+     "name": "ver2:version",
+     "title": "",
+     "target": "sys:base",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver2:versionStoreRoot",
+   "kind": "aspect",
+   "title": "Version Store Root",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "ver2:versionHistory",
+     "title": "",
+     "target": "ver2:versionHistory",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver2:versionedAssoc",
+   "kind": "type",
+   "title": "",
+   "parent": "sys:reference",
+   "properties": [
+    {
+     "name": "ver2:assocDbId",
+     "title": "",
+     "dataType": "d:long",
+     "multiple": false
+    },
+    {
+     "name": "ver2:targetVersionRef",
+     "title": "",
+     "dataType": "d:noderef",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ver:version",
+   "kind": "type",
+   "title": "",
+   "parent": "sys:container",
+   "properties": [
+    {
+     "name": "ver:frozenAspects",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": true
+    },
+    {
+     "name": "ver:frozenNodeId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver:frozenNodeStoreId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver:frozenNodeStoreProtocol",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver:frozenNodeType",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "ver:versionLabel",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver:versionNumber",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "sys:children",
+     "title": "Children",
+     "target": "sys:base",
+     "child": true
+    },
+    {
+     "name": "ver:successor",
+     "title": "",
+     "target": "ver:version",
+     "child": false
+    },
+    {
+     "name": "ver:versionMetaData",
+     "title": "",
+     "target": "ver:versionMetaDataValue",
+     "child": true
+    },
+    {
+     "name": "ver:versionedAssocs",
+     "title": "",
+     "target": "ver:versionedAssoc",
+     "child": true
+    },
+    {
+     "name": "ver:versionedAttributes",
+     "title": "",
+     "target": "ver:versionedProperty",
+     "child": true
+    },
+    {
+     "name": "ver:versionedChildAssocs",
+     "title": "",
+     "target": "ver:versionedChildAssoc",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver:versionHistory",
+   "kind": "type",
+   "title": "",
+   "parent": "cm:cmobject",
+   "properties": [
+    {
+     "name": "ver:versionedNodeId",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": [
+    {
+     "name": "ver:rootVersion",
+     "title": "",
+     "target": "ver:version",
+     "child": false
+    },
+    {
+     "name": "ver:version",
+     "title": "",
+     "target": "ver:version",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver:versionMetaDataValue",
+   "kind": "type",
+   "title": "",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "ver:metaDataName",
+     "title": "",
+     "dataType": "d:text",
+     "multiple": false
+    },
+    {
+     "name": "ver:metaDataValue",
+     "title": "",
+     "dataType": "d:any",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ver:versionStoreRoot",
+   "kind": "aspect",
+   "title": "Version Store Root",
+   "parent": null,
+   "properties": [],
+   "associations": [
+    {
+     "name": "ver:versionHistory",
+     "title": "",
+     "target": "ver:versionHistory",
+     "child": true
+    }
+   ]
+  },
+  {
+   "name": "ver:versionedAssoc",
+   "kind": "type",
+   "title": "",
+   "parent": "sys:reference",
+   "properties": [
+    {
+     "name": "ver:assocQName",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ver:versionedChildAssoc",
+   "kind": "type",
+   "title": "",
+   "parent": "ver:versionedAssoc",
+   "properties": [
+    {
+     "name": "ver:isPrimary",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "ver:nthSibling",
+     "title": "",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "ver:versionedProperty",
+   "kind": "type",
+   "title": "",
+   "parent": "sys:base",
+   "properties": [
+    {
+     "name": "ver:isMultiValue",
+     "title": "",
+     "dataType": "d:boolean",
+     "multiple": false
+    },
+    {
+     "name": "ver:multiValue",
+     "title": "",
+     "dataType": "d:any",
+     "multiple": true
+    },
+    {
+     "name": "ver:qname",
+     "title": "",
+     "dataType": "d:qname",
+     "multiple": false
+    },
+    {
+     "name": "ver:value",
+     "title": "",
+     "dataType": "d:any",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "webdav:object",
+   "kind": "aspect",
+   "title": "Webdav Object",
+   "parent": null,
+   "properties": [
+    {
+     "name": "webdav:deadproperties",
+     "title": "Webdav Dead Properties",
+     "dataType": "d:text",
+     "multiple": true
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "wf:activitiReviewTask",
+   "kind": "type",
+   "title": "Review",
+   "parent": "bpm:activitiOutcomeTask",
+   "properties": [
+    {
+     "name": "wf:reviewOutcome",
+     "title": "Review Outcome",
+     "dataType": "d:text",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "wf:adhocTask",
+   "kind": "type",
+   "title": "Task",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:approvedParallelTask",
+   "kind": "type",
+   "title": "Approved",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:approvedTask",
+   "kind": "type",
+   "title": "Approved",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:completedAdhocTask",
+   "kind": "type",
+   "title": "Task Completed",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:parallelReviewStats",
+   "kind": "aspect",
+   "title": "",
+   "parent": null,
+   "properties": [
+    {
+     "name": "wf:actualPercent",
+     "title": "Actual Approval Percentage",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "wf:approveCount",
+     "title": "Reviewers Who Approved",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "wf:requiredPercent",
+     "title": "Required Approval Percentage",
+     "dataType": "d:int",
+     "multiple": false
+    },
+    {
+     "name": "wf:reviewerCount",
+     "title": "Number of Reviewers",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "wf:rejectedParallelTask",
+   "kind": "type",
+   "title": "Rejected",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:rejectedTask",
+   "kind": "type",
+   "title": "Rejected",
+   "parent": "bpm:workflowTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:submitAdhocTask",
+   "kind": "type",
+   "title": "Task",
+   "parent": "bpm:startTask",
+   "properties": [
+    {
+     "name": "wf:notifyMe",
+     "title": "Notify Me",
+     "dataType": "d:boolean",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "wf:submitConcurrentReviewTask",
+   "kind": "type",
+   "title": "",
+   "parent": "bpm:startTask",
+   "properties": [
+    {
+     "name": "wf:requiredApprovePercent",
+     "title": "Required Approval Percentage",
+     "dataType": "d:int",
+     "multiple": false
+    }
+   ],
+   "associations": []
+  },
+  {
+   "name": "wf:submitGroupReviewTask",
+   "kind": "type",
+   "title": "Start Group Review",
+   "parent": "wf:submitConcurrentReviewTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:submitParallelReviewTask",
+   "kind": "type",
+   "title": "Send Document(s) For Review",
+   "parent": "wf:submitConcurrentReviewTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "wf:submitReviewTask",
+   "kind": "type",
+   "title": "Start Review",
+   "parent": "bpm:startTask",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "youtube:AssetAspect",
+   "kind": "aspect",
+   "title": "YouTube Asset",
+   "parent": "pub:AssetAspect",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "youtube:DeliveryChannel",
+   "kind": "type",
+   "title": "YouTube Delivery Channel",
+   "parent": "pub:DeliveryChannel",
+   "properties": [],
+   "associations": []
+  },
+  {
+   "name": "youtube:DeliveryChannelAspect",
+   "kind": "aspect",
+   "title": "YouTube Delivery Channel",
+   "parent": "pub:UserPasswordDeliveryChannelAspect",
+   "properties": [],
+   "associations": []
+  }
+ ]
+}

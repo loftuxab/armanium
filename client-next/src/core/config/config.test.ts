@@ -392,3 +392,37 @@ describe('parseConfig', () => {
     });
   });
 });
+
+describe('parseConfig with a collector', () => {
+  const bad = {
+    appName: 7, theme: { color: 'red' }, listings: { columns: [{ property: 'bad' }], exclude: { types: ['x'] } },
+    searchForms: [{ id: 'f', label: { en: 'F' }, appliesTo: ['cm:content'], fields: 'x' }], auth: { type: 'saml' },
+  };
+  const expected = [
+    ['theme.color', 'only CSS custom properties (--name) with string values are accepted'],
+    ['appName', 'expected a non-empty string'],
+    ['auth', 'expected { "type": "basic" } or { "type": "oidc", "oidc": { ... } }'],
+    ['listings.exclude.types', 'expected an array of prefixed names (prefix:name)'],
+    ['listings.columns[0]', 'needs "property" as a prefixed name (prefix:name)'],
+    ['searchForms[0].fields', 'needs an array of fields'],
+  ];
+
+  it('reports every warning to the collector and nothing to the console', () => {
+    const collected: string[][] = [];
+    const config = parseConfig(bad, (field, why) => collected.push([field, why]));
+    expect(collected).toEqual(expected);
+    expect(config).toEqual(parseConfig(bad));
+    warn.mockClear();
+    parseConfig([], (field, why) => collected.push([field, why]));
+    expect(collected.at(-1)).toEqual(['(file)', 'expected an object, using defaults']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('writes the same warnings to the console without one', () => {
+    parseConfig(bad);
+    expect(warn.mock.calls).toEqual(expected.map(([field, why]) => [`app.config.json: ignoring "${field}" (${why})`]));
+    warn.mockClear();
+    parseConfig('x');
+    expect(warn.mock.calls).toEqual([['app.config.json: expected an object, using defaults']]);
+  });
+});

@@ -41,6 +41,9 @@ for (const [id, title] of [['rule:rules', 'Rules'], ['rule:ignoreInheritedRules'
   } as ModelClass;
   MODEL['loftux:related'] = { kind: 'aspect', en: def, sv: def };
 }
+const MODEL_NAMESPACES: Record<string, string> = {
+  cm: 'http://www.alfresco.org/model/content/1.0', rule: 'http://www.alfresco.org/model/rule/1.0', loftux: 'http://www.loftux.se/model/content/1.0',
+};
 /** 60 pages of about 23 kB: big enough (over 2 x 256 kB) that pdf.js loads it with range requests. */
 export const BIG_PDF = pdf(60, 500);
 /** The language a request asks for (Accept-Language), as the repository picks its texts: sv or the default en. */
@@ -1216,6 +1219,29 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
         const requested = id in renditionChecks;
         const ready = id === 'minutes' && requested && ++renditionChecks[id] >= 2;
         return route.fulfill(json({ entry: { id: 'pdf', status: ready ? 'CREATED' : 'NOT_CREATED' } }));
+      }
+      // The lists of the content model, paged, as ACS 26.1 answers them: each entry with its model's namespace, the
+      // properties and associations (inherited ones included) only when asked for, no mandatory aspects, no system model.
+      const modelList = pathname.match(/\/alfresco\/versions\/1\/(types|aspects)$/);
+      if (modelList && method === 'GET') {
+        const asked = (url.searchParams.get('include') ?? '').split(',');
+        const skip = Number(url.searchParams.get('skipCount') ?? 0);
+        const max = Number(url.searchParams.get('maxItems') ?? 100);
+        const all = Object.values(MODEL)
+          .filter((m) => m.kind === modelList[1].slice(0, -1) && !m.en.id.startsWith('sys:'))
+          .map((m) => {
+            const { properties, associations, mandatoryAspects: _, ...entry } = m[langOf(route)];
+            const prefix = entry.id.split(':')[0];
+            return {
+              ...entry, model: { id: `${prefix}:model`, namespaceUri: MODEL_NAMESPACES[prefix], namespacePrefix: prefix },
+              ...(asked.includes('properties') ? { properties } : {}), ...(asked.includes('associations') ? { associations: associations ?? [] } : {}),
+            };
+          });
+        const page = all.slice(skip, skip + max);
+        return route.fulfill(json({ list: {
+          pagination: { count: page.length, hasMoreItems: skip + page.length < all.length, totalItems: all.length, skipCount: skip, maxItems: max },
+          entries: page.map((entry) => ({ entry })),
+        } }));
       }
       // The content model: readable by any signed-in user, titles in the request's language.
       const modelClass = pathname.match(/\/alfresco\/versions\/1\/(types|aspects)\/([^/]+)$/);

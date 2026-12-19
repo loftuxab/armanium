@@ -82,3 +82,27 @@ describe('the shipped files', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('parseFormsConfig with a collector', () => {
+  const bad = { groups: [{ id: 'a', appliesTo: ['cm:content'], properties: [{ name: 'x' }] }], hidden: 'x', aspects: [] };
+  const expected = [
+    ['aspects', 'expected an object'],
+    ['groups[0].properties[0]', 'a property needs "name" as a prefixed name (prefix:name)'],
+    ['hidden', 'expected an array of prefixed names'],
+  ];
+
+  it('reports every warning to the collector and nothing to the console', () => {
+    const collected: string[][] = [];
+    expect(parseFormsConfig(bad, (field, why) => collected.push([field, why]))).toEqual(parseFormsConfig(bad));
+    expect(collected).toEqual(expected);
+    warn.mockClear();
+    parseFormsConfig(null, (field, why) => collected.push([field, why]));
+    expect(collected.at(-1)).toEqual(['(file)', 'expected an object, using defaults']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('writes the same warnings to the console without one', () => {
+    parseFormsConfig(bad);
+    expect(warn.mock.calls).toEqual(expected.map(([field, why]) => [`forms config: ignoring "${field}" (${why})`]));
+  });
+});

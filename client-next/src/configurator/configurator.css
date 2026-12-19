@@ -1,0 +1,32 @@
+/* The configurator page: the client's tokens and components (app.css), laid out for a wide screen. */
+.cfg { max-width: 1400px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.cfg section {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.cfg h2 { font-size: 16px; }
+.cfg h3, .cfg h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.cfg p { margin: 0; }
+.cfg-status { margin-top: 8px; font-weight: 600; }
+.cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cfg-doc { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.cfg-text { min-height: 520px; resize: vertical; font-family: var(--font-mono); font-size: 12px; white-space: pre; }
+.cfg-check { display: flex; flex-direction: column; gap: 8px; }
+.cfg-findings, .cfg-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.cfg-findings code { font-weight: 600; }
+.cfg-list li > span { margin-right: 8px; }
+.cfg-browser { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+.cfg-classes { display: flex; flex-direction: column; gap: 8px; }
+.cfg-class-list { max-height: 480px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 6px; }
+.cfg-class { padding: 5px 8px; cursor: pointer; outline: none; }
+.cfg-class[data-hovered] { background: var(--surface-2); }
+.cfg-class[data-selected] { background: var(--primary-soft); color: var(--primary-text); }
+.cfg-class[data-focus-visible] { outline: 2px solid var(--primary); outline-offset: -2px; }
+.cfg-class-details { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 0; }
+.cfg-table { width: 100%; border-collapse: collapse; }
+.cfg-table caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.cfg-table th, .cfg-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.cfg-table .btn { min-height: 26px; }
+@media (max-width: 800px) {
+  .cfg-doc, .cfg-browser { grid-template-columns: minmax(0, 1fr); }
+}

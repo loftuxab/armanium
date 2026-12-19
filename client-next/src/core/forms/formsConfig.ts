@@ -175,10 +175,10 @@ function parseGroups(raw: unknown, warn: Warn): GroupConfig[] {
 
 /**
  * Validates untrusted JSON like `parseConfig`: a missing key gets its default, an invalid entry is
- * dropped with console.warn; it never throws.
+ * dropped with console.warn, or reported to `collect` when given; it never throws.
  */
-export function parseFormsConfig(json: unknown): FormsConfig {
-  const warn: Warn = (field, why) => console.warn(`forms config: ignoring "${field}" (${why})`);
+export function parseFormsConfig(json: unknown, collect?: Warn): FormsConfig {
+  const warn: Warn = collect ?? ((field, why) => console.warn(`forms config: ignoring "${field}" (${why})`));
   if (!isObject(json)) {
     warn('(file)', 'expected an object, using defaults');
     return DEFAULT_FORMS_CONFIG;

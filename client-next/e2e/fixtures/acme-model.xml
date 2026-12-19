@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A small content model for the configurator tests. -->
+<model name="acme:contentModel" xmlns="http://www.alfresco.org/model/dictionary/1.0">
+  <description>Test model</description>
+  <imports>
+    <import uri="http://www.alfresco.org/model/dictionary/1.0" prefix="d"/>
+    <import uri="http://www.alfresco.org/model/content/1.0" prefix="cm"/>
+  </imports>
+  <namespaces>
+    <namespace uri="http://example.com/model/acme/1.0" prefix="acme"/>
+  </namespaces>
+  <types>
+    <type name="acme:caseFolder">
+      <title>Case folder</title>
+      <parent>cm:folder</parent>
+      <properties>
+        <property name="acme:caseNumber">
+          <title>Case number</title>
+          <type>d:text</type>
+        </property>
+        <property name="acme:keywords">
+          <type>d:text</type>
+          <multiple>true</multiple>
+        </property>
+      </properties>
+      <associations>
+        <association name="acme:owner">
+          <title>Owner</title>
+          <target><class>cm:person</class></target>
+        </association>
+        <child-association name="acme:parts">
+          <target><class>cm:content</class></target>
+        </child-association>
+      </associations>
+      <mandatory-aspects>
+        <aspect>acme:reviewable</aspect>
+      </mandatory-aspects>
+    </type>
+  </types>
+  <aspects>
+    <aspect name="acme:reviewable">
+      <title>Reviewable</title>
+      <properties>
+        <property name="acme:reviewDate">
+          <type>d:date</type>
+        </property>
+      </properties>
+    </aspect>
+  </aspects>
+</model>

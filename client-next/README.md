@@ -13,6 +13,9 @@ English/Swedish/Portuguese (Brazil) UI, login and the app shell. See `../docs/PL
 | `npm test` | Vitest unit tests (pure logic) |
 | `npm run e2e` | Playwright + axe-core against the dev server, backend mocked. First run: `npx playwright install chromium` |
 
+The configurator, a development page that writes and checks `app.config.json` and `forms.config.json` against the content
+models, is at http://localhost:5173/configurator.html while `npm run dev` runs; it is never in `dist/`. See `../docs/CONFIG.md`, Configurator.
+
 ## Configuration
 
 `public/app.config.json` is fetched (no cache) before the first render and validated by

@@ -312,6 +312,49 @@ section "Properties and forms configuration". A file that uses every key is `cli
 Validation is as for `app.config.json`: a missing key gets its default; an invalid entry is dropped with
 a `console.warn` (`forms config: ignoring "<path>" (<reason>)`); nothing throws.
 
+## Configurator
+
+The configurator is a page for developers and consultants that helps write `app.config.json` and `forms.config.json`
+against the repository's content models. It is a development tool: English only, and not part of the production build
+(`npm run build` builds `index.html` only, and `scripts/check-dist.mjs`, run at the end of the build, fails it when
+`dist/` holds the configurator).
+
+Start it with `npm run dev` in `client-next/` and open http://localhost:5173/configurator.html.
+
+- **Configuration files**: one tab per file. Start from the defaults (every key of `app.config.json` at its default; the
+  built-in forms config, which equals the shipped `forms.config.json`), or upload a file, then edit the JSON text and
+  download it. The download is the text as it stands: a file uploaded and downloaded unchanged is the same file.
+- **Checks**, beside the text, a moment after each change: a syntax error with its message (nothing else is checked
+  then); the warnings the client would write to the console (`parseConfig`, `parseFormsConfig`), each with its key path;
+  and every name of a type, aspect, property, association or namespace prefix that is not in the loaded models, with
+  where it is used, or "no model with prefix x is loaded" when no model has its prefix.
+- **Models**: the repository's own models are built in (`src/configurator/builtinModels.json`). Upload your content model
+  files (`.xml`, several at once; a file that is not a content model says so and the others load), or **Read from
+  repository**, which reads every type and aspect with the session of the client signed in on the same address (sign in to
+  the client first; the configurator has no login of its own). The same class in two sources is taken from an uploaded
+  file first, then the repository, then the built-in models.
+- **Model browser**: filter the loaded types and aspects, choose one to see its properties and associations, the
+  inherited ones included, and copy their names.
+
+Names checked: `searchFacets[].field` (field facets), `listings.columns[]` and `listings.indicators[]` (`property`,
+`appliesTo`), `listings.exclude.types` and `.aspects`, `searchForms[]` (`appliesTo`, `fields[].property`, `columns[]`
+`property` and `appliesTo`); in the forms config `groups[]` (`appliesTo`, `properties[].name`), `hidden`,
+`autoGroups.excludePrefixes` (against the loaded namespace prefixes) and `aspects.addable`. Names without a prefix are
+left to the client's own warnings. A name whose prefix is known but whose namespace has no loaded class cannot be checked
+and gives no warning: the repository's lists leave out the system model, so `sys:hidden` or `sys:locale` pass unchecked.
+
+Nothing is stored: no browser storage, cookies or address changes; a reload starts with empty files and the built-in
+models only.
+
+Regenerate the built-in models after a repository upgrade, against a repository without extra modules (any user may
+read the model; only namespaces under `http://www.alfresco.org/model/` are kept, except optional modules listed in the
+script's `OPTIONAL_MODULES`, such as the ONLYOFFICE plugin's `od`):
+
+```sh
+cd client-next
+ALFRESCO_URL=http://localhost:8080/alfresco ALFRESCO_USER=<user> ALFRESCO_PASSWORD=<password> node scripts/builtin-models.mjs
+```
+
 ## How the files are loaded
 
 At start, before the first screen is drawn (`loadConfig` in `client-next/src/core/config/config.ts`, called from `client-next/src/main.tsx`):

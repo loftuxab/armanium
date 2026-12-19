@@ -160,16 +160,18 @@ export function isSecureUrl(v: unknown): v is string {
 
 /**
  * Validates untrusted JSON field by field. Every missing or invalid field falls
- * back to its default; invalid (present but unusable) values are reported with console.warn.
+ * back to its default; invalid (present but unusable) values are reported with console.warn,
+ * or to `collect` when given (the configurator lists them).
  */
-export function parseConfig(json: unknown): AppConfig {
+export function parseConfig(json: unknown, collect?: Warn): AppConfig {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-    console.warn('app.config.json: expected an object, using defaults');
+    if (collect) collect('(file)', 'expected an object, using defaults');
+    else console.warn('app.config.json: expected an object, using defaults');
     return { ...DEFAULT_CONFIG, languages: [...DEFAULT_CONFIG.languages], theme: {} };
   }
   const raw = json as Record<string, unknown>;
-  const warn = (field: string, why: string) =>
-    console.warn(`app.config.json: ignoring "${field}" (${why})`);
+  const warn: Warn = collect ?? ((field, why) =>
+    console.warn(`app.config.json: ignoring "${field}" (${why})`));
 
   const str = (field: 'appName' | 'logoText'): string => {
     if (raw[field] === undefined) return DEFAULT_CONFIG[field];

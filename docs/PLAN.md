@@ -144,6 +144,14 @@ Hardening is better done once these are in, so they come before M7.
     `docs/CONFIG.md`). A display filter, not access control. Not done: patterns, per-type size limits, exact counts of
     folder children while pages are still unloaded.
 
+13. **Configurator** (issue 13), stages 1 and 2. Done: `parseConfig` and `parseFormsConfig` take an optional collector
+    for their warnings (the console output is unchanged without one). A development page, `configurator.html` (code in
+    `src/configurator/`, never in the production build), edits both files as JSON text (defaults, upload, download),
+    lists the client's warnings and every name the models do not have, with its path, and has a small model browser. Models
+    from a built-in snapshot (`scripts/builtin-models.mjs`), uploaded model XML files and the repository (with the
+    client's session). English only; nothing is stored (see `docs/CONFIG.md`, Configurator). Not done: form editors and
+    pickers (stage 3), a live preview of the client, theme editing.
+
 ## Ideas (nice to have, to be decided later)
 
 - Drag and drop in the UI: move files and folders.
