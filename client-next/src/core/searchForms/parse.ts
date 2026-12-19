@@ -8,8 +8,8 @@ const PROPERTY = /^[A-Za-z][\w-]*:[A-Za-z_][\w.-]*$/;
 const TYPE_NAME = /^[A-Za-z][\w-]*:[A-Za-z_][\w.-]*$/;
 
 /** What each widget asks of the property: text is searched with "contains", a range of dates, a pick of options. */
-const OP: Record<SearchFormWidget, SearchFormOp> = { text: 'contains', dateRange: 'range', select: 'in' };
-const KINDS = ['documents', 'folders'] as const;
+export const OP: Record<SearchFormWidget, SearchFormOp> = { text: 'contains', dateRange: 'range', select: 'in' };
+export const KINDS = ['documents', 'folders'] as const;
 
 function parseOptions(raw: unknown, at: string, warn: Warn): SearchFormOption[] | undefined {
   // The file formats of the built-in mimetype field, for a field of your own on `cm:content.mimetype`.

@@ -37,6 +37,8 @@ without editing the product code.
   other standard providers).
 - **Command palette:** Cmd/Ctrl+K to go to a place, find a site or run an action.
 - **Languages:** English and Swedish.
+- **Configurator:** a guided editor for the configuration files, checked against your content
+  models (for setup, not part of the deployed client).
 - **Accessibility:** built for WCAG 2.1 AA with keyboard and screen reader support. It has been
   audited with automated checks and code review, not yet with a full manual screen reader test.
 
@@ -88,6 +90,15 @@ installation without rebuilding.
 
 - **Configuration:** name, logo, theme, languages, search facets, forms, login and feature
   switches live in `app.config.json`. Every key is listed in [docs/CONFIG.md](docs/CONFIG.md).
+- **Configurator:** a page for whoever sets the client up, started with the development server
+  and never part of a production build. It explains every setting where the text cursor is and
+  changes its value in the JSON text, checks both files against your content models (uploaded
+  model files, or read from the repository), inserts types, aspects and properties from a model
+  browser with their labels, and lists the settings an older file does not have yet. See
+  [docs/CONFIG.md](docs/CONFIG.md#configurator).
+
+  ![The configurator: an older app.config.json, the explanation of the setting at the cursor, and the settings the file does not have yet](docs/images/configurator.png)
+
 - **Customer versions:** fork the repository, keep your changes in `client-next/src/custom/` and
   merge upstream updates. See [docs/FORK-GUIDE.md](docs/FORK-GUIDE.md).
 

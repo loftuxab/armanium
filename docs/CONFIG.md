@@ -328,13 +328,101 @@ Start it with `npm run dev` in `client-next/` and open http://localhost:5173/con
   then); the warnings the client would write to the console (`parseConfig`, `parseFormsConfig`), each with its key path;
   and every name of a type, aspect, property, association or namespace prefix that is not in the loaded models, with
   where it is used, or "no model with prefix x is loaded" when no model has its prefix.
+- **Setting**, under the checks: the setting at the text cursor, a moment after the cursor stops (click, arrow keys,
+  selection). The heading is its path (`listings.columns[2].property`); then what it does, its default and constraints,
+  and an input for its value: a text field, a number field, a switch, a select, checkboxes (several of a list), one field
+  per language for a text per language (the languages of `app.config.json`'s `languages`), an editable list, or a combo
+  box of the loaded models' names of the kind it needs (type, aspect, property…; a name the models do not have can still
+  be typed). Changing the input changes that value in the text and nothing else: the formatting, key order, line ends
+  (LF or CRLF), indentation (spaces or tabs) and byte order mark stay as they are, and the checks run again. The text
+  stays the only source: the input shows what the text says.
+  - A change the client would warn about is not written: the client's own parser reads the changed text first. The input
+    keeps what you typed, marked invalid with the client's reason (an `upload.maxSizeMb` of 0, an empty `appName`, an
+    empty entry of a list, a required label without any language), and the value is written as soon as it is one the
+    client takes. To leave out an optional key, use **Remove**. Typed text that was not written and is then dropped (the
+    cursor moves on, the tab changes, the list it was in changes) is named once in the status line: "Not written to
+    `path`: reason". After any change of a list, its entries show what the text says.
+  - The same check guards every write of the panel and the model browser, Remove included (removing a field facet's
+    `field` or `auth.oidc` is refused with the reason at the button). At the changed place (the value, what holds it and
+    what is in it) the client's warnings must be gone after the change, or fewer, so a broken item can be repaired one key
+    at a time, its missing required key first; a change that leaves a broken place as broken says "Fix this first: …".
+    Warnings elsewhere must stay as they were, so a warning in another part of the file does not stop a good change.
+    Removing an item of a list counts the warnings of the items after it at their new positions. Only what the client's
+    parser warns about is refused: the forms parser refuses a second group with the same `id`, but not a property listed
+    twice in a group.
+  - The cursor in a key or its value shows that setting; between entries, or on an object's braces, the object. An
+    object (also the whole file, and an item of a list) lists its settings, each set or not set, with **Go to** or
+    **Add**: Add writes the setting with its default at the end of its object, in the object's layout, adding the
+    objects on the way. A list of objects has **Add item** and **Go to** per item; a map of your own keys (`theme`,
+    `options`, an indicator's `values`) has **Add entry**.
+  - **Add item**, **Add entry**, and Add of a key whose empty value the client would refuse open a draft in the panel
+    first: the required settings and the few nearly always set (a column's label and views, a facet's field and label…),
+    with the same inputs. Nothing is written until **Insert**, which is on only when the client's parser reads the file
+    with the new value without a new warning; until then its reasons are listed beside it (a second `site` facet, a
+    column without `property`, a `theme` key without `--`). A setting that must be unique starts at the first value not
+    used yet. Settings left empty or at their default are left out. **Cancel** writes nothing. Nested lists and objects
+    of a draft are typed as JSON; once inserted, the panel edits them.
+  - A draft belongs to the text it was made on: any change of that file's text other than its own Insert (typing,
+    **Start from defaults**, an upload, an insert from the model browser) discards it, and the status line says "Draft
+    discarded: the text changed". Each file keeps its own draft when you switch tabs.
+  - A key that its object has again further on: the client reads only the last one. With the cursor on an earlier one
+    the panel says so and its inputs edit the last. **Remove** takes out every occurrence, so the ignored one does not
+    come back.
+  - A key that is not set says so, with its default and **Add**. **Remove** takes out an optional key (the client then
+    uses the default) or an item. **Up to** goes to the enclosing object or list. A key the client does not know says so.
+  - Go to, Add, Add item and Up select the value in the text and scroll to it without taking the focus from the panel.
+    When the pressed button goes away with the change, the focus goes to the panel's heading.
+  - With a syntax error (or no text) the panel still shows where the cursor is and its explanation when it can (the text
+    is read up to the error); the inputs are off until the syntax is fixed.
+  - Keyboard: **Tab** from the text goes to the panel's first control, **Shift+Tab** back. The panel announces nothing
+    while you type or move the cursor (no live region); only a change that could not be made is announced.
+
+- **Not in this file**, under the Setting panel (so Tab from the text still goes to the panel first): every setting the
+  client knows that the file does not have, for an older file made before the client gained them. An absent object is
+  listed alone, not what is under it; settings inside list items and map entries are not listed, nor an optional one
+  without a default (`auth.oidc` with password login). A file from **Start from defaults** has none. It is not a
+  warning: the client uses its default for each. Each entry shows its default, or "needs your input" for a required
+  setting without one (`auth.oidc.issuer`) or a default the client would not take there, with **Go to** (the panel shows
+  its object) and **Add**: a default is written as the panel's Add writes it, else Add opens a draft. **Add all with defaults** writes every default the client takes, each checked
+  against the text as the ones before it left it, as one change, and the status line names what was added and what is
+  left for you. A default written into the file no longer follows a later change of the client's default. After an
+  upload the status line says how many settings the file does not have; the upload itself changes nothing.
+
+  The settings and their explanations are in `src/configurator/settings.ts`; tests check that every key in the default,
+  shipped and documented files is one of them, that every key the parsers read is one, and that each setting written
+  into the default file is read by the client without a warning.
 - **Models**: the repository's own models are built in (`src/configurator/builtinModels.json`). Upload your content model
   files (`.xml`, several at once; a file that is not a content model says so and the others load), or **Read from
   repository**, which reads every type and aspect with the session of the client signed in on the same address (sign in to
   the client first; the configurator has no login of its own). The same class in two sources is taken from an uploaded
   file first, then the repository, then the built-in models.
 - **Model browser**: filter the loaded types and aspects, choose one to see its properties and associations, the
-  inherited ones included, and copy their names.
+  inherited ones included, and copy their names, or insert them where the text cursor is in the file of the open tab.
+  A line above the browser says where that is ("Inserts into listings.columns (properties) of app.config.json"), or
+  that the place takes no model names. Each type, aspect, property and peer association gets an insert button for the
+  nearest place around the cursor that takes that kind of name, named for its target; a kind the place does not take
+  gets none.
+  - A setting of one name (a column's `property`, a facet's `field`, a group property's `name`…): **Use here** sets it.
+  - A list of names (`hidden`, `aspects.addable`, `listings.exclude.types` and `.aspects`, every `appliesTo`;
+    `autoGroups.excludePrefixes` takes the class's prefix): **Add to …** appends it; a name already in the list shows
+    "Already in the list".
+  - A list of objects that each name a property: **Add as column** (`listings.columns`), **Add as indicator**,
+    **Add as facet** (`searchFacets`, a field facet), **Add as search field** and **Add as result column** (a search
+    form's `fields` and `columns`), **Add to this group** (a forms group's `properties`). They open the draft, filled in:
+    the name; in `app.config.json` a label in English from the model's title (the local name when it has none), the other
+    languages empty with **Copy to all languages**; `appliesTo` with the aspect that defines the property, else the type
+    chosen in the browser; `format: "date"` for a date column, the date range widget for a date search field, a check
+    icon for a yes/no indicator; a search field's `id` from the local name. A property added to a forms group gets no
+    label on purpose: without one the client shows the repository's own title of the property, in the user's language
+    (then its name); a `label` there is only to override that title.
+  - The forms config with the cursor in `groups`: a type or aspect gives **Add as group**, a draft of a new group with
+    the class's local name as `id`, its title as English label, `appliesTo` the class and its own properties.
+  - The cursor anywhere in an item counts for the item's one list of names: in a group, outside its `properties`, a
+    property goes into that group's `properties` and a class makes a new group. A search form has two lists (`fields` and
+    `columns`), so put the cursor in the one you mean.
+  - After an insert the inserted value is selected in the text, the status line says what went where, and the focus
+    stays on the pressed button, or goes to the row's **Copy name** when the button is gone. A draft takes the focus to
+    its heading.
 
 Names checked: `searchFacets[].field` (field facets), `listings.columns[]` and `listings.indicators[]` (`property`,
 `appliesTo`), `listings.exclude.types` and `.aspects`, `searchForms[]` (`appliesTo`, `fields[].property`, `columns[]`

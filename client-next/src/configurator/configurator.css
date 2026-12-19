@@ -11,7 +11,8 @@
 .cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cfg-doc { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 .cfg-text { min-height: 520px; resize: vertical; font-family: var(--font-mono); font-size: 12px; white-space: pre; }
-.cfg-check { display: flex; flex-direction: column; gap: 8px; }
+.cfg-check, .cfg-missing, .cfg-side { display: flex; flex-direction: column; gap: 8px; }
+.cfg-side { gap: 16px; min-width: 0; }
 .cfg-findings, .cfg-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .cfg-findings code { font-weight: 600; }
 .cfg-list li > span { margin-right: 8px; }
@@ -27,6 +28,21 @@
 .cfg-table caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
 .cfg-table th, .cfg-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .cfg-table .btn { min-height: 26px; }
+/* The setting at the text cursor, under the checks. */
+.cfg .cfg-setting { gap: 10px; padding: 12px; background: var(--surface-2); }
+.cfg-setting h4 { font-size: 14px; overflow-wrap: anywhere; }
+.cfg-setting h4:focus-visible, .cfg-check h3:focus-visible, .cfg-missing h3:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cfg-setting code { overflow-wrap: anywhere; }
+.cfg-children { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.cfg-children li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cfg-children .btn, .cfg-add .btn { min-height: 26px; }
+.cfg-fields { display: flex; flex-direction: column; gap: 8px; }
+.cfg-add { display: flex; align-items: flex-end; gap: 6px; }
+.cfg-add > .field { flex: 1; min-width: 0; }
+.cfg-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cfg-json { min-height: 90px; font-family: var(--font-mono); font-size: 12px; }
 @media (max-width: 800px) {
   .cfg-doc, .cfg-browser { grid-template-columns: minmax(0, 1fr); }
 }
+/* A long default wraps its own text, not the row's buttons. */
+.cfg-missing .cfg-row-actions { flex-wrap: nowrap; flex-shrink: 0; }

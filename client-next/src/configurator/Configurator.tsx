@@ -1,14 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Button, FileTrigger, Label, Tab, TabList, TabPanel, Tabs, TextArea, TextField } from 'react-aria-components';
+import { parseConfig } from '../core/config/config';
 import { useDebounced } from '../core/hooks/useDebounced';
 import builtin from './builtinModels.json';
 import { clientWarnings, parseJson, type Parsed } from './check';
+import { addDefaults, addedKey, editProblems, fillDraft, insertPlaces, keyDraft, missing, prefill, type Draft, type Place, type Row } from './inserts';
+import { appendItem, locate, nodeAt, parseTree, pathText, setValue, type Path } from './jsonText';
 import { DEFAULT_APP_TEXT, DEFAULT_FORMS_TEXT } from './defaults';
 import { ModelBrowser } from './ModelBrowser';
 import { parseModelXml, type ModelFile } from './modelXml';
-import { mergeModels, type ModelSet } from './models';
+import { mergeModels, type Dictionary, type ModelSet } from './models';
 import { APP_FILE, checkReferences, findReferences, FORMS_FILE, type ConfigFile, type Finding } from './references';
 import { NoSession, readRepositoryModels } from './repository';
+import { CATALOGUES } from './settings';
+import { SettingPanel } from './SettingPanel';
 
 const FILES: { file: ConfigFile; defaults: string }[] = [
   { file: APP_FILE, defaults: DEFAULT_APP_TEXT },
@@ -28,9 +33,18 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const counts = (set: ModelSet) =>
   `${count(set.classes.filter((c) => c.kind === 'type').length, 'type')}, ${count(set.classes.filter((c) => c.kind === 'aspect').length, 'aspect')}`;
 
+/**
+ * Per file: where the text cursor is (`cursor`, followed a moment after it stops), the path the panel or the model browser
+ * moved to (`pinned`, it wins until the cursor moves; `moves` counts the moves, to select it in the text), and a draft.
+ */
+interface View { cursor: number; pinned: Path | null; moves: number; draft: Draft | null; draftKey: number; edited: boolean }
+const START: View = { cursor: 0, pinned: null, moves: 0, draft: null, draftKey: 0, edited: false };
+
 /** Everything is held in this component's state: nothing is stored, a reload starts empty. */
 export function Configurator() {
   const [texts, setTexts] = useState<Record<ConfigFile, string>>({ [APP_FILE]: '', [FORMS_FILE]: '' });
+  const [views, setViews] = useState<Record<ConfigFile, View>>({ [APP_FILE]: START, [FORMS_FILE]: START });
+  const [active, setActive] = useState<ConfigFile>(APP_FILE);
   const [files, setFiles] = useState<(ModelFile & { fileName: string })[]>([]);
   const [repository, setRepository] = useState<ModelSet | null>(null);
   const [status, setStatus] = useState('');
@@ -57,7 +71,67 @@ export function Configurator() {
     })) as Record<ConfigFile, { client: Finding[]; model: Finding[] }>;
   }, [parsed, dict]);
 
-  const setText = (file: ConfigFile, text: string) => setTexts((t) => ({ ...t, [file]: text }));
+  // A text per language gets a field for each of the app's languages.
+  const languages = useMemo(() => parseConfig(parsed[APP_FILE]?.ok ? parsed[APP_FILE].value : {}, () => {}).languages, [parsed]);
+
+  /**
+   * A draft belongs to the text it was made on: any other change of that text than its own Insert discards it (its
+   * target is a path, which may now name something else). Returns what to add to the status then.
+   */
+  const setText = (file: ConfigFile, text: string, inserted = false) => {
+    const discard = !inserted && !!views[file].draft && text !== texts[file];
+    if (discard || inserted) patch(file, () => ({ draft: null }));
+    setTexts((t) => ({ ...t, [file]: text }));
+    return discard ? 'Draft discarded: the text changed.' : '';
+  };
+  const say = (...parts: string[]) => setStatus(parts.filter(Boolean).join(' '));
+  const patch = (file: ConfigFile, change: (v: View) => Partial<View>) => setViews((all) => ({ ...all, [file]: { ...all[file], ...change(all[file]) } }));
+  const apply = (file: ConfigFile, next: string, select: Path, inserted = false) => {
+    patch(file, (v) => ({ pinned: select, moves: v.moves + 1 }));
+    return next !== texts[file] || inserted ? setText(file, next, inserted) : '';
+  };
+  const openDraft = (file: ConfigFile, draft: Draft | null) => patch(file, (v) => ({
+    draft: draft && { ...draft, value: fillDraft(CATALOGUES[file], draft.pattern, draft.value) },
+    draftKey: draft ? v.draftKey + 1 : v.draftKey,
+    edited: false,
+  }));
+
+  /** A draft is one at a time: one with something typed in it goes, and the user is told. */
+  const newDraft = (file: ConfigFile, draft: Draft, message: string) => {
+    const replaced = views[file].draft && views[file].edited ? 'It replaced the draft that was open.' : '';
+    openDraft(file, draft);
+    say(message, replaced);
+  };
+
+  // Where a name from the model browser would go in the file of the visible tab.
+  const activeTree = useMemo(() => parseTree(texts[active]), [texts, active]);
+  const places = useMemo(() => {
+    const view = views[active];
+    return insertPlaces(active, texts[active], view.pinned ?? locate(activeTree, view.cursor).path);
+  }, [active, activeTree, texts, views]);
+  const listed = (place: Place): unknown[] => {
+    const node = nodeAt(activeTree, place.path);
+    const value = node && JSON.parse(texts[active].slice(node.start, node.end));
+    return Array.isArray(value) ? value : [];
+  };
+  const insert = (place: Place, row: Row) => {
+    const file = place.file;
+    const text = texts[file];
+    const value = prefill(place, row, dict);
+    if (place.mode === 'item' || place.mode === 'group') {
+      newDraft(file, { file, mode: 'item', into: place.path, pattern: `${place.pattern}[]`, value, key: '' },
+        `A new item for ${pathText(place.path)} is in the Setting panel: check it, then Insert.`);
+      return;
+    }
+    const edit = place.mode === 'set' ? setValue(text, place.path, value) : appendItem(text, place.path, value);
+    const at = place.mode === 'set' ? place.path : [...place.path, (nodeAt(parseTree(edit.text), place.path)?.items?.length ?? 1) - 1];
+    const problems = editProblems(file, text, edit.text, { op: 'set', path: at });
+    if (problems.length) {
+      setStatus(`Not inserted: ${problems.join('; ')}.`);
+      return;
+    }
+    say(`Inserted ${String(value)} into ${pathText(place.path)} of ${file}.`, apply(file, edit.text, at));
+  };
 
   const uploadModels = async (list: FileList | null) => {
     const loaded: (ModelFile & { fileName: string })[] = [];
@@ -103,14 +177,15 @@ export function Configurator() {
         <h1>Configurator</h1>
         <p className="muted">
           Builds the client's <code>app.config.json</code> and <code>forms.config.json</code> and checks them against the content
-          models. Nothing is stored: everything stays in this page, and a reload starts over.
+          models. Put the text cursor on a key: the Setting panel beside the text explains it and changes its value in the text
+          (Tab from the text goes to it). Nothing is stored: everything stays in this page, and a reload starts over.
         </p>
         <p role="status" className="cfg-status">{status}</p>
       </div>
 
       <section aria-labelledby="cfg-files">
         <h2 id="cfg-files">Configuration files</h2>
-        <Tabs className="tabs">
+        <Tabs className="tabs" selectedKey={active} onSelectionChange={(key) => setActive(key as ConfigFile)}>
           <TabList className="tab-list" aria-label="Configuration files">
             {FILES.map(({ file }) => <Tab key={file} id={file} className="tab">{file}</Tab>)}
           </TabList>
@@ -121,9 +196,24 @@ export function Configurator() {
                 text={texts[file]}
                 parsed={parsed[file]}
                 findings={findings[file]}
-                onChange={(text) => setText(file, text)}
-                onDefaults={() => { setText(file, defaults); setStatus(`${file}: started from the defaults.`); }}
-                onUpload={async (f) => { setText(file, await readText(f)); setStatus(`${file}: loaded ${f.name}.`); }}
+                dict={dict}
+                languages={languages}
+                view={views[file]}
+                onFollow={(cursor) => patch(file, () => ({ cursor, pinned: null }))}
+                onApply={(text, select, inserted, message = '') => { say(message, apply(file, text, select, inserted)); }}
+                onDraft={(draft) => openDraft(file, draft)}
+                onNewDraft={(draft, message) => newDraft(file, draft, message)}
+                onGo={(to) => patch(file, (v) => ({ pinned: to, moves: v.moves + 1 }))}
+                onDraftChange={(draft) => patch(file, () => ({ draft, edited: true }))}
+                onStatus={setStatus}
+                onChange={(text) => { patch(file, () => ({ pinned: null })); const note = setText(file, text); if (note) say(note); }}
+                onDefaults={() => say(`${file}: started from the defaults.`, setText(file, defaults))}
+                onUpload={async (f) => {
+                  const loaded = await readText(f);
+                  const n = missing(file, loaded).length;
+                  const note = n ? `${count(n, 'setting')} the client knows ${n === 1 ? 'is' : 'are'} not in it: see "Not in this file".` : '';
+                  say(`${file}: loaded ${f.name}.`, note, setText(file, loaded));
+                }}
               />
             </TabPanel>
           ))}
@@ -177,7 +267,7 @@ export function Configurator() {
         </ul>
       </section>
 
-      <ModelBrowser dict={dict} onStatus={setStatus} />
+      <ModelBrowser dict={dict} onStatus={setStatus} file={active} text={texts[active]} places={places} listed={listed} onInsert={insert} />
     </main>
   );
 }
@@ -187,13 +277,55 @@ interface DocumentProps {
   text: string;
   parsed: Parsed | null;
   findings: { client: Finding[]; model: Finding[] };
+  dict: Dictionary;
+  languages: readonly string[];
+  view: View;
+  onFollow: (cursor: number) => void;
+  /** `message`: said before what the change itself says (a discarded draft). */
+  onApply: (text: string, select: Path, inserted?: boolean, message?: string) => void;
+  onDraft: (draft: Draft | null) => void;
+  /** Opens a draft and says `message`, and that it replaced one with typed content. */
+  onNewDraft: (draft: Draft, message: string) => void;
+  /** Moves the panel to `path`, the status line as it is. */
+  onGo: (path: Path) => void;
+  onDraftChange: (draft: Draft) => void;
+  onStatus: (text: string) => void;
   onChange: (text: string) => void;
   onDefaults: () => void;
   onUpload: (file: File) => Promise<void>;
 }
 
-function Document({ file, text, parsed, findings, onChange, onDefaults, onUpload }: DocumentProps) {
+function Document({ file, text, parsed, findings, dict, languages, view, onFollow, onApply, onDraft, onNewDraft, onGo, onDraftChange, onStatus, onChange, onDefaults, onUpload }: DocumentProps) {
   const [uploadError, setUploadError] = useState('');
+  const area = useRef<HTMLTextAreaElement>(null);
+  const checksHeading = useRef<HTMLHeadingElement>(null);
+  const timer = useRef(0);
+  // The panel follows the text cursor a moment after it stops, and at once when the focus leaves the text.
+  const follow = () => {
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { timer.current = 0; onFollow(area.current?.selectionStart ?? 0); }, 250);
+  };
+  const flush = () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = 0;
+    onFollow(area.current?.selectionStart ?? 0);
+  };
+  // After a move by the panel or the model browser, with the new text in the text area: select the value there and
+  // scroll to it, leaving the focus where it is.
+  useLayoutEffect(() => {
+    clearTimeout(timer.current);
+    timer.current = 0;
+    const el = area.current;
+    // The whole file is not selected: that would only hide where the cursor was.
+    const node = el && view.pinned?.length && nodeAt(parseTree(text), view.pinned);
+    if (!el || !node) return;
+    el.setSelectionRange(node.start, node.end);
+    const line = text.slice(0, node.start).split('\n').length - 1;
+    el.scrollTop = Math.max(0, line * (parseFloat(getComputedStyle(el).lineHeight) || 18) - el.clientHeight / 3);
+    // Only on a move: the text alone changes as the user types.
+  }, [view.moves]);
+
   const upload = (f: File) => {
     setUploadError('');
     onUpload(f).catch((error: Error) => setUploadError(`${f.name}: ${error.message}; nothing was changed.`));
@@ -229,16 +361,91 @@ function Document({ file, text, parsed, findings, onChange, onDefaults, onUpload
       <div className="cfg-doc">
         <TextField className="field" value={text} onChange={onChange} aria-describedby={`${file}-summary ${file}-error`}>
           <Label>Text of {file}</Label>
-          <TextArea className="cfg-text" spellCheck={false} />
+          {/* Only the user's own moves: the panel's selection of a value happens while the focus is elsewhere. */}
+          <TextArea ref={area} className="cfg-text" spellCheck={false} onSelect={(e) => document.activeElement === e.currentTarget && follow()} onBlur={flush} />
         </TextField>
+        <div className="cfg-side">
         <div className="cfg-check">
-          <h3>Checks</h3>
+          <h3 ref={checksHeading} tabIndex={-1}>Checks</h3>
           <p role="status" id={`${file}-summary`}>{summary}</p>
           {parsed && !parsed.ok && <p className="field-error" id={`${file}-error`}>Syntax error: {parsed.error}</p>}
           {list('Client warnings', findings.client)}
           {list('Model references', findings.model)}
         </div>
+        <SettingPanel file={file} text={text} cursor={view.cursor} pinned={view.pinned} draft={view.draft} draftKey={view.draftKey} dict={dict}
+          languages={languages} onApply={onApply} onDraft={onDraft} onDraftChange={onDraftChange} onStatus={onStatus} />
+        {/* After the panel, so Tab from the text still goes to the panel first. */}
+        <NotInFile file={file} text={text} fallback={checksHeading} onApply={onApply} onNewDraft={onNewDraft} onGo={onGo} />
+        </div>
       </div>
     </>
+  );
+}
+
+const shortJson = (v: unknown) => { const t = JSON.stringify(v); return t.length > 40 ? `${t.slice(0, 39)}…` : t; };
+
+/**
+ * The settings the client knows that the text does not have (an older file): each can be added, those with a default
+ * the client takes all at once. Not warnings: the client uses its default for each.
+ */
+function NotInFile({ file, text, fallback, onApply, onNewDraft, onGo }: {
+  file: ConfigFile; text: string; fallback: RefObject<HTMLHeadingElement | null>;
+  onApply: DocumentProps['onApply']; onNewDraft: DocumentProps['onNewDraft']; onGo: DocumentProps['onGo'];
+}) {
+  const entries = useMemo(() => missing(file, text), [file, text]);
+  const list = useRef<HTMLUListElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  if (!entries.length) return null;
+  const catalogue = CATALOGUES[file];
+  const writable = entries.filter((m) => m.writable);
+  // The pressed entry goes away: focus goes to the next entry's Add, else this heading, else (none left) the Checks heading.
+  const focusAfter = (pressed: Element | null, left: number) => {
+    const items = [...(list.current?.children ?? [])];
+    const next = items[items.findIndex((li) => li.contains(pressed)) + 1]?.querySelectorAll('button')[1];
+    (next ?? (left ? heading.current : fallback.current))?.focus();
+  };
+  const add = (m: (typeof entries)[number], pressed: Element) => {
+    const where = pathText(m.path);
+    const next = m.writable ? addedKey(file, text, m.path, m.pattern) : null;
+    if (next === null) {
+      onNewDraft(keyDraft(file, m.path, m.pattern), `A value for ${where} is in the Setting panel: check it, then Insert.`);
+      return;
+    }
+    focusAfter(pressed, entries.length - 1);
+    onApply(next, m.path, false, `Added ${where} with its default to ${file}.`);
+  };
+  const addAll = () => {
+    const all = addDefaults(file, text);
+    (all.left.length ? heading.current : fallback.current)?.focus();
+    // The first writable one always goes in: it is checked against this same text.
+    onApply(all.text, writable[0].path, false,
+      `Added ${count(all.added.length, 'setting')} with ${all.added.length === 1 ? 'its default' : 'their defaults'} to ${file}: ${all.added.join(', ')}.${all.left.length ? ` Left for you: ${all.left.join(', ')}.` : ''}`);
+  };
+  return (
+    <div className="cfg-missing">
+      <h3 ref={heading} tabIndex={-1}>Not in this file ({entries.length})</h3>
+      <p className="muted">
+        Settings the client knows that this file does not have: the client uses its default for each. Adding one writes that
+        default into the file, which then no longer follows a later change of the default.
+      </p>
+      <ul className="cfg-children" ref={list}>
+        {entries.map((m) => {
+          const where = pathText(m.path);
+          const up = m.path.slice(0, -1);
+          return (
+            <li key={where}>
+              <span><code>{where}</code> <span className="muted">{m.writable ? <>default <code>{shortJson(catalogue[m.pattern].default)}</code></> : 'needs your input'}</span></span>
+              <span className="cfg-row-actions">
+                <Button className="btn" aria-label={`Go to ${pathText(up) || file}, which ${where} belongs to`} onPress={() => onGo(up)}>Go to</Button>
+                <Button className="btn" aria-label={`Add ${where}`} onPress={(e) => add(m, e.target)}>Add</Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="cfg-actions">
+        <Button className="btn" isDisabled={!writable.length} onPress={addAll}>Add all with defaults</Button>
+      </div>
+    </div>
   );
 }

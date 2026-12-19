@@ -8,6 +8,8 @@ const PAGE = '/configurator.html';
 const tab = (page: Page, file: string) => page.getByRole('tab', { name: file });
 const text = (page: Page, file: string) => page.getByRole('textbox', { name: `Text of ${file}` });
 const checks = (page: Page) => page.getByRole('tabpanel').locator('.cfg-check');
+/** The client warnings and model references, not the settings the file does not have. */
+const findings = (page: Page) => checks(page).locator('.cfg-findings').getByRole('listitem');
 
 async function choose(page: Page, button: string, files: { name: string; mimeType: string; buffer: Buffer }[]) {
   const chooser = page.waitForEvent('filechooser');
@@ -59,7 +61,7 @@ test('an uploaded config downloaded without changes is the same file, byte for b
   // A byte order mark, CRLF line ends, tabs, non-ASCII text and no newline at the end.
   const original = Buffer.from('\uFEFF{\r\n\t"appName": "Arkiv åäö",\r\n\t"languages": ["sv"]\r\n}', 'utf8');
   await choose(page, 'Upload…', [{ name: 'app.config.json', mimeType: 'application/json', buffer: original }]);
-  await expect(page.getByRole('status').first()).toHaveText('app.config.json: loaded app.config.json.');
+  await expect(page.getByRole('status').first()).toHaveText('app.config.json: loaded app.config.json. 15 settings the client knows are not in it: see "Not in this file".');
   await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
   expect((await download(page)).equals(original)).toBe(true);
 });
@@ -71,7 +73,7 @@ test('a broken JSON text shows the syntax error', async ({ page }) => {
   await expect(checks(page).locator('.field-error')).toContainText(/^Syntax error: .*JSON/);
   await text(page, 'app.config.json').fill('{ "appName": 7 }');
   await expect(checks(page).getByRole('status')).toHaveText('1 warning.');
-  await expect(checks(page).getByRole('listitem')).toHaveText(['appName expected a non-empty string']);
+  await expect(findings(page)).toHaveText(['appName expected a non-empty string']);
 });
 
 test('a config that names a property missing from the uploaded models warns with the name and where it is used', async ({ page }) => {
@@ -79,7 +81,7 @@ test('a config that names a property missing from the uploaded models warns with
   await text(page, 'app.config.json').fill(JSON.stringify({
     listings: { columns: [{ property: 'acme:caseNumber' }, { property: 'acme:missing' }], exclude: { aspects: ['acme:reviewable'] } },
   }));
-  const items = checks(page).getByRole('listitem');
+  const items = findings(page);
   await expect(items).toHaveText([
     'listings.columns[0].property "acme:caseNumber": no model with prefix "acme" is loaded',
     'listings.columns[1].property "acme:missing": no model with prefix "acme" is loaded',
@@ -112,14 +114,14 @@ test('read from repository adds the repository classes; without a session it say
   await page.goto(PAGE);
   await tab(page, 'forms.config.json').click();
   await text(page, 'forms.config.json').fill('{ "aspects": { "addable": ["loftux:dates", "loftux:nope"] } }');
-  await expect(checks(page).getByRole('listitem')).toHaveText([
+  await expect(findings(page)).toHaveText([
     'aspects.addable[0] "loftux:dates": no model with prefix "loftux" is loaded',
     'aspects.addable[1] "loftux:nope": no model with prefix "loftux" is loaded',
   ]);
   await page.getByRole('button', { name: 'Read from repository' }).click();
   await expect(page.getByRole('status').first()).toHaveText(/^Read \d+ types, \d+ aspects from the repository\.$/);
   await expect(page.getByRole('region', { name: 'Models' }).getByRole('listitem').nth(1)).toHaveText(/^From the repository: /);
-  await expect(checks(page).getByRole('listitem')).toHaveText(['aspects.addable[1] "loftux:nope" is not an aspect of the loaded models']);
+  await expect(findings(page)).toHaveText(['aspects.addable[1] "loftux:nope" is not an aspect of the loaded models']);
 
   // The model browser lists them with their properties.
   await page.getByRole('searchbox', { name: 'Filter types and aspects' }).fill('loftux:dates');
@@ -188,4 +190,612 @@ test('removing a model moves focus to the next Remove button, then to Upload mod
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Upload model files…' })).toBeFocused();
   await expect(page.getByRole('status').first()).toHaveText('Removed second.xml.');
+});
+
+// The setting panel: it follows the text cursor and writes into the text.
+
+const panel = (page: Page) => page.getByRole('tabpanel').getByRole('region', { name: 'Setting' });
+const settingHeading = (page: Page) => panel(page).getByRole('heading', { level: 4 });
+
+/** Puts the text cursor `delta` characters into the first `needle`, then moves it with the keys as a user would. */
+async function cursorAt(page: Page, file: string, needle: string, delta = 1) {
+  await text(page, file).evaluate((el: HTMLTextAreaElement, [n, d]) => {
+    const i = el.value.indexOf(n as string) + (d as number);
+    el.focus();
+    el.setSelectionRange(i, i);
+  }, [needle, delta] as const);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+}
+
+async function startFromDefaults(page: Page, file = 'app.config.json') {
+  await page.goto(PAGE);
+  if (file !== 'app.config.json') await tab(page, file).click();
+  await page.getByRole('button', { name: 'Start from defaults' }).click();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  return text(page, file).inputValue();
+}
+
+test('the cursor in "appName" shows its explanation and its value; typing a name changes only that value', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await expect(settingHeading(page)).toHaveText('appName');
+  await expect(panel(page)).toContainText('The name in the header, the login heading and the browser tab title');
+  const field = panel(page).getByRole('textbox', { name: 'appName' });
+  await expect(field).toHaveValue('Armanium');
+  await field.fill('Archive');
+  await expect(text(page, 'app.config.json')).toHaveValue(before.replace('"appName": "Armanium"', '"appName": "Archive"'));
+  // Typing key by key: the field keeps the focus and the text follows.
+  await field.pressSequentially(' 2');
+  await expect(field).toBeFocused();
+  await expect(text(page, 'app.config.json')).toHaveValue(before.replace('"appName": "Armanium"', '"appName": "Archive 2"'));
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('a setting that is not set is added from its object, where the client reads it; a switch turns it off', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{\n  "appName": "x",\n  "roots": {}\n}');
+  await cursorAt(page, 'app.config.json', '{}');
+  await expect(settingHeading(page)).toHaveText('roots');
+  const settings = panel(page).getByRole('list', { name: 'Settings of roots' }).getByRole('listitem');
+  await expect(settings).toHaveText(['sharedFiles not setAdd', 'myFiles not setAdd']);
+  await panel(page).getByRole('button', { name: 'Add myFiles' }).click();
+  await expect(text(page, 'app.config.json')).toHaveValue('{\n  "appName": "x",\n  "roots": {\n    "myFiles": true\n  }\n}');
+  // The panel moves to the new setting; the focus to its heading, as the pressed button is gone.
+  await expect(settingHeading(page)).toHaveText('roots.myFiles');
+  await expect(settingHeading(page)).toBeFocused();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  const toggle = panel(page).getByRole('switch', { name: 'myFiles' });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect(toggle).toBeFocused();
+  await expect(text(page, 'app.config.json')).toHaveValue('{\n  "appName": "x",\n  "roots": {\n    "myFiles": false\n  }\n}');
+});
+
+test('a switch: onlineEdit.enabled, reached from its object', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"onlineEdit"');
+  await expect(settingHeading(page)).toHaveText('onlineEdit');
+  await panel(page).getByRole('button', { name: 'Go to enabled' }).click();
+  await expect(settingHeading(page)).toHaveText('onlineEdit.enabled');
+  await panel(page).getByRole('switch', { name: 'enabled' }).check();
+  await expect(text(page, 'app.config.json')).toHaveValue(before.replace('"onlineEdit": {\n    "enabled": false', '"onlineEdit": {\n    "enabled": true'));
+  // The text area's selection is the value, and the focus stayed in the panel.
+  expect(await text(page, 'app.config.json').evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe('true');
+  await expect(panel(page).getByRole('switch', { name: 'enabled' })).toBeFocused();
+});
+
+test('a text per language: one field per language, an empty one removes its key', async ({ page }) => {
+  await startFromDefaults(page, 'forms.config.json');
+  await cursorAt(page, 'forms.config.json', '"General"');
+  await expect(settingHeading(page)).toHaveText('groups[0].label');
+  await expect(panel(page).getByRole('group', { name: 'label' }).getByRole('textbox')).toHaveCount(3);
+  await panel(page).getByRole('textbox', { name: 'Svenska (sv)' }).fill('Allmän');
+  await panel(page).getByRole('textbox', { name: 'Português (Brasil) (pt-BR)' }).fill('');
+  await expect(panel(page).getByRole('textbox', { name: 'Português (Brasil) (pt-BR)' })).toBeFocused();
+  const value = JSON.parse(await text(page, 'forms.config.json').inputValue());
+  expect(value.groups[0].label).toEqual({ en: 'General', sv: 'Allmän' });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('a list of texts: upload.exclude, add and remove an entry', async ({ page }) => {
+  await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"thumbs.db"');
+  await expect(settingHeading(page)).toHaveText('upload.exclude');
+  await panel(page).getByRole('textbox', { name: 'New entry' }).fill('.exe');
+  await panel(page).getByRole('button', { name: 'Add entry' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Entry 4' })).toHaveValue('.exe');
+  await panel(page).getByRole('button', { name: 'Remove entry 1' }).click();
+  const upload = () => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).upload);
+  await expect.poll(upload).toEqual({ exclude: ['desktop.ini', 'thumbs.db', '.exe'], maxSizeMb: null });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('a list of objects: add a listing column, choose its property from the models, pick its views', async ({ page }) => {
+  await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"columns"');
+  await expect(settingHeading(page)).toHaveText('listings.columns');
+  const before = await text(page, 'app.config.json').inputValue();
+  // A draft: nothing is written until the client takes it.
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  await expect(settingHeading(page)).toHaveText('New item in listings.columns');
+  await expect(settingHeading(page)).toBeFocused();
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toBeDisabled();
+  await expect(panel(page)).toContainText('listings.columns[0] needs "property" as a prefixed name (prefix:name)');
+  const property = panel(page).getByRole('combobox', { name: 'property (required)' });
+  await property.pressSequentially('cm:auth');
+  await page.getByRole('option', { name: /^cm:author( |$)/ }).click();
+  await expect(property).toHaveValue('cm:author');
+  await expect(panel(page).getByRole('checkbox', { name: 'list' })).toBeChecked();
+  await panel(page).getByRole('checkbox', { name: 'grid' }).check();
+  expect(await text(page, 'app.config.json').inputValue()).toBe(before);
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect(settingHeading(page)).toHaveText('listings.columns[0]');
+  await expect(settingHeading(page)).toBeFocused();
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.columns)).toEqual([{ property: 'cm:author', views: ['list', 'grid'] }]);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect(findings(page)).toHaveCount(0);
+});
+
+test('forms file: add a property to a group', async ({ page }) => {
+  await startFromDefaults(page, 'forms.config.json');
+  await cursorAt(page, 'forms.config.json', '"properties"');
+  await expect(settingHeading(page)).toHaveText('groups[0].properties');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  await panel(page).getByRole('combobox', { name: 'name (required)' }).pressSequentially('cm:publish');
+  await page.getByRole('option', { name: /^cm:publisher( |$)/ }).click();
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect(settingHeading(page)).toHaveText('groups[0].properties[3]');
+  await expect.poll(() => text(page, 'forms.config.json').inputValue().then((t) => JSON.parse(t).groups[0].properties[3])).toEqual({ name: 'cm:publisher' });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('Remove takes the key out: the client falls back to the default', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"logoText"');
+  await panel(page).getByRole('button', { name: 'Remove logoText' }).click();
+  await expect(text(page, 'app.config.json')).toHaveValue(before.replace('  "logoText": "A",\n', ''));
+  await expect(panel(page)).toContainText('Not set (default: "A").');
+  await expect(settingHeading(page)).toBeFocused();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await panel(page).getByRole('button', { name: 'Add logoText' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'logoText' })).toHaveValue('A');
+});
+
+test('with a syntax error the panel still explains the setting at the cursor, with its inputs off', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{ "appName": "x", "logoText": ');
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await expect(settingHeading(page)).toHaveText('appName');
+  await expect(panel(page)).toContainText('The name in the header');
+  await expect(panel(page)).toContainText('The text is not valid JSON: fix the syntax error first. The inputs are off until then.');
+  await expect(panel(page).getByRole('textbox', { name: 'appName' })).toBeDisabled();
+});
+
+test('keyboard only: from the text to the panel with Tab, and a value changed', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await text(page, 'app.config.json').focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home');
+  await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(settingHeading(page)).toHaveText('appName');
+  await page.keyboard.press('Tab');
+  const field = panel(page).getByRole('textbox', { name: 'appName' });
+  await expect(field).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Keys');
+  await expect(field).toBeFocused();
+  await expect(text(page, 'app.config.json')).toHaveValue(before.replace('"appName": "Armanium"', '"appName": "Keys"'));
+});
+
+test('an uploaded file edited through the panel keeps every untouched byte, and nothing is stored', async ({ page }) => {
+  await page.goto(PAGE);
+  const before = await stored(page);
+  const original = '\uFEFF{\r\n\t"appName": "Arkiv åäö",\r\n\t"languages": ["sv"]\r\n}';
+  await choose(page, 'Upload…', [{ name: 'app.config.json', mimeType: 'application/json', buffer: Buffer.from(original, 'utf8') }]);
+  await expect(page.getByRole('status').first()).toHaveText('app.config.json: loaded app.config.json. 15 settings the client knows are not in it: see "Not in this file".');
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await panel(page).getByRole('textbox', { name: 'appName' }).fill('Nytt');
+  await cursorAt(page, 'app.config.json', '{');
+  await expect(settingHeading(page)).toHaveText('app.config.json');
+  await panel(page).getByRole('button', { name: 'Add logoText' }).click();
+  await cursorAt(page, 'app.config.json', '{');
+  await panel(page).getByRole('button', { name: 'Add rules' }).click();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  const expected = '\uFEFF{\r\n\t"appName": "Nytt",\r\n\t"languages": ["sv"],\r\n\t"logoText": "A",\r\n\t"rules": { "enabled": true }\r\n}';
+  expect((await download(page)).equals(Buffer.from(expected, 'utf8'))).toBe(true);
+  expect(await stored(page)).toEqual(before);
+  expect(new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash).toBe(PAGE);
+});
+
+test('the setting panel has no axe violations in its states', async ({ page }) => {
+  await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '{', 0);
+  await expect(settingHeading(page)).toHaveText('app.config.json');
+  expect((await axe(page)).violations).toEqual([]);
+  await cursorAt(page, 'app.config.json', '"columns"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  // The draft, with the client's reason beside Insert.
+  expect((await axe(page)).violations).toEqual([]);
+  await panel(page).getByRole('combobox', { name: 'property (required)' }).pressSequentially('cm:ti');
+  await expect(page.locator('.combo-popover')).toBeVisible();
+  // While the list is open the library hides the rest of the page (aria-hidden); checked once it is closed.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.combo-popover')).toHaveCount(0);
+  expect((await axe(page)).violations).toEqual([]);
+  await panel(page).getByRole('button', { name: 'Cancel' }).click();
+  for (const needle of ['"languages"', '"thumbs.db"', '"maxSizeMb"', '"defaultLanguage"', '"theme"']) {
+    await cursorAt(page, 'app.config.json', needle);
+    await expect(settingHeading(page)).toHaveText(JSON.parse(needle) === 'thumbs.db' ? 'upload.exclude' : JSON.parse(needle) === 'maxSizeMb' ? 'upload.maxSizeMb' : JSON.parse(needle));
+    expect((await axe(page)).violations).toEqual([]);
+  }
+  await tab(page, 'forms.config.json').click();
+  await page.getByRole('button', { name: 'Start from defaults' }).click();
+  await cursorAt(page, 'forms.config.json', '"General"');
+  expect((await axe(page)).violations).toEqual([]);
+  await text(page, 'forms.config.json').fill('{ "groups": [ { "id": ');
+  await cursorAt(page, 'forms.config.json', '"id"');
+  await expect(panel(page)).toContainText('fix the syntax error first');
+  expect((await axe(page)).violations).toEqual([]);
+});
+
+// Review repairs: the client's parser decides what the panel writes.
+
+test('a new facet is a draft: the first type not used is chosen, a duplicate is refused with the client\'s reason, Cancel writes nothing', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"searchFacets"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  const type = panel(page).getByRole('combobox', { name: 'type (required)' });
+  await expect(type).toHaveValue('field');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toBeDisabled();
+  await expect(panel(page)).toContainText('searchFacets[5] a field facet needs a property name in "field"');
+  await type.selectOption('site');
+  await expect(panel(page)).toContainText('searchFacets[5] duplicate facet "site"');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toBeDisabled();
+  await panel(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(settingHeading(page)).toHaveText('searchFacets');
+  await expect(settingHeading(page)).toBeFocused();
+  expect(await text(page, 'app.config.json').inputValue()).toBe(before);
+});
+
+test('a theme entry needs a key the client takes', async ({ page }) => {
+  await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"theme"');
+  await panel(page).getByRole('button', { name: 'Add entry' }).click();
+  await panel(page).getByRole('textbox', { name: 'Key' }).fill('header-bg');
+  await panel(page).getByRole('textbox', { name: 'Value' }).fill('#003300');
+  await expect(panel(page)).toContainText('theme.header-bg only CSS custom properties (--name) with string values are accepted');
+  await panel(page).getByRole('textbox', { name: 'Key' }).fill('--header-bg');
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).theme)).toEqual({ '--header-bg': '#003300' });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('an input the client would refuse is not written: the typing stays, marked with the client\'s reason', async ({ page }) => {
+  const before = await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"maxSizeMb"');
+  const size = panel(page).getByRole('textbox', { name: 'maxSizeMb' });
+  await size.fill('0');
+  await size.press('Tab');
+  await expect(size).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel(page)).toContainText('upload.maxSizeMb expected a positive number of megabytes or null');
+  expect(await text(page, 'app.config.json').inputValue()).toBe(before);
+  await size.fill('5');
+  await size.press('Tab');
+  await expect.poll(() => text(page, 'app.config.json').inputValue()).toBe(before.replace('"maxSizeMb": null', '"maxSizeMb": 5'));
+
+  await cursorAt(page, 'app.config.json', '"appName"');
+  const name = panel(page).getByRole('textbox', { name: 'appName' });
+  await name.fill('');
+  await expect(name).toHaveValue('');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAccessibleDescription('appName expected a non-empty string');
+  await expect(text(page, 'app.config.json')).toHaveValue(/"appName": "Armanium"/);
+  await name.pressSequentially('A');
+  await expect(text(page, 'app.config.json')).toHaveValue(/"appName": "A",/);
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+
+  await cursorAt(page, 'app.config.json', '"thumbs.db"');
+  const entry = panel(page).getByRole('textbox', { name: 'Entry 3' });
+  await entry.fill('');
+  await expect(entry).toHaveAttribute('aria-invalid', 'true');
+  await expect(text(page, 'app.config.json')).toHaveValue(/"thumbs.db"/);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
+test('a required label keeps at least one language', async ({ page }) => {
+  await page.goto(PAGE);
+  const original = '{\n  "searchFacets": [{ "type": "field", "field": "cm:author", "label": { "en": "Author" } }]\n}';
+  await text(page, 'app.config.json').fill(original);
+  await cursorAt(page, 'app.config.json', '"Author"');
+  const english = panel(page).getByRole('textbox', { name: 'English (en)' });
+  await english.fill('');
+  await expect(english).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel(page)).toContainText('searchFacets[0] a field facet needs "label" with a text per language');
+  expect(await text(page, 'app.config.json').inputValue()).toBe(original);
+});
+
+test('a key the object has twice: the cursor on the first says the client ignores it; the inputs edit the last', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{ "appName": "first", "appName": "second" }');
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await expect(panel(page)).toContainText('the client reads only the last one and ignores this one');
+  await expect(panel(page).getByRole('textbox', { name: 'appName' })).toHaveValue('second');
+  await cursorAt(page, 'app.config.json', '"appName": "second"');
+  await expect(panel(page)).not.toContainText('ignores this one');
+});
+
+// The model browser inserts names where the cursor is.
+
+const browser = (page: Page) => page.getByRole('region', { name: 'Model browser' });
+async function chooseClass(page: Page, name: string) {
+  await page.getByRole('searchbox', { name: 'Filter types and aspects' }).fill(name);
+  await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
+}
+async function withModel(page: Page, file = 'app.config.json') {
+  await startFromDefaults(page, file);
+  await choose(page, 'Upload model files…', [MODEL_XML]);
+  await expect(page.getByRole('region', { name: 'Models' }).getByRole('listitem')).toHaveCount(2);
+}
+
+test('Add as column: a draft with the name and its English label; inserted, it is clean', async ({ page }) => {
+  await withModel(page);
+  await cursorAt(page, 'app.config.json', '"columns"');
+  await expect(browser(page)).toContainText('Inserts into listings.columns (properties) of app.config.json.');
+  await chooseClass(page, 'acme:caseFolder');
+  await expect(browser(page).getByRole('button', { name: 'Add as column acme:caseFolder' })).toHaveCount(0);
+  await browser(page).getByRole('button', { name: 'Add as column acme:caseNumber' }).click();
+  await expect(settingHeading(page)).toHaveText('New item in listings.columns');
+  await expect(panel(page).getByRole('combobox', { name: 'property (required)' })).toHaveValue('acme:caseNumber');
+  await expect(panel(page).getByRole('textbox', { name: 'English (en)' })).toHaveValue('Case number');
+  await expect(panel(page).getByRole('textbox', { name: 'Svenska (sv)' })).toHaveValue('');
+  await panel(page).getByRole('button', { name: 'Copy to all languages' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Svenska (sv)' })).toHaveValue('Case number');
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('Inserted listings.columns[0] into app.config.json.');
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.columns)).toEqual([
+    { property: 'acme:caseNumber', label: { en: 'Case number', sv: 'Case number', 'pt-BR': 'Case number' }, appliesTo: ['acme:caseFolder'] },
+  ]);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect(findings(page)).toHaveCount(0);
+
+  // On the column's property: Use here.
+  await cursorAt(page, 'app.config.json', '"acme:caseNumber"');
+  await expect(browser(page)).toContainText('Inserts into listings.columns[0].property (properties)');
+  const use = browser(page).getByRole('button', { name: 'Use here acme:keywords' });
+  await use.click();
+  await expect(use).toBeFocused();
+  await expect(page.getByRole('status').first()).toHaveText('Inserted acme:keywords into listings.columns[0].property of app.config.json.');
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.columns[0].property)).toBe('acme:keywords');
+  expect(await text(page, 'app.config.json').evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe('"acme:keywords"');
+});
+
+test('forms: an aspect becomes a group with its properties; a property goes into a group', async ({ page }) => {
+  await withModel(page, 'forms.config.json');
+  await cursorAt(page, 'forms.config.json', '"groups"');
+  await chooseClass(page, 'acme:reviewable');
+  await expect(browser(page).getByRole('button', { name: 'Add as group acme:reviewDate' })).toHaveCount(0);
+  await browser(page).getByRole('button', { name: 'Add as group acme:reviewable' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'id (required)' })).toHaveValue('reviewable');
+  await expect(panel(page).getByRole('textbox', { name: 'English (en)' })).toHaveValue('Reviewable');
+  expect((await axe(page)).violations).toEqual([]);
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect.poll(() => text(page, 'forms.config.json').inputValue().then((t) => JSON.parse(t).groups[1])).toEqual(
+    { id: 'reviewable', label: { en: 'Reviewable' }, appliesTo: ['acme:reviewable'], properties: [{ name: 'acme:reviewDate' }] });
+
+  await cursorAt(page, 'forms.config.json', '"properties"');
+  await chooseClass(page, 'acme:caseFolder');
+  // At once: the cursor counts as soon as the focus leaves the text.
+  await browser(page).getByRole('button', { name: 'Add to this group acme:caseNumber' }).click();
+  await expect(settingHeading(page)).toHaveText('New item in groups[0].properties');
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect.poll(() => text(page, 'forms.config.json').inputValue().then((t) => JSON.parse(t).groups[0].properties[3])).toEqual({ name: 'acme:caseNumber' });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect(findings(page)).toHaveCount(0);
+});
+
+test('hidden: a name is appended, then "Already in the list"; a kind it does not take has no button', async ({ page }) => {
+  await withModel(page, 'forms.config.json');
+  await cursorAt(page, 'forms.config.json', '"hidden"');
+  await chooseClass(page, 'acme:caseFolder');
+  await expect(browser(page).getByRole('button', { name: /^Add .* acme:caseFolder$/ })).toHaveCount(0);
+  await expect(browser(page).getByRole('button', { name: 'Add to hidden acme:owner' })).toBeVisible();
+  await browser(page).getByRole('button', { name: 'Add to hidden acme:caseNumber' }).click();
+  await expect(browser(page).getByRole('row', { name: /acme:caseNumber/ })).toContainText('Already in the list');
+  await expect(browser(page).getByRole('button', { name: 'Copy name acme:caseNumber' })).toBeFocused();
+  await expect(page.getByRole('status').first()).toHaveText('Inserted acme:caseNumber into hidden of forms.config.json.');
+  await expect.poll(() => text(page, 'forms.config.json').inputValue().then((t) => JSON.parse(t).hidden)).toEqual(['acme:caseNumber']);
+  // The cursor where no name goes: none is offered.
+  await cursorAt(page, 'forms.config.json', '{', 0);
+  await expect(browser(page)).toContainText('The place at the cursor in forms.config.json takes no model names');
+  await expect(browser(page).getByRole('button', { name: /^(Add|Use)/ })).toHaveCount(0);
+});
+
+test('keyboard only: insert a name from the model browser', async ({ page }) => {
+  await withModel(page, 'forms.config.json');
+  await cursorAt(page, 'forms.config.json', '"addable"');
+  await page.getByRole('searchbox', { name: 'Filter types and aspects' }).focus();
+  await page.keyboard.type('acme:reviewable');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  const target = 'Add to addable acme:reviewable';
+  for (let i = 0; i < 10 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) !== target; i++) await page.keyboard.press('Tab');
+  await expect(browser(page).getByRole('button', { name: target })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => text(page, 'forms.config.json').inputValue().then((t) => JSON.parse(t).aspects.addable)).toEqual(['acme:reviewable']);
+  await expect(browser(page).getByRole('button', { name: 'Copy name acme:reviewable' })).toBeFocused();
+});
+
+test('an insert into an uploaded file keeps every other byte, and nothing is stored', async ({ page }) => {
+  await page.goto(PAGE);
+  const before = await stored(page);
+  await tab(page, 'forms.config.json').click();
+  const original = '\uFEFF{\r\n\t"hidden": [\r\n\t],\r\n\t"aspects": { "addable": [] }\r\n}';
+  await choose(page, 'Upload…', [{ name: 'forms.config.json', mimeType: 'application/json', buffer: Buffer.from(original, 'utf8') }]);
+  await expect(page.getByRole('status').first()).toHaveText('forms.config.json: loaded forms.config.json. 2 settings the client knows are not in it: see "Not in this file".');
+  await choose(page, 'Upload model files…', [MODEL_XML]);
+  await cursorAt(page, 'forms.config.json', '"hidden"');
+  await chooseClass(page, 'acme:caseFolder');
+  await browser(page).getByRole('button', { name: 'Add to hidden acme:caseNumber' }).click();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  const expected = '\uFEFF{\r\n\t"hidden": [\r\n\t\t"acme:caseNumber"\r\n\t],\r\n\t"aspects": { "addable": [] }\r\n}';
+  expect((await download(page)).equals(Buffer.from(expected, 'utf8'))).toBe(true);
+  expect(await stored(page)).toEqual(before);
+});
+
+// Repair round 2: a draft belongs to one text; every write goes through the guard.
+
+const status = (page: Page) => page.getByRole('status').first();
+const TWO_GROUPS = JSON.stringify({ groups: [
+  { id: 'a', label: { en: 'A' }, appliesTo: ['cm:content'], properties: [{ name: 'cm:name' }] },
+  { id: 'b', label: { en: 'B' }, appliesTo: ['cm:content'], properties: [{ name: 'cm:title' }] },
+] }, null, 2);
+
+test('a draft is discarded when its text changes: an earlier group deleted in the text', async ({ page }) => {
+  await page.goto(PAGE);
+  await tab(page, 'forms.config.json').click();
+  await text(page, 'forms.config.json').fill(TWO_GROUPS);
+  await cursorAt(page, 'forms.config.json', '"cm:title"');
+  await panel(page).getByRole('button', { name: 'Up to groups[1].properties[0]' }).click();
+  await panel(page).getByRole('button', { name: 'Up to groups[1].properties' }).click();
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  await panel(page).getByRole('combobox', { name: 'name (required)' }).fill('cm:description');
+  await page.keyboard.press('Escape');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toBeEnabled();
+  // Group a goes: groups[1] is no longer group b.
+  const onlyB = JSON.stringify({ groups: [JSON.parse(TWO_GROUPS).groups[1]] }, null, 2);
+  await text(page, 'forms.config.json').fill(onlyB);
+  await expect(status(page)).toHaveText('Draft discarded: the text changed.');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toHaveCount(0);
+  expect(await text(page, 'forms.config.json').inputValue()).toBe(onlyB);
+});
+
+test('a draft is discarded by an upload and by Start from defaults; another tab keeps its own', async ({ page }) => {
+  await page.goto(PAGE);
+  await choose(page, 'Upload…', [{ name: 'app.config.json', mimeType: 'application/json', buffer: Buffer.from('{ "searchFacets": [] }') }]);
+  await expect(status(page)).toHaveText('app.config.json: loaded app.config.json. 16 settings the client knows are not in it: see "Not in this file".');
+  await cursorAt(page, 'app.config.json', '"searchFacets"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  // The forms tab has no draft; back on this one, the draft is still there.
+  await tab(page, 'forms.config.json').click();
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toHaveCount(0);
+  await tab(page, 'app.config.json').click();
+  await expect(settingHeading(page)).toHaveText('New item in searchFacets');
+  await page.getByRole('button', { name: 'Start from defaults' }).click();
+  await expect(status(page)).toHaveText('app.config.json: started from the defaults. Draft discarded: the text changed.');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toHaveCount(0);
+
+  await cursorAt(page, 'app.config.json', '"searchFacets"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  await choose(page, 'Upload…', [{ name: 'app.config.json', mimeType: 'application/json', buffer: Buffer.from('{}') }]);
+  await expect(status(page)).toHaveText('app.config.json: loaded app.config.json. 17 settings the client knows are not in it: see "Not in this file". Draft discarded: the text changed.');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toHaveCount(0);
+});
+
+test('Remove that the client would refuse is not done; the reason is at the button', async ({ page }) => {
+  await page.goto(PAGE);
+  const facet = '{\n  "searchFacets": [{ "type": "field", "field": "cm:author", "label": { "en": "Author" } }],\n  "auth": { "type": "oidc", "oidc": { "issuer": "https://idp.example.com", "clientId": "c" } }\n}';
+  await text(page, 'app.config.json').fill(facet);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await cursorAt(page, 'app.config.json', '"field":');
+  const removeField = panel(page).getByRole('button', { name: 'Remove field' });
+  await removeField.click();
+  await expect(panel(page).getByRole('alert')).toHaveText('Not changed: searchFacets[0] a field facet needs a property name in "field".');
+  await expect(removeField).toHaveAccessibleDescription('Not changed: searchFacets[0] a field facet needs a property name in "field".');
+  await cursorAt(page, 'app.config.json', '"oidc":');
+  await panel(page).getByRole('button', { name: 'Remove oidc' }).click();
+  await expect(panel(page).getByRole('alert')).toHaveText('Not changed: auth "oidc.issuer" must be an https URL (http only for localhost).');
+  expect(await text(page, 'app.config.json').inputValue()).toBe(facet);
+});
+
+test('list entries follow the list: refused text in an entry is dropped, and said, when the list changes', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill('{ "listings": { "exclude": { "types": ["cm:a", "cm:b", "cm:c"] } } }');
+  await cursorAt(page, 'app.config.json', '"types"');
+  const second = panel(page).getByRole('combobox', { name: 'Entry 2' });
+  await second.fill('bad');
+  await page.keyboard.press('Escape');
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await panel(page).getByRole('button', { name: 'Remove entry 1' }).click();
+  await expect(panel(page).getByRole('combobox', { name: 'Entry 1' })).toHaveValue('cm:b');
+  await expect(second).toHaveValue('cm:c');
+  await expect(second).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(status(page)).toHaveText(/^Not written to listings\.exclude\.types\[1\]: /);
+  await second.fill('cm:d');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.exclude.types)).toEqual(['cm:b', 'cm:d']);
+  await panel(page).getByRole('button', { name: 'Remove entry 2' }).click();
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.exclude.types)).toEqual(['cm:b']);
+});
+
+test('refused text left behind is said once: the cursor moves on', async ({ page }) => {
+  await startFromDefaults(page);
+  await cursorAt(page, 'app.config.json', '"appName"');
+  await panel(page).getByRole('textbox', { name: 'appName' }).fill('');
+  await expect(status(page)).toHaveText('app.config.json: started from the defaults.');
+  await cursorAt(page, 'app.config.json', '"logoUrl"');
+  await expect(settingHeading(page)).toHaveText('logoUrl');
+  await expect(status(page)).toHaveText('Not written to appName: appName expected a non-empty string.');
+});
+
+test('a draft from the model browser over a draft with typed content says it replaced it', async ({ page }) => {
+  await withModel(page);
+  await cursorAt(page, 'app.config.json', '"columns"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  await chooseClass(page, 'acme:caseFolder');
+  // An untouched draft goes without a word.
+  await browser(page).getByRole('button', { name: 'Add as column acme:keywords' }).click();
+  await expect(status(page)).toHaveText('A new item for listings.columns is in the Setting panel: check it, then Insert.');
+  await panel(page).getByRole('textbox', { name: 'English (en)' }).fill('Words');
+  await browser(page).getByRole('button', { name: 'Add as column acme:caseNumber' }).click();
+  await expect(status(page)).toHaveText('A new item for listings.columns is in the Setting panel: check it, then Insert. It replaced the draft that was open.');
+  await expect(panel(page).getByRole('combobox', { name: 'property (required)' })).toHaveValue('acme:caseNumber');
+});
+
+test('an older file: the settings it does not have are listed, added one by one or all with their defaults', async ({ page }) => {
+  await page.goto(PAGE);
+  const old = '{\n  "appName": "Old archive",\n  "auth": { "type": "basic" },\n  "upload": {\n    "exclude": [".exe"]\n  }\n}\n';
+  await choose(page, 'Upload…', [{ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(old) }]);
+  await expect(page.getByRole('status').first()).toHaveText('app.config.json: loaded old.json. 15 settings the client knows are not in it: see "Not in this file".');
+  // The upload itself changes nothing, and what is not in the file is not a warning.
+  await expect(text(page, 'app.config.json')).toHaveValue(old);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  const missing = page.getByRole('tabpanel').locator('.cfg-missing');
+  const notice = missing.getByRole('heading', { name: /^Not in this file/ });
+  await expect(notice).toHaveText('Not in this file (15)');
+  const entries = missing.getByRole('listitem');
+  await expect(entries.locator('code').first()).toHaveText('logoText');
+  await expect(entries.filter({ hasText: 'upload.maxSizeMb' })).toContainText('default null');
+  expect((await axe(page)).violations).toEqual([]);
+
+  // Add one: its default is written into its object, it leaves the list, the focus goes to the next entry's Add.
+  await missing.getByRole('button', { name: 'Add upload.maxSizeMb' }).click();
+  await expect(text(page, 'app.config.json')).toHaveValue(old.replace('[".exe"]', '[".exe"],\n    "maxSizeMb": null'));
+  await expect(page.getByRole('status').first()).toHaveText('Added upload.maxSizeMb with its default to app.config.json.');
+  await expect(notice).toHaveText('Not in this file (14)');
+  await expect(missing.getByRole('button', { name: 'Add searchForms' })).toBeFocused();
+
+  // Go to: the Setting panel shows the object the setting belongs to; the status line stays. For the file itself the
+  // text keeps its selection rather than being selected whole.
+  await missing.getByRole('button', { name: 'Go to app.config.json, which logoText belongs to' }).click();
+  await expect(settingHeading(page)).toHaveText('app.config.json');
+  await expect(page.getByRole('status').first()).toHaveText('Added upload.maxSizeMb with its default to app.config.json.');
+  const selection = await text(page, 'app.config.json').evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length]);
+  expect(selection[1] - selection[0]).toBeLessThan(selection[2]);
+
+  // Add all: one change, every one with a default the client takes; with none left the notice goes.
+  const before = await text(page, 'app.config.json').inputValue();
+  await missing.getByRole('button', { name: 'Add all with defaults' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('Added 14 settings with their defaults to app.config.json: logoText, logoUrl, languages, '
+    + 'defaultLanguage, theme, searchFacets, formsConfig, onlineEdit, sites, roots, listings, classification, rules, searchForms.');
+  await expect(missing).toHaveCount(0);
+  await expect(checks(page).getByRole('heading', { name: 'Checks' })).toBeFocused();
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  const after = await text(page, 'app.config.json').inputValue();
+  expect(after.startsWith(before.slice(0, before.lastIndexOf('\n}')))).toBe(true);
+  expect(JSON.parse(after).rules).toEqual({ enabled: true });
+
+  // A required setting without a default needs your input: Add opens the draft of that key in the Setting panel.
+  const oidc = '{ "auth": { "type": "oidc", "oidc": {} } }';
+  await text(page, 'app.config.json').fill(oidc);
+  await expect(entries.filter({ hasText: 'auth.oidc.issuer' })).toContainText('needs your input');
+  await missing.getByRole('button', { name: 'Add auth.oidc.issuer' }).click();
+  await expect(settingHeading(page)).toHaveText('New value for auth.oidc.issuer');
+  await expect(settingHeading(page)).toBeFocused();
+  await expect(page.getByRole('status').first()).toHaveText('A value for auth.oidc.issuer is in the Setting panel: check it, then Insert.');
+  // Another Add over a draft with something typed in it replaces it, and says so.
+  await panel(page).getByRole('textbox', { name: 'Value' }).fill('https://idp.example.com');
+  await missing.getByRole('button', { name: 'Add auth.oidc.clientId' }).click();
+  await expect(settingHeading(page)).toHaveText('New value for auth.oidc.clientId');
+  await expect(page.getByRole('status').first())
+    .toHaveText('A value for auth.oidc.clientId is in the Setting panel: check it, then Insert. It replaced the draft that was open.');
+  await expect(text(page, 'app.config.json')).toHaveValue(oidc);
+  expect((await axe(page)).violations).toEqual([]);
+
+  // Add all with one setting: "its default".
+  const defaults = JSON.parse(await startFromDefaults(page));
+  delete defaults.rules;
+  await text(page, 'app.config.json').fill(JSON.stringify(defaults, null, 2));
+  await missing.getByRole('button', { name: 'Add all with defaults' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('Added 1 setting with its default to app.config.json: rules.');
 });

@@ -103,14 +103,14 @@ export interface SearchFacetConfig {
   label?: Partial<Record<Language, string>>;
 }
 
-const BUILT_IN_FIELDS: Record<Exclude<FacetKind, 'field'>, string> = {
+export const BUILT_IN_FIELDS: Record<Exclude<FacetKind, 'field'>, string> = {
   site: 'SITE',
   fileType: 'content.mimetype',
   creator: 'creator',
   tags: 'TAG',
   modified: 'cm:modified',
 };
-const DEFAULT_FACET_SIZE = 5;
+export const DEFAULT_FACET_SIZE = 5;
 /** The most values the search asks for per facet (see FACET_LIMIT in api/search.ts). */
 export const MAX_FACET_SIZE = 25;
 // A prefixed name as the content model writes it (cm:author, my:status).
