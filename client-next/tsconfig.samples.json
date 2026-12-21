@@ -1,0 +1,5 @@
+{
+  // The extension samples with the rest of src: their declarations (CustomMessages) are part of this program only.
+  "extends": "./tsconfig.json",
+  "exclude": []
+}

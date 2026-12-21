@@ -16,5 +16,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The samples are type-checked on their own (tsconfig.samples.json): their text keys must not count in core or src/custom.
+  "exclude": ["src/extension-samples"]
 }

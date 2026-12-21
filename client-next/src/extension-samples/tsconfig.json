@@ -1,0 +1,4 @@
+{
+  // For editors: the nearest tsconfig.json of a sample file, so it gets the program it is checked in.
+  "extends": "../../tsconfig.samples.json"
+}

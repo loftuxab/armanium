@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import { normalizePath, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // pdf.js fetches cMaps, standard fonts, wasm decoders and ICC profiles on demand and builds the
@@ -29,12 +29,30 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+// Mode `samples` (`npm run dev:samples`, the second run of `npm test`): every import of src/custom/index.ts gets
+// src/extension-samples/index.ts instead, so the client runs with the sample extensions. Core's imports stay as they are.
+function extensionSamples(): Plugin {
+  const customIndex = normalizePath(fileURLToPath(new URL('./src/custom/index.ts', import.meta.url)));
+  const samplesIndex = normalizePath(fileURLToPath(new URL('./src/extension-samples/index.ts', import.meta.url)));
+  return {
+    name: 'extension-samples',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!/custom(\/index(\.ts)?)?$/.test(source)) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved?.id === customIndex ? samplesIndex : null;
+    },
+  };
+}
+
 // The dev proxy keeps everything same-origin; in production the web server in
 // the container proxies /repository the same way.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative paths in the build: the base path is set at runtime by <base href> in index.html.
   base: './',
-  plugins: [react(), pdfjsAssets()],
+  plugins: [react(), pdfjsAssets(), ...(mode === 'samples' ? [extensionSamples()] : [])],
+  // Its own dependency cache, so the samples dev server can run beside the normal one.
+  cacheDir: mode === 'samples' ? 'node_modules/.vite-samples' : undefined,
   optimizeDeps: {
     include: ['@alfresco/js-api'],
   },
@@ -64,4 +82,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
-});
+}));

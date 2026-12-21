@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nProvider as AriaI18nProvider } from 'react-aria-components';
 import { custom } from '../../custom';
+import type { CustomMessages } from '../extensions';
 import { setApiLanguage } from '../api/client';
 import { getConfig } from '../config/config';
 import { readStored, writeStored } from '../storage';
@@ -12,21 +13,55 @@ import { sv } from './sv';
 
 export { LANGUAGE_NAMES, type Language };
 
-const dictionaries: Record<Language, Messages> = {
-  en: { ...en, ...custom.messages.en },
-  sv: { ...sv, ...custom.messages.sv },
-  'pt-BR': { ...ptBR, ...custom.messages['pt-BR'] },
-};
+/** A core text's key, or one a fork adds to `CustomMessages` (src/core/extensions.ts). */
+export type MessageKey = keyof Messages | keyof CustomMessages;
 
-export type Translate = (key: keyof Messages, vars?: Record<string, string>) => string;
+/** The texts of one language: core's (complete), with the fork's overrides and own keys (any may be missing). */
+export type Dictionary = Partial<Record<MessageKey, string>>;
+
+let dictionaries: Record<Language, Dictionary> | undefined;
+
+// Built on first use, not when the module is evaluated: src/custom may import core modules that import this one,
+// and then `custom` is not defined yet while this module is evaluated (an import cycle, issue 18).
+function all(): Record<Language, Dictionary> {
+  return (dictionaries ??= {
+    en: { ...en, ...custom.messages.en },
+    sv: { ...sv, ...custom.messages.sv },
+    'pt-BR': { ...ptBR, ...custom.messages['pt-BR'] },
+  });
+}
+
+export type Translate = (key: MessageKey, vars?: Record<string, string>) => string;
 
 const fill = (text: string, vars?: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, name: string) => vars?.[name] ?? match);
+
+const warned = new Set<string>();
+
+// Own strings only: a key named like an Object.prototype member (`toString`) or a value that is not a string is missing.
+const textIn = (dict: Dictionary, key: string): string | undefined => {
+  const text: unknown = Object.hasOwn(dict, key) ? dict[key as MessageKey] : undefined;
+  return typeof text === 'string' ? text : undefined;
+};
+
+/**
+ * The text of `key` in `language`, else the English text, else the key itself, with `{name}` placeholders filled in.
+ * Only a fork's own key can be missing (core's languages are complete); the development server warns once for each.
+ */
+export function translateIn(dicts: Record<Language, Dictionary>, language: Language, key: MessageKey, vars?: Record<string, string>): string {
+  const own = textIn(dicts[language], key);
+  const text = own ?? textIn(dicts.en, key);
+  if (own === undefined && import.meta.env.DEV && !warned.has(`${language} ${key}`)) {
+    warned.add(`${language} ${key}`);
+    console.warn(`Text "${key}" is missing in ${language}: ${text === undefined ? 'the key' : 'the English text'} is shown.`);
+  }
+  return fill(text ?? key, vars);
+}
 
 // The language in use, for `translateNow`.
 let current: Language | null = null;
 
 /** The translator of the language current now, for what ends after the component that started it has gone. */
-export const translateNow: Translate = (key, vars) => fill(dictionaries[current ?? initialLanguage()][key], vars);
+export const translateNow: Translate = (key, vars) => translateIn(all(), current ?? initialLanguage(), key, vars);
 
 interface I18nState {
   language: Language;
@@ -72,12 +107,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const value = useMemo<I18nState>(() => {
-    const messages = dictionaries[language];
     return {
       language,
       languages: getConfig().languages,
       setLanguage,
-      t: (key, vars) => fill(messages[key], vars),
+      t: (key, vars) => translateIn(all(), language, key, vars),
     };
   }, [language, setLanguage]);
 
