@@ -843,8 +843,10 @@ mark { background: var(--highlight-bg); color: var(--text); font-weight: 600; te
 .tab-list { display: flex; flex-wrap: wrap; gap: 0 2px; border-bottom: 1px solid var(--border); }
 .tab {
   white-space: nowrap; padding: 7px 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted);
-  font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; outline: none; max-width: 100%;
 }
+/* A fork tab's label: never wider than the row; a label that does not fit ends in an ellipsis (its full text stays its name). */
+.tab-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tab[data-hovered] { color: var(--text); }
 .tab[data-selected] { color: var(--primary-text); border-bottom-color: var(--primary); }
 .tab[data-focus-visible] { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 4px 4px 0 0; }
@@ -1006,6 +1008,8 @@ a.class-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; whi
 .page-heading h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .page-description { margin: 0 0 12px; max-width: 80ch; }
 .page-description .link-btn { padding: 0; }
+/* For a fork's folder banner (CustomExtensions.folderBanners), which core renders without a wrapper. */
+.folder-banner { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--primary-soft); color: var(--primary-text); overflow-wrap: anywhere; }
 .collapsible.collapsed { max-height: 7.5em; overflow: hidden; }
 .markdown { line-height: 1.5; overflow-wrap: anywhere; }
 .markdown > :first-child { margin-top: 0; }

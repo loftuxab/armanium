@@ -340,3 +340,19 @@ test('deleting a favourite on a page not loaded yet: the count drops without a r
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(toggle).toContainText('28');
 });
+
+test('a tab the next folder does not have (Comments, then the document library) gives way to Properties', async ({ page }) => {
+  await login(page, { expired: false }, '/browse/lib');
+  const panel = page.getByRole('complementary', { name: 'Details' });
+  await expect(panel.getByRole('tab')).toHaveText(['Properties', 'Rules']);
+  await item(page, 'Alpha').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alpha');
+  await panel.getByRole('tab', { name: /^Comments/ }).click();
+  await expect(panel.getByRole('tabpanel', { name: /^Comments/ })).toBeVisible();
+  // The library is loaded already: the same panel, whose open tab it has no Comments for.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demo Site');
+  await expect(panel.getByRole('tab')).toHaveText(['Properties', 'Rules']);
+  await expect(panel.getByRole('tab', { name: 'Properties' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('tabpanel', { name: 'Properties' })).toBeVisible();
+});

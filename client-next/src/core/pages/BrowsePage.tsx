@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { isBrowseRoot, isSiteLibrary } from '../api/location';
+import { ExtensionBoundary } from '../ExtensionBoundary';
+import { forkFolderBanners } from '../panelTabs';
 import { useAuth } from '../auth/AuthContext';
 import { FolderContents } from '../browse/FolderContents';
 import { useBrowseLocation } from '../hooks/useBrowseLocation';
@@ -45,6 +47,14 @@ export function BrowsePage() {
         {mayEditSite && site?.role === 'SiteManager' && <ManageMembersButton site={site} />}
       </div>
       {description && <PageDescription key={node.id} text={description} />}
+      {/* The fork's banners, no wrapper: one that renders nothing leaves nothing. Keyed by folder, so none keeps the
+          state of the folder before; one that fails renders nothing (React logs the error) and the listing stays.
+          `fallback={false}`: nothing; null would mean the boundary's default message. */}
+      {forkFolderBanners().map((Banner, i) => (
+        <ExtensionBoundary key={`${i}:${node.id}`} resetKey={node.id} fallback={false}>
+          <Banner node={node} />
+        </ExtensionBoundary>
+      ))}
       <FolderContents folderId={node.id} />
     </>
   );

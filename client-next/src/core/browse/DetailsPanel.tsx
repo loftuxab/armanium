@@ -16,6 +16,7 @@ import { refreshOnFocus } from '../onlineEdit/refreshOnFocus';
 import { appHref } from '../routerLocation';
 import { FileChip, NodeBadges } from './FileChip';
 import { FolderIcon, StarIcon } from './icons';
+import { NodeIndicators } from './Indicator';
 import { VersionList } from '../versions/VersionList';
 import { CommentList, CommentsTabLabel } from '../comments/Comments';
 import { isBrowseRoot } from '../api/location';
@@ -26,6 +27,9 @@ import { PermissionsTab } from '../permissions/PermissionsTab';
 import { RulesTab } from '../rules/RulesTab';
 import { getConfig } from '../config/config';
 import { UserInText } from '../people/UserLink';
+import { useAuth } from '../auth/AuthContext';
+import { ExtensionBoundary } from '../ExtensionBoundary';
+import { forkPanelTabs, resolvePanelTabs } from '../panelTabs';
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -73,13 +77,38 @@ export function requestEditDetails(nodeId: string) {
   requestPropertiesEdit(nodeId);
 }
 
-/** Props for `Tabs`: the tab open before for this node, else the first. */
-function useOpenTab(nodeId: string) {
+/**
+ * Props for `Tabs`: the tab open before for this node, else the first. `ids`: the tabs this node has; a tab it does not
+ * have (a fork tab not available for it, Comments on a document library) goes back to the first.
+ */
+function useOpenTab(nodeId: string, ids: string[]) {
   const [tab, setTab] = useState<Key>(() => (openTab?.nodeId === nodeId ? openTab.tab : 'details'));
+  if (!ids.includes(String(tab))) setTab('details');
   useEffect(() => {
     openTab = { nodeId, tab };
   }, [nodeId, tab]);
   return { selectedKey: tab, onSelectionChange: setTab };
+}
+
+/** The fork's tabs for this node (`panelTabs` in src/custom; a failing `isAvailable` or label is caught). */
+function useForkTabs(node: AppNode) {
+  const t = useT();
+  const { user } = useAuth();
+  return resolvePanelTabs(forkPanelTabs(), node, user, t);
+}
+
+/** The fork's tabs and their panels, after core's. A panel is mounted only while selected, again for each node. */
+function forkTabs(tabs: ReturnType<typeof useForkTabs>, node: AppNode) {
+  return {
+    tabs: tabs.map((f) => <Tab key={f.id} id={f.id} className="tab"><span className="tab-label">{f.label}</span></Tab>),
+    panels: tabs.map((f) => (
+      <TabPanel key={f.id} id={f.id} className="tab-panel">
+        <ExtensionBoundary key={node.id} resetKey={node.id}>
+          <f.component node={node} />
+        </ExtensionBoundary>
+      </TabPanel>
+    )),
+  };
 }
 
 /** What stays a button in the panel's quick actions; everything else offered goes into the More menu. */
@@ -159,7 +188,9 @@ export function DocumentDetails({ node, omit, lead, children }: DetailsProps & {
   const location = useNodeLocation(node).crumbs.slice(0, -1).map((c) => c.name).join(' / ');
   const size = formatSize(node.sizeInBytes, language);
   const summary = [size, node.versionLabel && t('versionShort', { version: node.versionLabel })].filter(Boolean).join(' · ');
-  const tabs = useOpenTab(node.id);
+  const fork = useForkTabs(node);
+  const tabs = useOpenTab(node.id, ['details', 'permissions', 'versions', 'comments', ...fork.map((f) => f.id)]);
+  const extra = forkTabs(fork, node);
   return (
     <div className="details">
       <div className="details-head">
@@ -167,6 +198,7 @@ export function DocumentDetails({ node, omit, lead, children }: DetailsProps & {
         <div className="details-title">
           <h3>{node.name}</h3>
           <span className="muted">{summary}</span>
+          <NodeIndicators node={node} view="details" />
           <NodeBadges node={node} full />
         </div>
         <FavouriteToggle node={node} />
@@ -180,6 +212,7 @@ export function DocumentDetails({ node, omit, lead, children }: DetailsProps & {
           <Tab id="permissions" className="tab">{t('tabPermissions')}</Tab>
           <Tab id="versions" className="tab">{t('tabVersions')}</Tab>
           <Tab id="comments" className="tab"><CommentsTabLabel node={node} /></Tab>
+          {extra.tabs}
         </TabList>
         {/* Kept while another tab shows (hidden and inert), so an open form keeps its values and its leave guard. */}
         <TabPanel id="details" className="tab-panel" shouldForceMount>
@@ -207,6 +240,7 @@ export function DocumentDetails({ node, omit, lead, children }: DetailsProps & {
         <TabPanel id="comments" className="tab-panel">
           <CommentList node={node} />
         </TabPanel>
+        {extra.panels}
       </Tabs>
     </div>
   );
@@ -230,7 +264,12 @@ function FolderInfo({ node, children }: { node: AppNode; children?: ReactNode })
 /** A folder: its details and (not for a site's document library, Shared Files or My Files) its comments. */
 export function FolderDetails({ node, name, lead, children }: DetailsProps & { name: string }) {
   const t = useT();
-  const tabs = useOpenTab(node.id);
+  const rules = getConfig().rules.enabled;
+  const isRoot = isBrowseRoot(node);
+  const fork = useForkTabs(node);
+  const core = isRoot ? ['details', ...(rules ? ['rules'] : [])] : ['details', 'permissions', ...(rules ? ['rules'] : []), 'comments'];
+  const tabs = useOpenTab(node.id, [...core, ...fork.map((f) => f.id)]);
+  const extra = forkTabs(fork, node);
   // Shared Files and My Files have a label of their own (the folder's name is the user id, for the second).
   const { root, crumbs } = useNodeLocation(node);
   const heading = root ? crumbs.at(-1)?.name ?? name : name;
@@ -241,36 +280,42 @@ export function FolderDetails({ node, name, lead, children }: DetailsProps & { n
         <div className="details-title">
           <h3>{heading}</h3>
           <span className="muted">{t('folder')}</span>
+          <NodeIndicators node={node} view="details" />
         </div>
         {/* Not for a site's document library (the site itself is pinned instead), nor for Shared Files and My Files. */}
         {!isBrowseRoot(node) && <FavouriteToggle node={node} />}
       </div>
       {lead}
       <Actions node={node} label="folderActions" />
-      {isBrowseRoot(node) && !getConfig().rules.enabled ? (
+      {isRoot && !rules && fork.length === 0 ? (
         <FolderInfo node={node}>{children}</FolderInfo>
-      ) : isBrowseRoot(node) ? (
+      ) : isRoot ? (
         // Roots have no properties form, permissions or comments here, but a document library is where rules are set most.
         // Its own key: going to a folder must not reuse these tabs (react-aria refuses a tab whose id changes).
         <Tabs key="root" className="tabs" {...tabs}>
           <TabList className="tab-list" aria-label={t('folderTabs')}>
             <Tab id="details" className="tab">{t('tabProperties')}</Tab>
-            <Tab id="rules" className="tab">{t('tabRules')}</Tab>
+            {rules && <Tab id="rules" className="tab">{t('tabRules')}</Tab>}
+            {extra.tabs}
           </TabList>
           <TabPanel id="details" className="tab-panel" shouldForceMount>
             <FolderInfo node={node}>{children}</FolderInfo>
           </TabPanel>
-          <TabPanel id="rules" className="tab-panel">
-            <RulesTab node={node} />
-          </TabPanel>
+          {rules && (
+            <TabPanel id="rules" className="tab-panel">
+              <RulesTab node={node} />
+            </TabPanel>
+          )}
+          {extra.panels}
         </Tabs>
       ) : (
         <Tabs className="tabs" {...tabs}>
           <TabList className="tab-list" aria-label={t('folderTabs')}>
             <Tab id="details" className="tab">{t('tabProperties')}</Tab>
             <Tab id="permissions" className="tab">{t('tabPermissions')}</Tab>
-            {getConfig().rules.enabled && <Tab id="rules" className="tab">{t('tabRules')}</Tab>}
+            {rules && <Tab id="rules" className="tab">{t('tabRules')}</Tab>}
             <Tab id="comments" className="tab"><CommentsTabLabel node={node} /></Tab>
+            {extra.tabs}
           </TabList>
           <TabPanel id="details" className="tab-panel" shouldForceMount>
             <PropertiesTab key={node.id} node={node} facts={<dl className="detail-list"><Dates node={node} /></dl>} />
@@ -279,7 +324,7 @@ export function FolderDetails({ node, name, lead, children }: DetailsProps & { n
           <TabPanel id="permissions" className="tab-panel">
             <PermissionsTab node={node} />
           </TabPanel>
-          {getConfig().rules.enabled && (
+          {rules && (
             <TabPanel id="rules" className="tab-panel">
               <RulesTab node={node} />
             </TabPanel>
@@ -287,6 +332,7 @@ export function FolderDetails({ node, name, lead, children }: DetailsProps & { n
           <TabPanel id="comments" className="tab-panel">
             <CommentList node={node} />
           </TabPanel>
+          {extra.panels}
         </Tabs>
       )}
     </div>
