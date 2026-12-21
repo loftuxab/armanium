@@ -15,6 +15,7 @@ import { useNode, useSiteSearch } from '../hooks/queries';
 import { useBrowseLocation, useNodeLocation } from '../hooks/useBrowseLocation';
 import { useDebounced } from '../hooks/useDebounced';
 import { LANGUAGE_NAMES, useLanguage, useT } from '../i18n';
+import { useForkNavItems } from '../nav/ForkNav';
 import { latestSearchParams } from '../routerLocation';
 import { searchOrigin } from '../search/common';
 import { parseSearchUrl } from '../search/searchUrl';
@@ -206,6 +207,7 @@ function PaletteList({ from, onChoose, onUpload, text, moved, folder, create, cu
   const folderName = useNodeLocation(folder).crumbs.at(-1)?.name ?? folder?.name ?? '';
 
   const roots = getConfig().roots;
+  const forkPlaces = useForkNavItems();
   const location = useLocation();
   const go = (id: string, label: string, to: string, navState?: unknown): Command => ({
     id, label, run: () => navigate(to, navState !== undefined ? { state: navState } : undefined),
@@ -234,6 +236,7 @@ function PaletteList({ from, onChoose, onUpload, text, moved, folder, create, cu
         go('favourites', t('navFavourites'), '/favourites'),
         go('trashcan', t('navTrashcan'), '/trashcan'),
         go('advanced-search', t('advancedSearchLink'), advancedSearchPath(onSearch, location.search), { ...searchOrigin(location), advanced: true }),
+        ...forkPlaces.map((i) => go(`nav:${i.id}`, i.label, i.to)),
       ],
     },
     // An id per text too: found again for longer text, a site with the old id keeps a stale aria-activedescendant that TakeFocus cannot move.

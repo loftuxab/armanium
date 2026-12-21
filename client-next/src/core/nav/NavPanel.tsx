@@ -15,6 +15,7 @@ import { TagField } from '../classification/Classification';
 import { FolderIcon } from '../browse/icons';
 import { ShowMore } from '../browse/ShowMore';
 import { FolderTree } from './FolderTree';
+import { ForkNavSection } from './ForkNav';
 import { NavSection } from './NavSection';
 import { SitesSection } from './SitesSection';
 
@@ -162,7 +163,7 @@ function TrashcanSection() {
   );
 }
 
-/** Left panel on the browse and search routes: Shared Files and My Files, sites, folder tree, favourites, the trashcan. */
+/** Left panel on the browse and search routes: Shared Files and My Files, sites, folder tree, favourites, the trashcan, the fork's links. */
 export function NavPanel() {
   const folderId = useMatch('/browse/:folderId')?.params.folderId;
   const sitePageId = useMatch('/site/:siteId')?.params.siteId;
@@ -198,6 +199,7 @@ export function NavPanel() {
       {/* Only inside a site or a root: on a site's page, or in a folder that belongs to one. */}
       {filterScope.current && <FilterSection key={'root' in filterScope.current ? `root:${filterScope.current.root.kind}` : filterScope.current.siteId} scope={filterScope.current} />}
       <TrashcanSection />
+      <ForkNavSection />
     </>
   );
 }

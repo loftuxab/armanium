@@ -368,6 +368,7 @@ test('keyboard only: filter, tab to a site, pin it, open it', async ({ page }) =
 
 test('the pin buttons are at least 24px and have room between them', async ({ page }) => {
   await login(page, state());
+  await expect(nav(page).getByRole('button', { name: /^Pin Site/ })).toHaveCount(5); // the list loads after login
   const boxes = await nav(page).getByRole('button', { name: /^Pin Site/ }).evaluateAll((els) =>
     els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height, top: r.top, bottom: r.bottom })),
   );
