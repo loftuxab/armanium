@@ -15,7 +15,7 @@ import { DownloadAsDialog } from './onlineEdit/DownloadAsDialog';
 import { convertWays, downloadAsFormats, mayEditOnline, newDocumentPath, type ConvertTarget, type CreateType } from './onlineEdit/rules';
 import type { AppNode } from './api/nodes';
 import type { Messages } from './i18n/en';
-import type { Translate } from './i18n';
+import type { MessageKey, Translate } from './i18n';
 
 export type { ActionDialogProps };
 
@@ -36,7 +36,7 @@ export type ActionPlacement = 'create' | 'row' | 'panel' | 'versions' | 'selecti
 export type DocumentAction = {
   id: string;
   /** A message key, or a function for text that is not a core message. */
-  label: keyof Messages | ((t: Translate, node: AppNode) => string);
+  label: MessageKey | ((t: Translate, node: AppNode) => string);
   /** Default `['panel']`. */
   placements?: ActionPlacement[];
   /** The repository permission it needs on the node, checked by `can` (locks included). */
@@ -45,6 +45,14 @@ export type DocumentAction = {
   needsDestination?: boolean;
   /** Besides `requires` and `needsDestination`; `user` for actions that depend on who it is (lock owner, administrator). */
   isAvailable: (node: AppNode, user: ActionUser) => boolean;
+  /**
+   * Besides the checks above, for what only a repository call can tell (a product's own permissions, the status of
+   * the folder). A React hook: `useActions` calls it for every node it is asked about, every render, so it should
+   * read a cached query shared by many nodes (once per session, once per folder), not make a request per node.
+   * Offered only when it returns `true`; `false` and `undefined` (not known yet, or the call failed) leave the action
+   * out. Never offered in the selection bar: there `selection` in `placements` is ignored, with a console warning.
+   */
+  useAvailable?: (node: AppNode, user: ActionUser) => boolean | undefined;
 } & ({ href: (node: AppNode) => string; newTab?: boolean } | { run: (node: AppNode) => void } | { dialog: ComponentType<ActionDialogProps> });
 
 const isFile = (node: AppNode) => node.isFile;
@@ -110,16 +118,30 @@ export interface ActionUser {
 
 const allActions = () => [...coreDocumentActions, ...(custom.documentActions ?? [])];
 
+/** The actions with a `useAvailable` hook, in registry order; the registry never changes, so neither does this list. */
+export const actionsWithHook = () => allActions().filter((a) => a.useAvailable);
+
 const allowed = (a: DocumentAction, node: AppNode, user: ActionUser) =>
   (!a.requires || can(node, a.requires, user.id)) && (!a.needsDestination || !!user.mayFile) && a.isAvailable(node, user);
 
 const offeredAt = (a: DocumentAction, placement: ActionPlacement) => (a.placements ?? ['panel']).includes(placement);
 
-/** The actions offered for `node` at `placement` to the user: core ones first, then the customer's. */
-export const getDocumentActions = (node: AppNode, placement: ActionPlacement = 'panel', user: string | null | ActionUser = null): DocumentAction[] => {
+/**
+ * The actions offered for `node` at `placement` to the user: core ones first, then the customer's. An action with a
+ * `useAvailable` hook only when its id is in `available` (the ids whose hook said `true`), so without it never.
+ */
+export const getDocumentActions = (
+  node: AppNode,
+  placement: ActionPlacement = 'panel',
+  user: string | null | ActionUser = null,
+  available: ReadonlySet<string> = new Set(),
+  actions: DocumentAction[] = allActions(),
+): DocumentAction[] => {
   const u = typeof user === 'object' && user !== null ? user : { id: user };
-  return allActions().filter((a) => offeredAt(a, placement) && allowed(a, node, u));
+  return actions.filter((a) => offeredAt(a, placement) && allowed(a, node, u) && (!a.useAvailable || available.has(a.id)));
 };
+
+const warned = new Set<string>();
 
 export interface SelectionActions {
   /** Allowed for every checked item, in registry order. */
@@ -133,6 +155,12 @@ export function getSelectionActions(nodes: AppNode[], user: ActionUser, actions:
   const result: SelectionActions = { offered: [], unavailable: [] };
   if (nodes.length === 0) return result;
   for (const a of actions.filter((x) => offeredAt(x, 'selection'))) {
+    // A hook cannot be called for each checked item.
+    if (a.useAvailable) {
+      if (!warned.has(a.id)) console.warn(`Document action "${a.id}": an action with useAvailable is not offered in the selection bar.`);
+      warned.add(a.id);
+      continue;
+    }
     const blocked = nodes.filter((n) => !allowed(a, n, user)).length;
     if (blocked === 0) result.offered.push(a);
     // Nobody could ever do it (no destination at all): nothing to explain per item.

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AppNode } from './api/nodes';
-import { coreDocumentActions, getDocumentActions, getSelectionActions, type ActionPlacement } from './documentActions';
+import { coreDocumentActions, getDocumentActions, getSelectionActions, type ActionPlacement, type DocumentAction } from './documentActions';
 
 const doc = (over: Partial<AppNode> = {}): AppNode => ({
   id: 'd', name: 'a.txt', title: '', description: '', isFolder: false, isFile: true, mimeType: 'text/plain', sizeInBytes: 1,
@@ -9,7 +9,9 @@ const doc = (over: Partial<AppNode> = {}): AppNode => ({
   allowableOperations: ['update', 'delete'], parentId: 'f',
   pathElements: [{ id: 'f', name: 'Folder' }], ...over,
 });
-const ids = (node: AppNode, placement: ActionPlacement, user: string | null = 'ann') => getDocumentActions(node, placement, user).map((a) => a.id);
+// Core's actions only: the ones src/custom registers do not count here.
+const ids = (node: AppNode, placement: ActionPlacement, user: string | null = 'ann') =>
+  getDocumentActions(node, placement, user).filter((a) => coreDocumentActions.includes(a)).map((a) => a.id);
 const lockedBy = (owner: string, lockType = 'WRITE_LOCK') => ({ isLocked: true, lockOwner: owner, lockOwnerName: owner, lockType });
 
 describe('version actions', () => {
@@ -41,7 +43,7 @@ describe('version actions', () => {
 
 describe('selection bar', () => {
   const folder = (over: Partial<AppNode> = {}) => doc({ id: 'f1', name: 'F', isFolder: true, isFile: false, mimeType: null, allowableOperations: ['create', 'update', 'delete'], ...over });
-  const bar = (nodes: AppNode[], mayFile = true) => getSelectionActions(nodes, { id: 'ann', mayFile });
+  const bar = (nodes: AppNode[], mayFile = true) => getSelectionActions(nodes, { id: 'ann', mayFile }, coreDocumentActions);
   const offered = (nodes: AppNode[], mayFile = true) => bar(nodes, mayFile).offered.map((a) => a.id);
 
   it('offers copy, move and delete when every checked item allows them', () => {
@@ -66,8 +68,9 @@ describe('selection bar', () => {
     expect(bar([])).toEqual({ offered: [], unavailable: [] });
   });
   it('copy and move are in the row menu only for users who may add items somewhere', () => {
-    expect(getDocumentActions(doc(), 'row', { id: 'ann', mayFile: true }).map((a) => a.id)).toEqual(['view', 'download', 'checkOut', 'newVersion', 'copy', 'move', 'delete']);
-    expect(getDocumentActions(doc({ allowableOperations: [] }), 'row', { id: 'ann', mayFile: true }).map((a) => a.id)).toEqual(['view', 'download', 'copy']);
+    const row = (node: AppNode) => getDocumentActions(node, 'row', { id: 'ann', mayFile: true }, new Set(), coreDocumentActions).map((a) => a.id);
+    expect(row(doc())).toEqual(['view', 'download', 'checkOut', 'newVersion', 'copy', 'move', 'delete']);
+    expect(row(doc({ allowableOperations: [] }))).toEqual(['view', 'download', 'copy']);
   });
   it('customer actions can join the bar', () => {
     const custom = { id: 'audit', label: 'actionView' as const, placements: ['selection' as const], requires: 'update' as const, isAvailable: () => true, run: () => {} };
@@ -83,5 +86,27 @@ describe('registry order', () => {
     expect(order('panel')).toEqual(order('row'));
     expect(order('create')).toEqual(['newFolder', 'create-docx', 'create-xlsx', 'create-pptx', 'create-pdf']);
     expect(order('selection')).toEqual(['downloadSelection', 'copy', 'move', 'delete']);
+  });
+});
+
+describe('an action with useAvailable', () => {
+  const publish: DocumentAction = { id: 'publish', label: 'actionView', placements: ['row', 'selection'], requires: 'update', isAvailable: () => true, useAvailable: () => true, run: () => {} };
+  const ids = (node: AppNode, available?: ReadonlySet<string>) => getDocumentActions(node, 'row', 'ann', available, [publish]).map((a) => a.id);
+
+  it('is offered only when its hook said true (its id in the set), and still needs the other checks', () => {
+    expect(ids(doc(), new Set(['publish']))).toEqual(['publish']);
+    expect(ids(doc(), new Set(['other']))).toEqual([]);
+    expect(ids(doc({ allowableOperations: [] }), new Set(['publish']))).toEqual([]);
+  });
+  it('is not offered by a caller that does not ask the hooks', () => {
+    expect(ids(doc())).toEqual([]);
+  });
+  it('is never offered in the selection bar, with one console warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(getSelectionActions([doc()], { id: 'ann' }, [publish])).toEqual({ offered: [], unavailable: [] });
+    expect(getSelectionActions([doc(), doc({ id: 'd2' })], { id: 'ann' }, [publish])).toEqual({ offered: [], unavailable: [] });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('"publish"');
+    warn.mockRestore();
   });
 });

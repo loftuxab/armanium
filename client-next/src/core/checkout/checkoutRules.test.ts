@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppNode } from '../api/nodes';
 import { mayComment } from '../comments/commentRules';
-import { getDocumentActions, getSelectionActions, type ActionPlacement, type ActionUser } from '../documentActions';
+import { coreDocumentActions, getDocumentActions, getSelectionActions, type ActionPlacement, type ActionUser } from '../documentActions';
 import { checkoutState, mayCancelCheckOut, mayCheckIn, mayCheckOut, mayDeleteWorkingCopy, mayUnlock } from './checkoutRules';
 
 const doc = (over: Partial<AppNode> = {}): AppNode => ({
@@ -40,7 +40,8 @@ const ids = (node: AppNode, { ops, ...user }: ActionUser & { ops?: string[] }, p
   // The other half, as the linked-node lookup reads it for this user: the working copy of a checked-out
   // original, the original of a working copy (null would be a working copy whose original was deleted).
   const linked = node.checkedOut ? { ...STATES.workingCopy, ...(ops && { allowableOperations: ops }) } : node.workingCopy ? STATES.checkedOut : null;
-  return getDocumentActions(seen, placement, { ...user, mayFile: true, linked }).map((a) => a.id);
+  // Core's actions only: the ones src/custom registers do not count here.
+  return getDocumentActions(seen, placement, { ...user, mayFile: true, linked }).filter((a) => coreDocumentActions.includes(a)).map((a) => a.id);
 };
 
 describe('checkout rules', () => {
@@ -149,7 +150,7 @@ describe('checkout rules', () => {
   });
 
   it('a working copy among the checked items makes copy, move and delete not possible for it', () => {
-    const result = getSelectionActions([STATES.none, STATES.workingCopy], { id: 'ann', mayFile: true });
+    const result = getSelectionActions([STATES.none, STATES.workingCopy], { id: 'ann', mayFile: true }, coreDocumentActions);
     expect(result.offered.map((a) => a.id)).toEqual(['downloadSelection']);
     expect(result.unavailable.map((u) => [u.action.id, u.blocked])).toEqual([['copy', 1], ['move', 1], ['delete', 1]]);
   });

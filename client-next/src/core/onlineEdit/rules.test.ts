@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AppNode } from '../api/nodes';
-import { getDocumentActions } from '../documentActions';
+import { coreDocumentActions, getDocumentActions } from '../documentActions';
 import { CREATE_MIME, convertedName, downloadAsFormats, downloadAsLabel, downloadAsTargets, IMAGE_FORMATS, convertTargets, convertWays, editableExtensions, editorConfigFor, extensionOf, isCreateType, mayEditOnline, newDocumentPath, type DocEditorConfig } from './rules';
 
 const doc = (over: Partial<AppNode> = {}): AppNode => ({
@@ -72,7 +72,7 @@ describe('Edit online', () => {
     expect(getDocumentActions(doc(), 'versions', { id: 'ann', editableFormats: FORMATS }).map((a) => a.id)).not.toContain('editOnline');
   });
   it('never offers Unlock beside it on a document open in the editor', () => {
-    const ids = getDocumentActions(doc({ ...EDITING, lockOwner: 'ann' }), 'row', { id: 'ann', isAdmin: true, editableFormats: FORMATS }).map((a) => a.id);
+    const ids = getDocumentActions(doc({ ...EDITING, lockOwner: 'ann' }), 'row', { id: 'ann', isAdmin: true, editableFormats: FORMATS }, new Set(), coreDocumentActions).map((a) => a.id);
     expect(ids).toEqual(['view', 'download', 'editOnline']); // copy needs a destination (mayFile), not given here
   });
 });
@@ -194,7 +194,8 @@ describe('Download as', () => {
 
 describe('Create options', () => {
   const folder = doc({ id: 'f1', name: 'Folder', isFolder: true, isFile: false, allowableOperations: ['create', 'update', 'delete'] });
-  const created = (node: AppNode, user: object) => getDocumentActions(node, 'create', { id: 'ann', ...user }).map((a) => a.id);
+  // Core's actions only: the ones src/custom registers do not count here.
+  const created = (node: AppNode, user: object) => getDocumentActions(node, 'create', { id: 'ann', ...user }, new Set(), coreDocumentActions).map((a) => a.id);
   it('offer New folder first, then the documents the plugin edits, in a folder the user may add to', () => {
     expect(created(folder, { editableFormats: new Set(['docx', 'xlsx', 'pptx', 'pdf']) })).toEqual(['newFolder', 'create-docx', 'create-xlsx', 'create-pptx', 'create-pdf']);
     expect(created(folder, { editableFormats: new Set(['docx', 'pptx']) })).toEqual(['newFolder', 'create-docx', 'create-pptx']);

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import type { AppNode } from '../api/nodes';
 import { useAuth } from '../auth/AuthContext';
-import { actionLabel, getDocumentActions, type ActionPlacement, type DocumentAction } from '../documentActions';
+import { actionLabel, actionsWithHook, getDocumentActions, type ActionPlacement, type ActionUser, type DocumentAction } from '../documentActions';
 import { useConvertFormats, useDownloadAsFormats, useEditableFormats, useLinkedNode, useMayFile, useParentCanCreate } from '../hooks/queries';
 import { useT } from '../i18n';
 import { refreshOnFocus } from '../onlineEdit/refreshOnFocus';
@@ -13,7 +13,7 @@ import { useRunAction } from './ActionHost';
 /**
  * The actions for `node` at `placement` for the signed-in user. The other half of a check-out (read only
  * for a checked-out original or a working copy) is requested while `withLinked`; until it is read the
- * actions that depend on it are left out.
+ * actions that depend on it are left out. An action's `useAvailable` hook is called here, for every action that has one.
  */
 export function useActions(node: AppNode, placement: ActionPlacement, withLinked = true) {
   const user = useAuth().user;
@@ -23,7 +23,11 @@ export function useActions(node: AppNode, placement: ActionPlacement, withLinked
   const convertFormats = useConvertFormats();
   const downloadAsFormats = useDownloadAsFormats();
   const parentCanCreate = useParentCanCreate(node);
-  const actions = getDocumentActions(node, placement, { id: user?.id ?? null, isAdmin: user?.isAdmin, mayFile, linked: linked.data, editableFormats, convertFormats, downloadAsFormats, parentCanCreate });
+  const u: ActionUser = { id: user?.id ?? null, isAdmin: user?.isAdmin, mayFile, linked: linked.data, editableFormats, convertFormats, downloadAsFormats, parentCanCreate };
+  // Every hook, every render, whatever the placement: the registry never changes, so the hooks are called in a stable order.
+  const available = new Set<string>();
+  for (const a of actionsWithHook()) if (a.useAvailable!(node, u) === true) available.add(a.id);
+  const actions = getDocumentActions(node, placement, u, available);
   return Object.assign(actions, { loading: linked.isLoading });
 }
 
