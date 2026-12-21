@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { NodePermissions } from '../api/nodes';
-import type { Translate } from '../i18n';
+import type { Dictionary, Translate } from '../i18n';
 import { en } from '../i18n/en';
 import { sv } from '../i18n/sv';
 import { bareId, fixedName, hasLocalRole, isKeptManagerEntry, parseSiteGroup, roleLabel, sortRows } from './authorities';
 
-const fill = (dict: typeof en): Translate => (key, vars) => dict[key].replace(/\{(\w+)\}/g, (m, name: string) => vars?.[name] ?? m);
+// A fork's own keys are message keys too, so a key may be missing from `dict`: it is then shown as is.
+const fill = (dict: Dictionary): Translate => (key, vars) => (dict[key] ?? key).replace(/\{(\w+)\}/g, (m, name: string) => vars?.[name] ?? m);
 const t = fill(en);
 const allowed = (authorityId: string, name: string) => ({ authorityId, name, accessStatus: 'ALLOWED' });
 

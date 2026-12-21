@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AppNode } from '../api/nodes';
-import type { Translate } from '../i18n';
+import type { Dictionary, Translate } from '../i18n';
 import { en } from '../i18n/en';
 import { batchText, runBatch, summarise } from './batch';
 
-const t: Translate = (key, vars) => en[key].replace(/\{(\w+)\}/g, (m, name: string) => vars?.[name] ?? m);
+// A fork's own keys are message keys too, so a key may be missing from `en`: it is then shown as is.
+const t: Translate = (key, vars) => ((en as Dictionary)[key] ?? key).replace(/\{(\w+)\}/g, (m, name: string) => vars?.[name] ?? m);
 const n = (id: string) => ({ id, name: `${id}.txt` }) as AppNode;
 const refusal = (status: number, briefSummary = '') => Object.assign(new Error(JSON.stringify({ error: { briefSummary } })), { status });
 

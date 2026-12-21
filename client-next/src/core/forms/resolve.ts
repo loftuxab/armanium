@@ -248,11 +248,11 @@ export function changedValues(fields: FormField[], node: FormNode, draft: Record
 
 // ---- Validation ----
 
-export type MessageKey = keyof Messages;
+export type FormMessageKey = keyof Messages;
 /** A message key with its values, or a ready text (a configured pattern message). */
-export type FieldProblem = { key: MessageKey; vars?: Record<string, string> } | { text: string };
+export type FieldProblem = { key: FormMessageKey; vars?: Record<string, string> } | { text: string };
 
-const NAME_PROBLEM: Record<NameProblem, MessageKey> = { required: 'nameRequired', characters: 'nameCharacters', ending: 'nameEnding' };
+const NAME_PROBLEM: Record<NameProblem, FormMessageKey> = { required: 'nameRequired', characters: 'nameCharacters', ending: 'nameEnding' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** What the repository can store: d:int is a 32-bit integer (larger values wrap), d:long beyond 2^53 loses digits here. */
 const INTEGER_RANGE: Record<string, [number, number]> = {
