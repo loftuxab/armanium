@@ -11,7 +11,7 @@ import { parseFormsConfig } from '../core/forms/formsConfig';
 import { DEFAULT_APP_TEXT, DEFAULT_FORMS_TEXT } from './defaults';
 import { appendItem, setValue, type Path } from './jsonText';
 import { APP_FILE, FORMS_FILE } from './references';
-import { CATALOGUES, children, initial, lookup, type Catalogue } from './settings';
+import { CATALOGUES, children, initial, lookup, otherShapes, shapeOf, type Catalogue } from './settings';
 
 const FILES = [
   { file: APP_FILE, catalogue: CATALOGUES[APP_FILE], defaults: DEFAULT_APP_TEXT, parse: parseConfig },
@@ -72,7 +72,10 @@ function writeExample(catalogue: Catalogue, defaults: string, pattern: string): 
   segments.forEach((segment, i) => {
     const last = i === segments.length - 1;
     if (segment === '[]') {
-      text = appendItem(text, path, catalogue[`${at}[]`].example).text;
+      // An item in another shape than its example's (an aspect indicator): the list's example item that has the key.
+      const key = segments[i + 1];
+      const shaped = catalogue[`${at}[]`].shapes && (catalogue[at].example as Record<string, unknown>[]).find((e) => key in e);
+      text = appendItem(text, path, shaped && !(key in (catalogue[`${at}[]`].example as object)) ? shaped : catalogue[`${at}[]`].example).text;
       path.push((valueAt(text, path) as unknown[]).length - 1);
       at += '[]';
       return;
@@ -169,5 +172,20 @@ describe('the catalogue', () => {
     expect(initial(CATALOGUES[FORMS_FILE], 'groups[].properties[]')).toEqual({ name: '' });
     expect(children(app, 'auth').map(([k]) => k)).toEqual(['type', 'oidc']);
     expect(children(app, 'listings.indicators[].values')).toEqual([['*', 'listings.indicators[].values.*']]);
+  });
+
+  it('knows the shape of an indicator: by property value unless it has a key only the aspect form has', () => {
+    const app = CATALOGUES[APP_FILE];
+    expect(shapeOf(app, 'listings.indicators[]', {})).toBe('by property value');
+    expect(shapeOf(app, 'listings.indicators[]', { aspect: '' })).toBe('by aspect');
+    expect(shapeOf(app, 'listings.indicators[]', { label: {}, views: ['list'] })).toBe('by aspect');
+    // The marking key decides, as in the client's parser: an aspect entry with a stray values is by aspect.
+    expect(shapeOf(app, 'listings.indicators[]', { aspect: 'cm:titled', values: {} })).toBe('by aspect');
+    expect(shapeOf(app, 'listings.indicators[]', { property: 'cm:a', label: {} })).toBe('by property value');
+    expect(otherShapes(app, 'listings.indicators[]', { aspect: 'cm:titled' })).toEqual(['property', 'values']);
+    expect(otherShapes(app, 'listings.columns[]', {})).toEqual([]);
+    expect(otherShapes(app, 'listings.indicators[]', { property: 'cm:a', values: {}, label: {} })).toEqual(['aspect', 'label', 'icon', 'tone']);
+    // Every key of a shape is a setting of the item.
+    for (const keys of Object.values(app['listings.indicators[]'].shapes!)) for (const k of keys) expect(app[`listings.indicators[].${k}`], k).toBeDefined();
   });
 });

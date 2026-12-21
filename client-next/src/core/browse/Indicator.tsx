@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AppNode } from '../api/nodes';
-import { getConfig, type IndicatorIcon, type IndicatorValue, type ListingView } from '../config/config';
+import { getConfig, type IndicatorIcon, type IndicatorValue, type IndicatorView, type ListingView } from '../config/config';
 import { useLanguage, useT } from '../i18n';
 import type { Messages } from '../i18n/en';
 import type { RuleState } from '../rules/rules';
@@ -41,13 +41,14 @@ function RuleIndicator({ state }: { state: RuleState }) {
 }
 
 /** The configured status indicators of a node in a view, and a folder's `rules`, side by side; nothing when it has none. */
-export function NodeIndicators({ node, view, rules = null }: { node: AppNode; view: ListingView; rules?: RuleState | null }) {
+export function NodeIndicators({ node, view, rules = null }: { node: AppNode; view: IndicatorView; rules?: RuleState | null }) {
   const found = indicatorsFor(getConfig().listings.indicators, view, node);
   if (found.length === 0 && !rules) return null;
   return (
     <span className="indicators">
       {rules && <RuleIndicator state={rules} />}
-      {found.map((f) => <Indicator key={f.property} value={f.value} />)}
+      {/* Config order; stateless, so the index is key enough. */}
+      {found.map((value, i) => <Indicator key={i} value={value} />)}
     </span>
   );
 }

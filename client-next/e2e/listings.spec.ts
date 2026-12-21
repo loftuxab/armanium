@@ -149,6 +149,72 @@ test('folders: list columns and indicator, compact cards with lines', async ({ p
   await check(page);
 });
 
+test('an indicator keyed on an aspect shows on the nodes that have it, in the list and the grid, and on no others', async ({ page }) => {
+  const shared = { aspect: 'acme:shared', label: { en: 'Shared externally', sv: 'Delad externt' }, icon: 'flag', tone: 'warning', views: ['list', 'grid'] };
+  await open(page, { indicators: [shared] }, [
+    txt('l-s', 's.txt', { aspects: ['acme:shared'] }),
+    { ...dir('l-sf', 'Outside', 'lst'), aspects: ['acme:shared'] },
+  ]);
+  // Documents, list: one indicator, on s.txt only, as a property indicator is drawn.
+  await expect(table(page).locator('.indicator, .indicator-chip')).toHaveCount(1);
+  const flag = row(page, 's.txt').locator('.indicator');
+  await expect(flag).toHaveAttribute('title', 'Shared externally');
+  await expect(flag).toHaveClass(/tone-warning/);
+  await expect(flag.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(row(page, 's.txt').getByRole('gridcell').nth(2)).toHaveAccessibleName('Shared externally');
+  // Folders, compact cards (the grid entries).
+  const folderCards = main(page).locator('ul.folder-grid > li');
+  await expect(folderCards.locator('.indicator')).toHaveCount(1);
+  await expect(folderCards.filter({ hasText: 'Outside' }).locator('.indicator')).toHaveAttribute('title', 'Shared externally');
+  await check(page);
+
+  await page.getByRole('button', { name: 'Folder list' }).click();
+  await expect(folderTable(page).getByRole('row', { name: /Outside/ }).getByRole('cell').nth(2)).toHaveAccessibleName('Shared externally');
+  await expect(folderTable(page).locator('.indicator')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Grid view' }).click();
+  await expect(cards(page).locator('.indicator')).toHaveCount(1);
+  await expect(card(page, 's.txt').locator('.indicator')).toHaveAttribute('title', 'Shared externally');
+  await page.mouse.move(0, 0);
+  await check(page);
+
+  await setLanguage(page, 'Svenska');
+  await expect(card(page, 's.txt').locator('.indicator')).toHaveAttribute('title', 'Delad externt');
+});
+
+const IN_DETAILS = {
+  indicators: [
+    { aspect: 'acme:shared', label: { en: 'Shared externally', sv: 'Delad externt' }, icon: 'flag', tone: 'warning', views: ['list', 'details'] },
+    { property: 'my:status', appliesTo: ['my:reviewable'], views: ['list', 'details'], values: { approved: { label: { en: 'Approved' }, icon: 'check', tone: 'success' } } },
+  ],
+};
+const SHARED = txt('l-s', 's.txt', { aspects: ['acme:shared', 'my:reviewable'], props: { 'my:status': 'approved' } });
+const panelIndicators = (scope: Locator) => scope.locator('.details-title .indicators').locator('.indicator, .indicator-chip');
+
+test('indicators with the view "details" show under the name in the details panel of the selected node, and on the document page', async ({ page }) => {
+  await open(page, IN_DETAILS, [SHARED], '/browse/lst?sel=l-s');
+  const panel = page.getByRole('complementary');
+  await expect(panel.getByRole('heading', { name: 's.txt' })).toBeVisible();
+  await expect(panelIndicators(panel)).toHaveCount(2);
+  await expect(panelIndicators(panel).nth(0)).toHaveAttribute('title', 'Shared externally');
+  await expect(panelIndicators(panel).nth(1)).toHaveAttribute('title', 'Approved');
+  await expect(panel.locator('.details-title .indicators .visually-hidden')).toHaveText(['Shared externally', 'Approved']);
+  await check(page);
+
+  // c.txt has my:status but neither aspect: nothing in the panel; nor for the folder itself.
+  await page.goto('/browse/lst?sel=l-c');
+  await expect(panel.getByRole('heading', { name: 'c.txt' })).toBeVisible();
+  await expect(panel.locator('.details-title .indicators')).toHaveCount(0);
+  await page.goto('/browse/lst');
+  await expect(panel.getByRole('heading', { name: 'Listed' })).toBeVisible();
+  await expect(panel.locator('.details-title .indicators')).toHaveCount(0);
+
+  await page.goto('/document/l-s');
+  await expect(panel.getByRole('heading', { name: 's.txt' })).toBeVisible();
+  await expect(panelIndicators(panel)).toHaveCount(2);
+  await check(page);
+});
+
 test('a column with no matching node in the folder is left out', async ({ page }) => {
   await open(page, { columns: [{ property: 'my:due', label: { en: 'Due' }, appliesTo: ['my:none'] }], indicators: [{ property: 'my:status', appliesTo: ['my:none'], values: { approved: chip('Approved', 'success') } }] });
   await expect(table(page).getByRole('columnheader')).toHaveText(['', 'Type', 'Name', 'Modified', 'Version', 'Size', 'Actions']);
@@ -279,6 +345,18 @@ test.describe('mobile', () => {
       await expectNoOverflow(page);
     });
   }
+
+  test('the document page\'s Details sheet shows the indicators with the view "details"', async ({ page }) => {
+    await open(page, IN_DETAILS, [SHARED], '/document/l-s');
+    await page.getByRole('group', { name: 'Document actions' }).getByRole('button', { name: 'Details' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Details' });
+    await expect(panelIndicators(sheet)).toHaveCount(2);
+    await expect(sheet.locator('.details-title .indicators .visually-hidden')).toHaveText(['Shared externally', 'Approved']);
+    await expectNoOverflow(page);
+    // Axe once the sheet has slid in (half-faded text fails the contrast rule).
+    await expect(page.locator('.sheet[data-entering]')).toHaveCount(0);
+    await check(page);
+  });
 
   test('long indicators stay inside the name cell', async ({ page }) => {
     await open(page, LONG_CHIPS);

@@ -147,7 +147,7 @@ security control: the repository accepts what other clients send.
 
 Extra property columns and status indicators in the browse page's folder and document listings, and the columns of the search page's table view
 (unless the form searched has its own `columns`, see "Advanced search forms"). Not on the other lists of the search page,
-Favourites, the trashcan or the details panel. Left out, nothing changes. `listings.exclude` (below) hides nodes from more places.
+Favourites or the trashcan. Indicators with the view `details` also show in the details panel; columns never do. Left out, nothing changes. `listings.exclude` (below) hides nodes from more places.
 
 | Key | Type | Default | Allowed values | What it does | Example |
 |-----|------|---------|----------------|--------------|---------|
@@ -158,12 +158,17 @@ Favourites, the trashcan or the details panel. Left out, nothing changes. `listi
 | `listings.columns[].appliesTo` | array of strings | none: every node | Prefixed type or aspect names. Invalid names are dropped with a warning; if none is left, the whole entry is dropped. | The column applies to a node whose type is in the list or that has one of the aspects. Exact names: there is no model lookup, so a subtype does not match its parent type. A node it does not apply to gets an empty cell, even when it has the property. | `"appliesTo": ["cm:content", "my:reviewable"]` |
 | `listings.columns[].views` | array of strings | `["list"]` | `"list"`, `"grid"`, `"preview"`. Unknown names are dropped with a warning; nothing left: the default. | Where it shows (see below) | `"views": ["list", "grid"]` |
 | `listings.columns[].format` | string | none | `"date"`. Another value is ignored with a warning. | `date`: a date-time value shows as the day only, as the repository stores it (no time zone shift). Without it: a date-time shows as date and time in the viewer's time zone, `true`/`false` as Yes/No, a number in the language's format, a list as its values joined with ", ", anything else as text. An unset property is empty. | `"format": "date"` |
-| `listings.indicators` | array of objects | `[]` | As `columns` | Status indicators: an icon or a short text chosen by the value of a property | see below |
-| `listings.indicators[].property`, `.appliesTo`, `.views` | | | As for columns | | |
-| `listings.indicators[].values` | object | none (required) | Keys are property values as text (`true`/`false` for a boolean). An entry without `label` is dropped with a warning; with no entry left, the indicator is dropped. | What to show per value. A value without an entry, or an unset property, shows nothing. For a multi-valued property, the first value that has an entry. | `"values": { "approved": { ... } }` |
+| `listings.indicators` | array of objects | `[]` | An array. Not an array: `[]`, with a warning. An invalid entry, a second entry for the same `property`, or a second one for the same `aspect`, is dropped with a warning. An aspect entry and a property entry never count as the same. | Status indicators: an icon or a short text chosen by the value of a property, or shown when a node has an aspect | see below |
+| `listings.indicators[].property`, `.appliesTo` | | | As for columns. An entry has either `property` (with `values`) or `aspect` (with `label`): both, or neither, and it is dropped with a warning. | | |
+| `listings.indicators[].views` | array of strings | `["list"]` | `"list"`, `"grid"`, `"preview"`, `"details"`. Unknown names are dropped with a warning; nothing left: the default. `"details"` is for indicators only: in a column it is an unknown name. | Where it shows (see below) | `"views": ["list", "details"]` |
+| `listings.indicators[].values` | object | none (required with `property`) | Keys are property values as text (`true`/`false` for a boolean). An entry without `label` is dropped with a warning; with no entry left, the indicator is dropped. | What to show per value. A value without an entry, or an unset property, shows nothing. For a multi-valued property, the first value that has an entry. | `"values": { "approved": { ... } }` |
 | `listings.indicators[].values.<value>.label` | object, language to string | none (required) | As a column `label` | The text of the chip, or the text alternative and tooltip of the icon | `"label": { "en": "Approved", "sv": "Godkänd" }` |
 | `listings.indicators[].values.<value>.icon` | string | none: a text chip | `check`, `cross`, `clock`, `warning`, `info`, `star`, `flag`, `lock`, `dot`. Another value is ignored with a warning. | An icon instead of the text chip | `"icon": "check"` |
 | `listings.indicators[].values.<value>.tone` | string | `"neutral"` | `neutral`, `info`, `success`, `warning`, `danger`. Another value: `neutral`, with a warning. | The colour pair, from the theme tokens `--indicator-<tone>-text` and `--indicator-<tone>-bg` | `"tone": "success"` |
+| `listings.indicators[].aspect` | string | none (instead of `property`) | A prefixed aspect name (`prefix:name`); anything else drops the entry with a warning | The indicator shows for a node whose `aspectNames` has this aspect. Exact name: there is no model lookup, so an aspect that inherits from it does not count. For a state marked by an aspect without properties, which a property indicator cannot show. | `"aspect": "acme:sharedFolder"` |
+| `listings.indicators[].label` | object, language to string | none (required with `aspect`) | As a column `label`; without a usable text the entry is dropped with a warning | With `aspect`: the text of the chip, or the text alternative and tooltip of the icon | `"label": { "en": "Shared externally", "sv": "Delad externt" }` |
+| `listings.indicators[].icon` | string | none: a text chip | As `values.<value>.icon` | With `aspect`: an icon instead of the text chip | `"icon": "flag"` |
+| `listings.indicators[].tone` | string | `"neutral"` | As `values.<value>.tone` | With `aspect`: the colour pair | `"tone": "warning"` |
 | `listings.exclude` | object | `{ "types": [], "aspects": [] }` | An object. Anything else is ignored with a warning. | Nodes that are not listed | `"exclude": { "types": ["my:internal"], "aspects": ["my:archived"] }` |
 | `listings.exclude.types` | array of strings | `[]` | Prefixed type names. Other entries are dropped with a warning. | A node whose type is exactly one of these is not listed. Exact: a subtype is not excluded with its parent type (list it too). | `"types": ["my:internal"]` |
 | `listings.exclude.aspects` | array of strings | `[]` | Prefixed aspect names. Other entries are dropped with a warning. | A node that has one of these aspects is not listed | `"aspects": ["my:archived"]` |
@@ -175,9 +180,12 @@ Where they show, by view:
 | `list` | Desktop: a column each after Size (documents) or Modified (folders), headed by the label. Phone: a line "Label: value" under the name. | Desktop: one column right of the type icon, without a visible heading. Phone: beside the name. |
 | `grid` | A line "Label: value" on the document card and the compact folder card | Beside the badges on the card |
 | `preview` | A line under the name in the large preview's caption | Beside the name in the caption |
+| `details` | (not for columns) | Under the name in the details panel of the selected node (or the current folder) on the browse and search pages, and in the document page's panel (on a phone: its Details sheet) |
 
 A column shows in a listing only when at least one loaded node in it matches its `appliesTo`; the indicator column only when
-at least one loaded node has an indicator. Values and labels are shown as plain text.
+at least one loaded node has an indicator. Values and labels are shown as plain text. Indicators show in config order,
+aspect and property ones alike, with the same icon, chip, text alternative and tooltip. The listings already ask the
+repository for each node's `aspectNames`, so an aspect indicator costs no extra request.
 
 `cm:name`, `cm:created`, `cm:creator`, `cm:modified` and `cm:modifier` are read from the node itself (the repository sends
 them outside `properties`); `cm:creator` and `cm:modifier` are the user's display name, else the user id. Any other
@@ -217,7 +225,9 @@ In full:
       "values": {
         "approved": { "label": { "en": "Approved", "sv": "Godkänd" }, "icon": "check", "tone": "success" },
         "draft": { "label": { "en": "Draft", "sv": "Utkast" } }
-      } }
+      } },
+    { "aspect": "acme:sharedFolder", "label": { "en": "Shared externally", "sv": "Delad externt" },
+      "icon": "flag", "tone": "warning", "views": ["list", "grid", "details"] }
   ]
 }
 ```
@@ -406,7 +416,8 @@ Start it with `npm run dev` in `client-next/` and open http://localhost:5173/con
   - A list of names (`hidden`, `aspects.addable`, `listings.exclude.types` and `.aspects`, every `appliesTo`;
     `autoGroups.excludePrefixes` takes the class's prefix): **Add to …** appends it; a name already in the list shows
     "Already in the list".
-  - A list of objects that each name a property: **Add as column** (`listings.columns`), **Add as indicator**,
+  - A list of objects that each name a property: **Add as column** (`listings.columns`), **Add as indicator**
+    (`listings.indicators`; on an aspect too, see below),
     **Add as facet** (`searchFacets`, a field facet), **Add as search field** and **Add as result column** (a search
     form's `fields` and `columns`), **Add to this group** (a forms group's `properties`). They open the draft, filled in:
     the name; in `app.config.json` a label in English from the model's title (the local name when it has none), the other
@@ -415,6 +426,11 @@ Start it with `npm run dev` in `client-next/` and open http://localhost:5173/con
     icon for a yes/no indicator; a search field's `id` from the local name. A property added to a forms group gets no
     label on purpose: without one the client shows the repository's own title of the property, in the user's language
     (then its name); a `label` there is only to override that title.
+  - `listings.indicators` takes a property or an aspect: on an aspect (never a type), **Add as indicator** opens a draft
+    of an indicator by aspect, with the aspect and its title as English label. An indicator has two forms, by property
+    value (`property`, `values`) and by aspect (`aspect`, `label`, `icon`, `tone`): the draft of a new one (**Add item**)
+    has a **Form** choice that switches between them, keeping `appliesTo` and `views`. The model check warns about an
+    `aspect` that is not an aspect of the loaded models (a type there too).
   - The forms config with the cursor in `groups`: a type or aspect gives **Add as group**, a draft of a new group with
     the class's local name as `id`, its title as English label, `appliesTo` the class and its own properties.
   - The cursor anywhere in an item counts for the item's one list of names: in a group, outside its `properties`, a

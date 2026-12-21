@@ -653,6 +653,12 @@ export function fulfillPdf(route: Route, body: Buffer) {
  * `favourites` is only passed when the request asked for `isFavorite`; `ops` only when it asked for
  * `allowableOperations`; like the real API, `path` only comes when the request asked for it.
  */
+/** Like the real API: a node's `properties` and `aspectNames` only when `include` asks for them. */
+function onlyAsked(entry: ReturnType<typeof toApiNode>, asked: (field: string) => boolean) {
+  const { properties, aspectNames, ...rest } = entry;
+  return { ...rest, ...(asked('properties') && { properties }), ...(asked('aspectNames') && { aspectNames }) };
+}
+
 function toApiNode(node: MockNode, favourites?: string[], nodes: MockNode[] = NODES, ops?: string[], withPath = true, lang = 'en') {
   // d:mltext as probed on ACS 26.1: the request language's text (none when cleared in it), else the en one
   // (none when cleared in en), else another language's (a text only in sv reads the same in en).
@@ -1277,14 +1283,14 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
         );
         const skip = Number(url.searchParams.get('skipCount') ?? 0);
         const max = Number(url.searchParams.get('maxItems') ?? 100);
-        return route.fulfill(paged(listed.slice(skip, skip + max).map((n) => toApiNode(n, undefined, allNodes, opsIfAsked(n), asked('path'), langOf(route))), skip, listed.length, max));
+        return route.fulfill(paged(listed.slice(skip, skip + max).map((n) => onlyAsked(toApiNode(n, undefined, allNodes, opsIfAsked(n), asked('path'), langOf(route)), asked)), skip, listed.length, max));
       }
       const node = pathname.match(/\/nodes\/([^/]+)$/);
       const relative = url.searchParams.get('relativePath');
       if (node && relative && node[1] !== '-root-') {
         // A child by name, in any letter case, as the repository compares names.
         const child = allNodes.find((n) => n.parentId === node[1] && n.name.toLowerCase() === relative.toLowerCase());
-        return route.fulfill(child ? json({ entry: toApiNode(child, undefined, allNodes, opsIfAsked(child), asked('path')) }) : json({ error: { statusCode: 404 } }, 404));
+        return route.fulfill(child ? json({ entry: onlyAsked(toApiNode(child, undefined, allNodes, opsIfAsked(child), asked('path')), asked) }) : json({ error: { statusCode: 404 } }, 404));
       }
       if (node) {
         const siteId = relative?.match(/^\/Sites\/([^/]+)\/documentLibrary$/)?.[1];
@@ -1296,7 +1302,7 @@ export async function mockBackend(page: Pick<Page, 'route'>, state: MockState = 
             : allNodes.find((n) => n.id === alias);
         if (found && (state.unreadable?.includes(found.id) || unreadableHome(allNodes, found, user))) return route.fulfill(json({ error: { statusCode: 403 } }, 403));
         const answered = route.fulfill(found ? json({ entry: {
-          ...toApiNode(found, favourites, allNodes, opsIfAsked(found), asked('path'), langOf(route)),
+          ...onlyAsked(toApiNode(found, favourites, allNodes, opsIfAsked(found), asked('path'), langOf(route)), asked),
           ...(asked('permissions') && { permissions: permissionsOf(state, found) }),
         } }) : json({ error: { statusCode: 404 } }, 404));
         const late = state.afterRead?.id === node[1] && state.afterRead;
@@ -3050,7 +3056,7 @@ export function searchResponse(
         return snippet ? [{ field, snippets: [snippet] }] : [];
       });
       const ops = body.include?.includes('allowableOperations') ? opsOf(n) : undefined;
-      return { entry: { ...toApiNode(n, undefined, nodes, ops), location: 'nodes', search: { score: score(n), ...(hl && { highlight: highlights }) } } };
+      return { entry: { ...onlyAsked(toApiNode(n, undefined, nodes, ops), (f) => !!body.include?.includes(f)), location: 'nodes', search: { score: score(n), ...(hl && { highlight: highlights }) } } };
     });
     const facetsFields = body.facetFields?.facets.map((f) => {
       const counts = new Map<string, number>();

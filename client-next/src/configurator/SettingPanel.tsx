@@ -2,11 +2,11 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref }
 import { Button, ComboBox, FieldError, Input, Label, ListBox, ListBoxItem, NumberField, Popover, TextArea, TextField } from 'react-aria-components';
 import { LANGUAGE_NAMES } from '../core/i18n/languages';
 import { COLOURS, colourToken, toHex, type ColourToken } from './colours';
-import { addedKey, draftFields, draftProblems, editProblems, insertDraft, insertedPath, keyDraft, newItem, type Change, type Draft } from './inserts';
+import { addedKey, draftFields, draftProblems, editProblems, insertDraft, insertedPath, keyDraft, newItem, noneChoice, reshape, type Change, type Draft } from './inserts';
 import { appendItem, locate, nodeAt, parseTree, pathText, remove, setValue, valueOf, type Edit, type Path } from './jsonText';
 import type { Dictionary } from './models';
 import type { ConfigFile, RefKind } from './references';
-import { CATALOGUES, children, initial, lookup, type Catalogue, type Kind } from './settings';
+import { CATALOGUES, children, initial, lookup, otherShapes, shapeOf, type Catalogue, type Kind } from './settings';
 
 interface PanelProps {
   file: ConfigFile;
@@ -44,7 +44,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const str = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
 const show = (v: unknown) => JSON.stringify(v);
 // What names an item in a list: the key a reader looks for first.
-const summary = (item: unknown) => (isObject(item) ? str(item.id ?? item.property ?? item.name ?? item.type ?? item.value) : str(item));
+const summary = (item: unknown) => (isObject(item) ? str(item.id ?? item.property ?? item.aspect ?? item.name ?? item.type ?? item.value) : str(item));
 
 function setIn(value: unknown, path: Path, v: unknown): unknown {
   if (!path.length) return v;
@@ -158,6 +158,9 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
   };
   const disabled = !valid;
   const up = path.slice(0, -1);
+  // A key of another form than its object's (an indicator's `label` beside `property`): the client ignores it.
+  const owner = typeof last === 'string' && pattern?.endsWith(`.${last}`) ? pattern.slice(0, -last.length - 1) : undefined;
+  const unused = owner !== undefined && otherShapes(catalogue, owner, valueOf(text, nodeAt(tree, up))).includes(last as string);
 
   if (draft) {
     const title = draft.mode === 'key' ? `New value for ${pathText(draft.into)}` : `New ${draft.mode} in ${pathText(draft.into) || file}`;
@@ -180,7 +183,9 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
   }
 
   let body: ReactNode = null;
-  if (!setting) {
+  if (unused) {
+    body = <p><code>{last}</code> is not used in this form ({shapeOf(catalogue, owner!, valueOf(text, nodeAt(tree, up)))}): the client ignores it.</p>;
+  } else if (!setting) {
     body = <p>{typeof last === 'string' ? <><code>{last}</code> is not a setting the client knows: the client ignores it.</> : 'Not a setting the client knows.'}</p>;
   } else if (!node) {
     const state = setting.required ? 'required' : setting.default !== undefined ? <>default: <code>{show(setting.default)}</code></> : 'no default';
@@ -192,7 +197,13 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
     );
   } else if (setting.kind.type === 'object') {
     body = <Members catalogue={catalogue} pattern={pattern!} value={value} name={name} disabled={disabled}
-      onGo={(k) => goTo([...path, k])} onAdd={(k, p) => addKey([...path, k], p)} />;
+      onGo={(k) => goTo([...path, k])} onAdd={(k, p) => addKey([...path, k], p)}
+      onRemove={(k) => {
+        acted.current = true;
+        setProblem(null);
+        const why = guarded(() => remove(text, [...path, k]), { op: 'remove', path: [...path, k] });
+        if (why) setProblem({ at: where, text: why });
+      }} />;
   } else if (setting.kind.type === 'objects') {
     body = Array.isArray(value) ? (
       <>
@@ -230,7 +241,7 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
       </>
     ) : <p>The text has <code>{show(value)}</code> here, not an object.</p>;
   } else {
-    body = <ValueEditor key={where} kind={setting.kind} value={value} label={name} ops={ops} disabled={disabled} dict={dict} languages={languages} />;
+    body = <ValueEditor key={where} kind={setting.kind} value={value} label={name} ops={ops} disabled={disabled} dict={dict} languages={languages} optional={noneChoice(setting)} />;
     // A theme entry that is a colour: a picker beside its text, starting from the token's default when the value is not hex.
     const token = pattern === 'theme.*' ? colourToken(name) : undefined;
     if (pattern === 'theme.*' && (toHex(value) || token)) {
@@ -245,7 +256,7 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
   }
 
   // Optional keys and items; an unknown key too. A required key goes with its object.
-  const removable = node && path.length > 0 && (!setting?.required || typeof last === 'number');
+  const removable = node && path.length > 0 && (!setting?.required || typeof last === 'number' || unused);
   return (
     <section className="cfg-setting" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>Setting</h3>
@@ -253,7 +264,7 @@ export function SettingPanel({ file, text, cursor, pinned, draft, draftKey, dict
       {!pinned && located.duplicate && (
         <p className="field-warning">The cursor is on a key its object has again further on: the client reads only the last one and ignores this one. The inputs show the last one.</p>
       )}
-      {setting && <p>{setting.help}</p>}
+      {setting && !unused && <p>{setting.help}</p>}
       {disabled && <p className="field-warning">The text is {text.trim() ? 'not valid JSON: fix the syntax error first' : 'empty: start from the defaults or upload a file'}. The inputs are off until then.</p>}
       {body}
       {/* Only after a button press that failed: an alert added then is announced, and none waits in the page. */}
@@ -335,15 +346,25 @@ function DraftForm({ draft, text, catalogue, dict, languages, onChange, onInsert
   const problems = draftProblems(text, draft);
   const change = (value: unknown) => onChange({ ...draft, value });
   const object = isObject(draft.value) ? draft.value : {};
+  const shapes = catalogue[draft.pattern].shapes;
   return (
     <div className="cfg-fields">
       {draft.mode === 'entry' && (
         <TextField className="field" value={draft.key} onChange={(key) => onChange({ ...draft, key })}><Label>Key</Label><Input /></TextField>
       )}
+      {shapes && (
+        <div className="field">
+          <label htmlFor={`${id}-shape`}>Form</label>
+          <select id={`${id}-shape`} value={shapeOf(catalogue, draft.pattern, draft.value)}
+            onChange={(e) => change(reshape(catalogue, draft.pattern, draft.value, e.target.value))}>
+            {Object.keys(shapes).map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      )}
       {fields.length
         ? fields.map(([k, p]) => (
           <Field key={k} kind={catalogue[p].kind} label={`${k}${catalogue[p].required ? ' (required)' : ''}`} value={object[k]}
-            ops={draftOps(draft.value, change, [k])} dict={dict} languages={languages} />
+            ops={draftOps(draft.value, change, [k])} dict={dict} languages={languages} optional={noneChoice(catalogue[p])} />
         ))
         : <Field kind={catalogue[draft.pattern].kind} label="Value" value={draft.value} ops={draftOps(draft.value, change)} dict={dict} languages={languages} />}
       <div className="cfg-actions">
@@ -388,13 +409,16 @@ function JsonField({ label, value, ops }: { label: string; value: unknown; ops: 
 }
 
 /** The settings of an object, set or not, each with a button to it; keys the client does not know are listed too. */
-function Members({ catalogue, pattern, value, name, disabled, onGo, onAdd }: {
+function Members({ catalogue, pattern, value, name, disabled, onGo, onAdd, onRemove }: {
   catalogue: Catalogue; pattern: string; value: unknown; name: string; disabled: boolean;
-  onGo: (key: string) => void; onAdd: (key: string, pattern: string) => void;
+  onGo: (key: string) => void; onAdd: (key: string, pattern: string) => void; onRemove: (key: string) => void;
 }) {
   if (!isObject(value)) return <p>The text has <code>{show(value)}</code> here, not an object.</p>;
-  const members = children(catalogue, pattern);
-  const unknown = Object.keys(value).filter((k) => !members.some(([m]) => m === k));
+  // An object of one form (an indicator by property value or by aspect) lists its own form's settings and the shared ones.
+  const others = otherShapes(catalogue, pattern, value);
+  const members = children(catalogue, pattern).filter(([k]) => !others.includes(k));
+  const unused = Object.keys(value).filter((k) => others.includes(k));
+  const unknown = Object.keys(value).filter((k) => !members.some(([m]) => m === k) && !unused.includes(k));
   const go = (k: string) => <Button className="btn" aria-label={`Go to ${k}`} isDisabled={disabled} onPress={() => onGo(k)}>Go to</Button>;
   return (
     <ul className="cfg-children" aria-label={`Settings of ${name}`}>
@@ -407,6 +431,12 @@ function Members({ catalogue, pattern, value, name, disabled, onGo, onAdd }: {
           </li>
         );
       })}
+      {unused.map((k) => (
+        <li key={`-${k}`}>
+          <span><code>{k}</code> <span className="muted">not used in this form</span></span>
+          <Button className="btn" aria-label={`Remove ${k}`} isDisabled={disabled} onPress={() => onRemove(k)}>Remove</Button>
+        </li>
+      ))}
       {unknown.map((k) => <li key={`?${k}`}><span><code>{k}</code> <span className="muted">not a setting</span></span>{go(k)}</li>)}
     </ul>
   );
@@ -414,6 +444,8 @@ function Members({ catalogue, pattern, value, name, disabled, onGo, onAdd }: {
 
 interface EditorProps {
   kind: Kind;
+  /** An optional choice without a default: "(none)" leaves the key out. */
+  optional?: boolean;
   value: unknown;
   label: string;
   ops: Ops;
@@ -450,7 +482,7 @@ function GuardedText({ label, value, write, lost, reset = value, disabled, type 
 }
 
 /** The input of a plain value; it shows what the text says and writes each change into the text. */
-function ValueEditor({ kind, value, label, ops, disabled, dict, languages }: EditorProps) {
+function ValueEditor({ kind, value, label, ops, disabled, dict, languages, optional = false }: EditorProps) {
   const fieldId = useId();
   // The client's reason when a switch, select or checkbox change was not made.
   const [reason, setReason] = useState<string | null>(null);
@@ -483,17 +515,22 @@ function ValueEditor({ kind, value, label, ops, disabled, dict, languages }: Edi
           {note}
         </div>
       );
-    case 'enum':
+    case 'enum': {
+      // "(none)" leaves an optional key out; a value the client does not allow shows as it is until another is chosen.
+      const none = optional && value === undefined;
       return (
         <div className="field">
           <label htmlFor={fieldId}>{label}</label>
-          <select id={fieldId} value={str(value)} disabled={disabled} {...invalid} onChange={(e) => setReason(set(e.target.value))}>
-            {!kind.values.includes(str(value)) && <option value={str(value)}>{str(value) || '(none)'}{value === undefined ? '' : ' (not allowed)'}</option>}
+          <select id={fieldId} value={none ? '' : str(value)} disabled={disabled} {...invalid}
+            onChange={(e) => setReason(optional && e.target.value === '' ? (value === undefined ? null : ops.drop([])) : set(e.target.value))}>
+            {optional && <option value="">(none)</option>}
+            {!none && !kind.values.includes(str(value)) && <option value={str(value)}>{str(value) || '(none)'}{value === undefined ? '' : ' (not allowed)'}</option>}
             {kind.values.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
           {note}
         </div>
       );
+    }
     case 'enums': {
       const list = Array.isArray(value) ? value : [];
       return (

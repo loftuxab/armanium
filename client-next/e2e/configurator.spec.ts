@@ -552,6 +552,94 @@ test('Add as column: a draft with the name and its English label; inserted, it i
   expect(await text(page, 'app.config.json').evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe('"acme:keywords"');
 });
 
+test('Add as indicator: an aspect makes an indicator by aspect with its English label; a type makes none; Add item can be by aspect', async ({ page }) => {
+  await withModel(page);
+  await cursorAt(page, 'app.config.json', '"indicators"');
+  await expect(browser(page)).toContainText('Inserts into listings.indicators (properties) and listings.indicators (aspects) of app.config.json.');
+  await chooseClass(page, 'acme:caseFolder');
+  await expect(browser(page).getByRole('button', { name: 'Add as indicator acme:caseFolder' })).toHaveCount(0);
+  await chooseClass(page, 'acme:reviewable');
+  await browser(page).getByRole('button', { name: 'Add as indicator acme:reviewable' }).click();
+  await expect(settingHeading(page)).toHaveText('New item in listings.indicators');
+  await expect(panel(page).getByRole('combobox', { name: 'Form' })).toHaveValue('by aspect');
+  await expect(panel(page).getByRole('combobox', { name: 'aspect (required)' })).toHaveValue('acme:reviewable');
+  await expect(panel(page).getByRole('combobox', { name: 'property (required)' })).toHaveCount(0);
+  await expect(panel(page).getByRole('textbox', { name: 'English (en)' })).toHaveValue('Reviewable');
+  // No icon until one is chosen: a text chip.
+  await expect(panel(page).getByRole('combobox', { name: 'icon' })).toHaveValue('');
+  await panel(page).getByRole('combobox', { name: 'icon' }).selectOption('flag');
+  await panel(page).getByRole('combobox', { name: 'tone' }).selectOption('warning');
+  expect((await axe(page)).violations).toEqual([]);
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('Inserted listings.indicators[0] into app.config.json.');
+  const indicators = () => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.indicators);
+  await expect.poll(indicators).toEqual([{ aspect: 'acme:reviewable', label: { en: 'Reviewable' }, icon: 'flag', tone: 'warning' }]);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect(findings(page)).toHaveCount(0);
+
+  // A new item from the Setting panel starts by property value; Form switches it to by aspect.
+  await cursorAt(page, 'app.config.json', '"indicators"');
+  await panel(page).getByRole('button', { name: 'Add item' }).click();
+  const form = panel(page).getByRole('combobox', { name: 'Form' });
+  await expect(form).toHaveValue('by property value');
+  await expect(panel(page).getByRole('combobox', { name: 'property (required)' })).toBeVisible();
+  await form.selectOption('by aspect');
+  await expect(panel(page).getByRole('combobox', { name: 'property (required)' })).toHaveCount(0);
+  const aspect = panel(page).getByRole('combobox', { name: 'aspect (required)' });
+  await aspect.pressSequentially('cm:titl');
+  await page.getByRole('option', { name: /^cm:titled( |$)/ }).click();
+  await expect(aspect).toHaveValue('cm:titled');
+  await expect(panel(page).getByRole('button', { name: 'Insert' })).toBeDisabled();
+  await panel(page).getByRole('textbox', { name: 'English (en)' }).fill('Titled');
+  // An icon chosen and taken back: "(none)" leaves the key out.
+  const icon = panel(page).getByRole('combobox', { name: 'icon' });
+  await icon.selectOption('star');
+  await icon.selectOption({ label: '(none)' });
+  await expect(icon).toHaveValue('');
+  await panel(page).getByRole('button', { name: 'Insert' }).click();
+  await expect.poll(indicators).toEqual([
+    { aspect: 'acme:reviewable', label: { en: 'Reviewable' }, icon: 'flag', tone: 'warning' },
+    { aspect: 'cm:titled', label: { en: 'Titled' } },
+  ]);
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await expect(findings(page)).toHaveCount(0);
+});
+
+test('an indicator lists and offers only its own form\'s settings; a key of the other form is "not used in this form", with Remove', async ({ page }) => {
+  await page.goto(PAGE);
+  await text(page, 'app.config.json').fill(JSON.stringify({ listings: { indicators: [
+    { property: 'cm:autoVersion', values: { true: { label: { en: 'V' } } }, label: { en: 'Stray' } },
+    { aspect: 'cm:titled', label: { en: 'Titled' }, values: {} },
+  ] } }, null, 2));
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+  await cursorAt(page, 'app.config.json', '"cm:autoVersion"');
+  await panel(page).getByRole('button', { name: 'Up to listings.indicators[0]' }).click();
+  await expect(settingHeading(page)).toHaveText('listings.indicators[0]');
+  const settings = () => panel(page).getByRole('list', { name: 'Settings of item 1' }).getByRole('listitem');
+  await expect(settings()).toHaveText(['property setGo to', 'appliesTo not setAdd', 'views not setAdd', 'values setGo to', 'label not used in this formRemove']);
+  for (const key of ['aspect', 'label', 'icon', 'tone']) await expect(panel(page).getByRole('button', { name: `Add ${key}` })).toHaveCount(0);
+  expect((await axe(page)).violations).toEqual([]);
+  await panel(page).getByRole('button', { name: 'Remove label' }).click();
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.indicators[0])).toEqual({ property: 'cm:autoVersion', values: { true: { label: { en: 'V' } } } });
+  await expect(settings()).toHaveText(['property setGo to', 'appliesTo not setAdd', 'views not setAdd', 'values setGo to']);
+
+  // By aspect: no property or values to add; its icon and tone are offered.
+  await cursorAt(page, 'app.config.json', '"cm:titled"');
+  await panel(page).getByRole('button', { name: 'Up to listings.indicators[1]' }).click();
+  await expect(panel(page).getByRole('list', { name: 'Settings of item 2' }).getByRole('listitem')).toHaveText([
+    'appliesTo not setAdd', 'views not setAdd', 'aspect setGo to', 'label setGo to', 'icon not setAdd', 'tone not setAdd', 'values not used in this formRemove',
+  ]);
+  for (const key of ['property', 'values']) await expect(panel(page).getByRole('button', { name: `Add ${key}` })).toHaveCount(0);
+  // At the key itself: what it is, not its help as a setting, and Remove.
+  await cursorAt(page, 'app.config.json', '"values": {}');
+  await expect(settingHeading(page)).toHaveText('listings.indicators[1].values');
+  await expect(panel(page)).toContainText('values is not used in this form (by aspect): the client ignores it.');
+  await expect(panel(page)).not.toContainText('What to show per property value');
+  await panel(page).getByRole('button', { name: 'Remove values' }).click();
+  await expect.poll(() => text(page, 'app.config.json').inputValue().then((t) => JSON.parse(t).listings.indicators[1])).toEqual({ aspect: 'cm:titled', label: { en: 'Titled' } });
+  await expect(checks(page).getByRole('status')).toHaveText('No warnings.');
+});
+
 test('forms: an aspect becomes a group with its properties; a property goes into a group', async ({ page }) => {
   await withModel(page, 'forms.config.json');
   await cursorAt(page, 'forms.config.json', '"groups"');

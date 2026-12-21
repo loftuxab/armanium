@@ -2,7 +2,7 @@ import { clientWarnings, parseJson } from './check';
 import { appendItem, nodeAt, parseTree, pathText, setValue, type Edit, type Path } from './jsonText';
 import type { Dictionary } from './models';
 import { APP_FILE, FORMS_FILE, type ConfigFile, type RefKind } from './references';
-import { CATALOGUES, children, initial, lookup, type Catalogue } from './settings';
+import { CATALOGUES, children, initial, lookup, otherShapes, type Catalogue, type Setting } from './settings';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A warning of the client's parser, with its field as a path; null when the field is not a path (then it is everywhere). */
@@ -163,16 +163,35 @@ export function newItem(file: ConfigFile, text: string, list: Path): unknown {
   return value;
 }
 
-/** The settings a draft of an object asks for: required, nearly always set, and those it already has. */
+/** The settings a draft of an object asks for: required, nearly always set, and those it already has; of its shape only. */
 export function draftFields(catalogue: Catalogue, pattern: string, value: unknown): [string, string][] {
   if (catalogue[pattern].kind.type !== 'object') return [];
-  return children(catalogue, pattern).filter(([key, p]) => key !== '*' && (catalogue[p].required || catalogue[p].featured || (isObject(value) && key in value)));
+  const others = otherShapes(catalogue, pattern, value);
+  return children(catalogue, pattern).filter(([key, p]) => key !== '*' && !(others.includes(key) && !(isObject(value) && key in value))
+    && (catalogue[p].required || catalogue[p].featured || (isObject(value) && key in value)));
 }
 
-/** A draft shows the settings it asks for at their default or empty, so its inputs show what the client would use. */
+/** The draft of an object in another of its shapes: what the shapes share is kept, the new shape's settings start empty. */
+export function reshape(catalogue: Catalogue, pattern: string, value: unknown, shape: string): unknown {
+  const shapes = catalogue[pattern].shapes ?? {};
+  if (!Object.hasOwn(shapes, shape)) return value;
+  const own = Object.values(shapes).flat();
+  const kept = Object.entries(isObject(value) ? value : {}).filter(([k]) => !own.includes(k));
+  const needed = shapes[shape].filter((k) => catalogue[`${pattern}.${k}`].required).map((k) => [k, initial(catalogue, `${pattern}.${k}`)]);
+  return fillDraft(catalogue, pattern, Object.fromEntries([...kept, ...needed]));
+}
+
+/** An optional choice without a default: its input offers "(none)", which leaves the key out. */
+export const noneChoice = (s: Setting): boolean => s.kind.type === 'enum' && !s.required && s.default === undefined;
+
+/**
+ * A draft shows the settings it asks for at their default or empty, so its inputs show what the client would use; an
+ * optional choice without a default starts at "(none)".
+ */
 export function fillDraft(catalogue: Catalogue, pattern: string, value: unknown): unknown {
   if (catalogue[pattern].kind.type !== 'object' || !isObject(value)) return value;
-  return { ...Object.fromEntries(draftFields(catalogue, pattern, value).map(([k, p]) => [k, initial(catalogue, p)])), ...value };
+  const fields = draftFields(catalogue, pattern, value).filter(([, p]) => !noneChoice(catalogue[p]));
+  return { ...Object.fromEntries(fields.map(([k, p]) => [k, initial(catalogue, p)])), ...value };
 }
 
 const empty = (v: unknown) => v === undefined || v === '' || (Array.isArray(v) && !v.length) || (isObject(v) && !Object.keys(v).length);
@@ -262,12 +281,14 @@ export function insertPlaces(file: ConfigFile, text: string, at: Path): Place[] 
   const catalogue = CATALOGUES[file];
   const places: Place[] = [];
   const add = (place: Omit<Place, 'file'>) => {
-    if (!places.some((p) => p.mode === place.mode && pathText(p.path) === pathText(place.path))) places.push({ file, ...place });
+    if (!places.some((p) => p.mode === place.mode && pathText(p.path) === pathText(place.path) && p.carrier === place.carrier)) places.push({ file, ...place });
   };
+  // One place per key that holds a model name: an indicator takes a property or an aspect.
   const item = (path: Path, pattern: string) => {
-    const carrier = carrierOf(catalogue, pattern);
-    const kind = carrier && catalogue[`${pattern}[].${carrier}`].kind;
-    if (kind && kind.type === 'model') add({ mode: 'item', path, pattern, expect: kind.expect, carrier, label: ITEM_LABELS[pattern] ?? 'Add as item' });
+    for (const [carrier, p] of children(catalogue, `${pattern}[]`)) {
+      const kind = catalogue[p].kind;
+      if (kind.type === 'model') add({ mode: 'item', path, pattern, expect: kind.expect, carrier, label: ITEM_LABELS[pattern] ?? 'Add as item' });
+    }
   };
   if (parseTree(text).error !== null) return [];
   for (let n = at.length; n >= 0; n--) {
@@ -321,16 +342,18 @@ export function prefill(place: Place, row: Row, dict: Dictionary): unknown {
     };
   }
   const catalogue = CATALOGUES[place.file];
-  const has = (key: string) => catalogue[`${place.pattern}[].${key}`];
   const value: Record<string, unknown> = {};
   if (place.pattern === 'searchFacets') value.type = 'field';
-  if (has('id')?.required) value.id = idOf(row.name);
+  if (catalogue[`${place.pattern}[].id`]?.required) value.id = idOf(row.name);
   value[place.carrier!] = row.name;
+  // The settings of the item's shape, as the name made it (an indicator by property or by aspect).
+  const others = otherShapes(catalogue, `${place.pattern}[]`, value);
+  const has = (key: string) => !others.includes(key) && catalogue[`${place.pattern}[].${key}`];
   // The forms config needs no label: without one the client shows the repository's title in the user's language.
   // A facet's or a search field's label is required; a column's heading reads better as the local name than the prefixed one.
   if (has('label') && place.file === APP_FILE) value.label = { en: row.title || localName(row.name) };
   // Names in appliesTo are exact: the aspect that defines the property, else the type chosen in the browser.
-  if (has('appliesTo')) value.appliesTo = [dict.classes.get(row.definedBy)?.kind === 'aspect' ? row.definedBy : row.selected];
+  if (has('appliesTo') && row.kind === 'property') value.appliesTo = [dict.classes.get(row.definedBy)?.kind === 'aspect' ? row.definedBy : row.selected];
   const date = DATE.test(row.dataType ?? '');
   if (has('format') && date) value.format = 'date';
   if (has('widget') && date) value.widget = 'dateRange';

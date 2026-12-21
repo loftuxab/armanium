@@ -1,5 +1,5 @@
 import type { AppNode } from '../api/nodes';
-import type { IndicatorValue, ListingColumn, ListingIndicator, ListingView } from '../config/config';
+import type { IndicatorValue, IndicatorView, ListingColumn, ListingIndicator, ListingView } from '../config/config';
 import type { LocalText } from '../forms/formsConfig';
 import { toDay } from '../forms/resolve';
 import { formatDateTime, formatDay, formatNumber } from '../format';
@@ -54,16 +54,20 @@ export const propertyLines = (
     .map((c) => ({ property: c.property, label: localText(c.label, language, c.property), value: formatValue(c, node, language, words) }))
     .filter((l) => l.value !== '');
 
-/** The node's indicators in a view, in config order; for a multi-valued property the first value with an entry. */
-export function indicatorsFor(indicators: ListingIndicator[], view: ListingView, node: AppNode): { property: string; value: IndicatorValue }[] {
+/**
+ * The node's indicators in a view, in config order: an aspect indicator when the node has the aspect (exact name, no
+ * model lookup), a property indicator by its value; for a multi-valued property the first value with an entry.
+ */
+export function indicatorsFor(indicators: ListingIndicator[], view: IndicatorView, node: AppNode): IndicatorValue[] {
   return indicators.flatMap((ind) => {
     if (!ind.views.includes(view) || !appliesTo(ind, node)) return [];
+    if (ind.aspect !== undefined) return node.aspectNames.includes(ind.aspect) ? [ind] : [];
     const raw = propertyValue(node, ind.property);
     const key = (Array.isArray(raw) ? raw : [raw]).filter((v) => v != null).map(String).find((v) => Object.hasOwn(ind.values, v));
-    return key === undefined ? [] : [{ property: ind.property, value: ind.values[key] }];
+    return key === undefined ? [] : [ind.values[key]];
   });
 }
 
 /** Whether any of the nodes has an indicator in the view (the list views then get an indicator column). */
-export const hasIndicators = (indicators: ListingIndicator[], view: ListingView, nodes: AppNode[]): boolean =>
+export const hasIndicators = (indicators: ListingIndicator[], view: IndicatorView, nodes: AppNode[]): boolean =>
   nodes.some((n) => indicatorsFor(indicators, view, n).length > 0);

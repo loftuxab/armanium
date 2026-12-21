@@ -39,17 +39,23 @@ export interface AppConfig {
 /** The document views of the browse page: list, grid (thumbnails) and the large preview. */
 export const LISTING_VIEWS = ['list', 'grid', 'preview'] as const;
 export type ListingView = (typeof LISTING_VIEWS)[number];
+/** Indicators also show in the details panel, near the node's name. */
+export const INDICATOR_VIEWS = [...LISTING_VIEWS, 'details'] as const;
+export type IndicatorView = (typeof INDICATOR_VIEWS)[number];
 export const INDICATOR_ICONS = ['check', 'cross', 'clock', 'warning', 'info', 'star', 'flag', 'lock', 'dot'] as const;
 export type IndicatorIcon = (typeof INDICATOR_ICONS)[number];
 export const INDICATOR_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
 export type IndicatorTone = (typeof INDICATOR_TONES)[number];
 
-interface ListingEntry {
-  /** Prefixed property name, e.g. `cm:author`. */
-  property: string;
+interface ListingScope<V extends string = ListingView> {
   /** Types and aspects by exact name (no subtypes); absent: every node. */
   appliesTo?: string[];
-  views: ListingView[];
+  views: V[];
+}
+
+interface ListingEntry<V extends string = ListingView> extends ListingScope<V> {
+  /** Prefixed property name, e.g. `cm:author`. */
+  property: string;
 }
 
 export interface ListingColumn extends ListingEntry {
@@ -66,10 +72,20 @@ export interface IndicatorValue {
   tone: IndicatorTone;
 }
 
-export interface ListingIndicator extends ListingEntry {
+export interface PropertyIndicator extends ListingEntry<IndicatorView> {
   /** By the property value as a string (`String(value)`); own keys only. */
   values: Record<string, IndicatorValue>;
+  aspect?: undefined;
 }
+
+/** Shown for a node that has the aspect (exact name, as in its `aspectNames`). */
+export interface AspectIndicator extends ListingScope<IndicatorView>, IndicatorValue {
+  /** Prefixed aspect name, e.g. `cm:versionable`. */
+  aspect: string;
+  property?: undefined;
+}
+
+export type ListingIndicator = PropertyIndicator | AspectIndicator;
 
 /** Prefixed type and aspect names. */
 export interface ListingExclude {
@@ -385,9 +401,15 @@ export function localText(raw: unknown, at: string, warn: Warn): LocalText | und
 }
 
 /** `property`, `appliesTo` and `views` of a column or indicator; null when the entry is unusable. */
-function listingEntry(e: Record<string, unknown>, at: string, warn: Warn): ListingEntry | null {
+function listingEntry<V extends string>(e: Record<string, unknown>, at: string, warn: Warn, known: readonly V[]): ListingEntry<V> | null {
   if (typeof e.property !== 'string' || !PREFIXED.test(e.property)) return warn(at, 'needs "property" as a prefixed name (prefix:name)'), null;
-  const entry: ListingEntry = { property: e.property, views: ['list'] };
+  const scope = listingScope(e, at, warn, known);
+  return scope && { property: e.property, ...scope };
+}
+
+/** `appliesTo` and `views` (one or more of `known`) of a column or indicator; null when the entry is unusable. */
+function listingScope<V extends string>(e: Record<string, unknown>, at: string, warn: Warn, known: readonly V[]): ListingScope<V> | null {
+  const entry: ListingScope<V> = { views: ['list' as V] };
   if (e.appliesTo !== undefined) {
     const names = Array.isArray(e.appliesTo) ? e.appliesTo.filter((v): v is string => typeof v === 'string' && PREFIXED.test(v)) : [];
     // Dropping a bad name must never widen the entry to every node.
@@ -396,15 +418,15 @@ function listingEntry(e: Record<string, unknown>, at: string, warn: Warn): Listi
     entry.appliesTo = [...new Set(names)];
   }
   if (e.views !== undefined) {
-    const views = Array.isArray(e.views) ? [...new Set(e.views.filter((v) => oneOf(LISTING_VIEWS, v)))] : [];
-    if (!Array.isArray(e.views) || e.views.some((v) => !oneOf(LISTING_VIEWS, v))) warn(`${at}.views`, `unknown views dropped, known: ${LISTING_VIEWS.join(', ')}`);
+    const views = Array.isArray(e.views) ? [...new Set(e.views.filter((v) => oneOf(known, v)))] : [];
+    if (!Array.isArray(e.views) || e.views.some((v) => !oneOf(known, v))) warn(`${at}.views`, `unknown views dropped, known: ${known.join(', ')}`);
     if (views.length > 0) entry.views = views;
   }
   return entry;
 }
 
 export function parseColumn(e: Record<string, unknown>, at: string, warn: Warn): ListingColumn | null {
-  const entry = listingEntry(e, at, warn);
+  const entry = listingEntry(e, at, warn, LISTING_VIEWS);
   if (!entry) return null;
   const column: ListingColumn = entry;
   const label = localText(e.label, `${at}.label`, warn);
@@ -414,24 +436,33 @@ export function parseColumn(e: Record<string, unknown>, at: string, warn: Warn):
   return column;
 }
 
+/** `label`, `icon` and `tone` of an indicator value, or of an aspect indicator; null without a label. */
+function indicatorValue(raw: unknown, where: string, warn: Warn): IndicatorValue | null {
+  const label = isObject(raw) ? localText(raw.label, `${where}.label`, warn) : undefined;
+  if (!isObject(raw) || !label) return warn(where, 'needs "label" with a text per language'), null;
+  const value: IndicatorValue = { label, tone: 'neutral' };
+  if (oneOf(INDICATOR_ICONS, raw.icon)) value.icon = raw.icon;
+  else if (raw.icon !== undefined) warn(`${where}.icon`, `expected one of ${INDICATOR_ICONS.join(', ')}`);
+  if (oneOf(INDICATOR_TONES, raw.tone)) value.tone = raw.tone;
+  else if (raw.tone !== undefined) warn(`${where}.tone`, `expected one of ${INDICATOR_TONES.join(', ')}`);
+  return value;
+}
+
 function parseIndicator(e: Record<string, unknown>, at: string, warn: Warn): ListingIndicator | null {
-  const entry = listingEntry(e, at, warn);
+  if ((e.property === undefined) === (e.aspect === undefined)) return warn(at, 'needs either "property" with "values", or "aspect" with "label"'), null;
+  if (e.aspect !== undefined) {
+    if (typeof e.aspect !== 'string' || !PREFIXED.test(e.aspect)) return warn(at, 'needs "aspect" as a prefixed name (prefix:name)'), null;
+    const scope = listingScope(e, at, warn, INDICATOR_VIEWS);
+    const value = scope && indicatorValue(e, at, warn);
+    return value && { aspect: e.aspect, ...scope!, ...value };
+  }
+  const entry = listingEntry(e, at, warn, INDICATOR_VIEWS);
   if (!entry) return null;
   if (!isObject(e.values)) return warn(at, 'needs "values": an object of property values'), null;
   const values: [string, IndicatorValue][] = [];
   for (const [key, raw] of Object.entries(e.values)) {
-    const where = `${at}.values.${key}`;
-    const label = isObject(raw) ? localText(raw.label, `${where}.label`, warn) : undefined;
-    if (!isObject(raw) || !label) {
-      warn(where, 'needs "label" with a text per language');
-      continue;
-    }
-    const value: IndicatorValue = { label, tone: 'neutral' };
-    if (oneOf(INDICATOR_ICONS, raw.icon)) value.icon = raw.icon;
-    else if (raw.icon !== undefined) warn(`${where}.icon`, `expected one of ${INDICATOR_ICONS.join(', ')}`);
-    if (oneOf(INDICATOR_TONES, raw.tone)) value.tone = raw.tone;
-    else if (raw.tone !== undefined) warn(`${where}.tone`, `expected one of ${INDICATOR_TONES.join(', ')}`);
-    values.push([key, value]);
+    const value = indicatorValue(raw, `${at}.values.${key}`, warn);
+    if (value) values.push([key, value]);
   }
   if (values.length === 0) return warn(at, 'no usable entry in "values"'), null;
   // fromEntries defines own properties: a key such as "__proto__" stays data.
@@ -442,7 +473,7 @@ function parseListings(raw: unknown, warn: Warn): AppConfig['listings'] {
   const listings: AppConfig['listings'] = { columns: [], indicators: [], exclude: { types: [], aspects: [] } };
   if (raw === undefined) return listings;
   if (!isObject(raw)) return warn('listings', 'expected { "columns": [...], "indicators": [...], "exclude": {...} }'), listings;
-  const parse = <T extends ListingEntry>(key: 'columns' | 'indicators', one: (e: Record<string, unknown>, at: string, warn: Warn) => T | null): T[] => {
+  const parse = <T extends ListingScope<string> & { property?: string; aspect?: string }>(key: 'columns' | 'indicators', one: (e: Record<string, unknown>, at: string, warn: Warn) => T | null): T[] => {
     const list = raw[key];
     const out: T[] = [];
     if (list === undefined) return out;
@@ -451,7 +482,10 @@ function parseListings(raw: unknown, warn: Warn): AppConfig['listings'] {
       const at = `listings.${key}[${i}]`;
       const parsed = one(isObject(e) ? e : {}, at, warn);
       if (!parsed) return;
-      if (out.some((p) => p.property === parsed.property)) return warn(at, `duplicate property "${parsed.property}"`);
+      // An aspect indicator and a property one are never the same: one of the two names is undefined.
+      if (out.some((p) => p.property === parsed.property && p.aspect === parsed.aspect)) {
+        return warn(at, parsed.aspect === undefined ? `duplicate property "${parsed.property}"` : `duplicate aspect "${parsed.aspect}"`);
+      }
       out.push(parsed);
     });
     return out;

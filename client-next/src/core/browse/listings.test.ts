@@ -93,14 +93,14 @@ describe('indicatorsFor', () => {
   const status: ListingIndicator = { property: 'my:status', appliesTo: ['my:reviewable'], views: ['list', 'grid'], values: { approved, draft } };
 
   it('picks the entry of the value in the views it lists, for matching nodes only', () => {
-    expect(indicatorsFor([status], 'list', doc)).toEqual([{ property: 'my:status', value: approved }]);
+    expect(indicatorsFor([status], 'list', doc)).toEqual([approved]);
     expect(indicatorsFor([status], 'preview', doc)).toEqual([]);
     expect(indicatorsFor([status], 'list', folder)).toEqual([]);
   });
 
   it('shows nothing for an unset property or a value without an entry; compares as strings', () => {
     const flag: ListingIndicator = { property: 'my:flag', views: ['list'], values: { true: approved, undefined: draft, toString: draft } };
-    expect(indicatorsFor([flag], 'list', node('cm:content', [], { 'my:flag': true }))).toEqual([{ property: 'my:flag', value: approved }]);
+    expect(indicatorsFor([flag], 'list', node('cm:content', [], { 'my:flag': true }))).toEqual([approved]);
     expect(indicatorsFor([flag], 'list', node('cm:content', []))).toEqual([]);
     expect(indicatorsFor([status], 'list', node('cm:content', ['my:reviewable'], { 'my:status': 'other' }))).toEqual([]);
     // Only own keys: an inherited name is no entry.
@@ -110,8 +110,31 @@ describe('indicatorsFor', () => {
   it('takes the first value with an entry of a multi-valued property; several indicators in config order', () => {
     const tags: ListingIndicator = { property: 'my:tags', views: ['list'], values: { b: draft, c: approved } };
     const n = node('cm:content', ['my:reviewable'], { 'my:tags': ['a', 'c', 'b'], 'my:status': 'draft' });
-    expect(indicatorsFor([tags, status], 'list', n)).toEqual([{ property: 'my:tags', value: approved }, { property: 'my:status', value: draft }]);
+    expect(indicatorsFor([tags, status], 'list', n)).toEqual([approved, draft]);
     expect(hasIndicators([status], 'list', [folder, n])).toBe(true);
     expect(hasIndicators([status], 'list', [folder])).toBe(false);
+  });
+
+  it('shows an aspect indicator for a node that has the aspect by its exact name, in its views, mixed with property ones in config order', () => {
+    const shared: ListingIndicator = { aspect: 'acme:shared', views: ['list', 'grid'], label: { en: 'Shared' }, icon: 'flag', tone: 'warning' };
+    const has = node('cm:content', ['my:reviewable', 'acme:shared'], { 'my:status': 'approved' });
+    expect(indicatorsFor([shared, status], 'list', has)).toEqual([shared, approved]);
+    expect(indicatorsFor([status, shared], 'list', has)).toEqual([approved, shared]);
+    expect(indicatorsFor([shared], 'preview', has)).toEqual([]);
+    expect(indicatorsFor([shared], 'list', doc)).toEqual([]);
+    // No model lookup: neither a sub-aspect nor a property of the same name counts.
+    expect(indicatorsFor([shared], 'list', node('cm:content', ['acme:sharedExternally'], { 'acme:shared': true }))).toEqual([]);
+    // appliesTo still narrows it.
+    expect(indicatorsFor([{ ...shared, appliesTo: ['cm:folder'] }], 'list', has)).toEqual([]);
+    expect(hasIndicators([shared], 'grid', [doc, has])).toBe(true);
+  });
+
+  it('the details panel shows the indicators that list the view "details", of both forms, in config order', () => {
+    const shared: ListingIndicator = { aspect: 'acme:shared', views: ['details'], label: { en: 'Shared' }, tone: 'neutral' };
+    const inDetails: ListingIndicator = { ...status, views: ['list', 'details'] };
+    const n = node('cm:content', ['my:reviewable', 'acme:shared'], { 'my:status': 'draft' });
+    expect(indicatorsFor([inDetails, shared, status], 'details', n)).toEqual([draft, shared]);
+    expect(indicatorsFor([shared], 'list', n)).toEqual([]);
+    expect(indicatorsFor([inDetails, shared], 'details', folder)).toEqual([]);
   });
 });

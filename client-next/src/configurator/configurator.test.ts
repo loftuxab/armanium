@@ -42,7 +42,7 @@ describe('findReferences', () => {
       searchFacets: [{ type: 'site' }, { type: 'field', field: 'a:facet' }, { type: 'field', field: 'TAG' }],
       listings: {
         columns: [{ property: 'a:col', appliesTo: ['a:colType'] }],
-        indicators: [{ property: 'a:ind', appliesTo: ['a:indAspect'] }],
+        indicators: [{ property: 'a:ind', appliesTo: ['a:indAspect'] }, { aspect: 'a:indMarker' }],
         exclude: { types: ['a:exType'], aspects: ['a:exAspect'] },
       },
       searchForms: [{
@@ -64,6 +64,7 @@ describe('findReferences', () => {
       [APP_FILE, 'listings.columns[0].appliesTo[0]', 'class', 'a:colType'],
       [APP_FILE, 'listings.indicators[0].property', 'property', 'a:ind'],
       [APP_FILE, 'listings.indicators[0].appliesTo[0]', 'class', 'a:indAspect'],
+      [APP_FILE, 'listings.indicators[1].aspect', 'aspect', 'a:indMarker'],
       [APP_FILE, 'listings.exclude.types[0]', 'type', 'a:exType'],
       [APP_FILE, 'listings.exclude.aspects[0]', 'aspect', 'a:exAspect'],
       [APP_FILE, 'searchForms[0].appliesTo[0]', 'type', 'a:formType'],
@@ -100,6 +101,15 @@ describe('checkReferences', () => {
     expect(check({ listings: { exclude: { aspects: ['zz:hidden', 'cm:hiddenNot'] } } }, {}).map((f) => f.message)).toEqual([
       '"zz:hidden": no model with prefix "zz" is loaded',
       '"cm:hiddenNot" is not an aspect of the loaded models',
+    ]);
+  });
+
+  it('checks an indicator\'s aspect: an aspect of the loaded models, not a type', () => {
+    const indicators = [{ aspect: 'cm:versionable', label: { en: 'V' } }, { aspect: 'cm:nope', label: { en: 'N' } }, { aspect: 'cm:content', label: { en: 'C' } }, { aspect: 'acme:shared', label: { en: 'S' } }];
+    expect(check({ listings: { indicators } }, {})).toEqual([
+      { file: APP_FILE, path: 'listings.indicators[1].aspect', message: '"cm:nope" is not an aspect of the loaded models' },
+      { file: APP_FILE, path: 'listings.indicators[2].aspect', message: '"cm:content" is a type, not an aspect' },
+      { file: APP_FILE, path: 'listings.indicators[3].aspect', message: '"acme:shared": no model with prefix "acme" is loaded' },
     ]);
   });
 

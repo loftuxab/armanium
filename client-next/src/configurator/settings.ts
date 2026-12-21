@@ -1,4 +1,4 @@
-import { BUILT_IN_FIELDS, DEFAULT_CONFIG, DEFAULT_FACET_SIZE, INDICATOR_ICONS, INDICATOR_TONES, LISTING_VIEWS, MAX_FACET_SIZE } from '../core/config/config';
+import { BUILT_IN_FIELDS, DEFAULT_CONFIG, DEFAULT_FACET_SIZE, INDICATOR_ICONS, INDICATOR_TONES, INDICATOR_VIEWS, LISTING_VIEWS, MAX_FACET_SIZE } from '../core/config/config';
 import { DEFAULT_EXCLUDE_PREFIXES, DEFAULT_FORMS_CONFIG, VALIDATORS, WIDGETS } from '../core/forms/formsConfig';
 import { SUPPORTED_LANGUAGES } from '../core/i18n/languages';
 import { KINDS, OP } from '../core/searchForms/parse';
@@ -38,6 +38,11 @@ export interface Setting {
   unique?: true;
   /** A value the client accepts without a warning (the tests write it into the default document). */
   example: unknown;
+  /**
+   * An object that comes in one of several shapes: by name, the keys only that shape has, the one that marks it first
+   * (`required` holds within its shape). A new one starts in the first shape.
+   */
+  shapes?: Record<string, string[]>;
 }
 
 export type Catalogue = Record<string, Setting>;
@@ -91,16 +96,25 @@ const app: Catalogue = {
   'auth.oidc.logout': { kind: { type: 'enum', values: ['local', 'idp'] }, default: 'local', help: '"local": logout ends the Alfresco session only. "idp": it ends the provider\'s session too.', example: 'idp' },
   listings: { kind: { type: 'object' }, default: DEFAULT_CONFIG.listings, help: 'Property columns and status indicators of the browse listings (and the search page\'s table view), and nodes left out. Anything but an object is refused with a warning.', example: { exclude: { types: ['cm:thumbnail'] } } },
   ...columns('listings.columns', 'Properties shown in the browse listings and the search page\'s table view'),
-  'listings.indicators': { kind: { type: 'objects' }, default: [], help: 'Status indicators: an icon or a short text chosen by the value of a property. Give each value its own icon or text: colour alone is not enough (WCAG 1.4.1).', example: [{ property: 'cm:versionLabel', values: { '1.0': { label: { en: 'First' } } } }] },
-  'listings.indicators[]': { kind: { type: 'object' }, help: 'One indicator: the property, and what to show per value.', example: { property: 'cm:autoVersion', values: { true: { label: { en: 'Versioned' }, icon: 'check', tone: 'success' } } } },
-  'listings.indicators[].property': { kind: { type: 'model', expect: 'property' }, required: true, help: 'The property whose value picks the indicator, as a prefixed name (prefix:name).', example: 'cm:initialVersion' },
+  'listings.indicators': { kind: { type: 'objects' }, default: [], help: 'Status indicators: an icon or a short text chosen by the value of a property, or shown when a node has an aspect. Give each its own icon or text: colour alone is not enough (WCAG 1.4.1). An invalid entry, or a second one for the same property or the same aspect, is dropped with a warning.', example: [{ property: 'cm:versionLabel', values: { '1.0': { label: { en: 'First' } } } }, { aspect: 'cm:versionable', label: { en: 'Versioned' }, icon: 'clock', tone: 'info' }] },
+  'listings.indicators[]': {
+    kind: { type: 'object' },
+    help: 'One indicator, in one of two forms: by property value (property and values), or by aspect (aspect and label, with icon and tone). An entry with both property and aspect, or neither, is dropped with a warning.',
+    example: { property: 'cm:autoVersion', values: { true: { label: { en: 'Versioned' }, icon: 'check', tone: 'success' } } },
+    shapes: { 'by property value': ['property', 'values'], 'by aspect': ['aspect', 'label', 'icon', 'tone'] },
+  },
+  'listings.indicators[].property': { kind: { type: 'model', expect: 'property' }, required: true, help: 'By property value: the property whose value picks the indicator, as a prefixed name (prefix:name).', example: 'cm:initialVersion' },
   'listings.indicators[].appliesTo': { kind: { type: 'models', expect: 'class' }, help: 'Types and aspects by exact name. Without it: every node. Invalid names are dropped with a warning; with none left the whole entry is dropped.', example: ['cm:versionable'] },
-  'listings.indicators[].views': { kind: { type: 'enums', values: LISTING_VIEWS }, default: ['list'], featured: true, help: 'Where it shows: list (a column right of the type icon), grid (beside the badges on the card), preview (beside the name in the caption).', example: ['list', 'preview'] },
-  'listings.indicators[].values': { kind: { type: 'map' }, required: true, help: 'What to show per property value, by the value as text (true/false for a boolean). A value without an entry shows nothing; for a multi-valued property, the first value that has one. With no usable entry the indicator is dropped.', example: { false: { label: { en: 'Not versioned' }, icon: 'cross' } } },
+  'listings.indicators[].views': { kind: { type: 'enums', values: INDICATOR_VIEWS }, default: ['list'], featured: true, help: 'Where it shows: list (a column right of the type icon), grid (beside the badges on the card), preview (beside the name in the caption), details (under the name in the details panel of the selected node, on the browse, search and document pages). Unknown names are dropped with a warning.', example: ['list', 'details'] },
+  'listings.indicators[].values': { kind: { type: 'map' }, required: true, help: 'By property value: what to show per property value, by the value as text (true/false for a boolean). A value without an entry shows nothing; for a multi-valued property, the first value that has one. With no usable entry the indicator is dropped.', example: { false: { label: { en: 'Not versioned' }, icon: 'cross' } } },
   'listings.indicators[].values.*': { kind: { type: 'object' }, help: 'What to show for this value: an entry without label is dropped with a warning.', example: { label: { en: 'Yes' }, icon: 'star' } },
   'listings.indicators[].values.*.label': { ...label('The text of the chip, or the text alternative and tooltip of the icon'), required: true, example: { en: 'Approved', sv: 'Godkänd' } },
   'listings.indicators[].values.*.icon': { kind: { type: 'enum', values: INDICATOR_ICONS }, featured: true, help: 'An icon instead of the text chip. Another value is ignored with a warning.', example: 'flag' },
   'listings.indicators[].values.*.tone': { kind: { type: 'enum', values: INDICATOR_TONES }, default: 'neutral', featured: true, help: 'The colour pair, from the theme tokens --indicator-<tone>-text and --indicator-<tone>-bg.', example: 'warning' },
+  'listings.indicators[].aspect': { kind: { type: 'model', expect: 'aspect' }, required: true, help: 'By aspect: the indicator shows for a node that has this aspect, as a prefixed name (prefix:name). Exact: there is no model lookup, so an aspect that inherits from it does not count. Needs label.', example: 'cm:titled' },
+  'listings.indicators[].label': { ...label('By aspect: the text of the chip, or the text alternative and tooltip of the icon'), required: true, example: { en: 'Shared externally', sv: 'Delad externt' } },
+  'listings.indicators[].icon': { kind: { type: 'enum', values: INDICATOR_ICONS }, featured: true, help: 'By aspect: an icon instead of the text chip. Another value is ignored with a warning.', example: 'flag' },
+  'listings.indicators[].tone': { kind: { type: 'enum', values: INDICATOR_TONES }, default: 'neutral', featured: true, help: 'By aspect: the colour pair, from the theme tokens --indicator-<tone>-text and --indicator-<tone>-bg.', example: 'warning' },
   'listings.exclude': { kind: { type: 'object' }, default: DEFAULT_CONFIG.listings.exclude, help: 'Nodes left out of the browse listings, the folder trees, the association picker and every search. A display filter, not access control. Anything but an object is ignored with a warning.', example: { aspects: ['cm:workingcopy'] } },
   'listings.exclude.types': { kind: { type: 'models', expect: 'type' }, default: [], help: 'A node whose type is exactly one of these is not listed (a subtype is not: list it too). Prefixed names; others are dropped with a warning.', example: ['cm:thumbnail'] },
   'listings.exclude.aspects': { kind: { type: 'models', expect: 'aspect' }, default: [], help: 'A node that has one of these aspects is not listed. Prefixed names; others are dropped with a warning.', example: ['cm:workingcopy'] },
@@ -215,6 +229,29 @@ export function initial(catalogue: Catalogue, pattern: string): unknown {
     case 'enum': return s.kind.values[0];
     case 'enums': case 'texts': case 'models': case 'objects': return [];
     case 'localText': case 'map': return {};
-    case 'object': return Object.fromEntries(children(catalogue, pattern).filter(([, p]) => catalogue[p].required).map(([k, p]) => [k, initial(catalogue, p)]));
+    case 'object': {
+      const others = otherShapes(catalogue, pattern, undefined);
+      return Object.fromEntries(children(catalogue, pattern).filter(([k, p]) => catalogue[p].required && !others.includes(k)).map(([k, p]) => [k, initial(catalogue, p)]));
+    }
   }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * The shape of an object of `pattern`, as the client reads it: the first whose marking key it has, else the first with
+ * any of its keys, else the first; undefined when it has no shapes.
+ */
+export function shapeOf(catalogue: Catalogue, pattern: string, value: unknown): string | undefined {
+  const shapes = catalogue[pattern].shapes;
+  if (!shapes) return undefined;
+  const names = Object.keys(shapes);
+  const has = (k: string) => isObject(value) && Object.hasOwn(value, k);
+  return names.find((n) => has(shapes[n][0])) ?? names.find((n) => shapes[n].some(has)) ?? names[0];
+}
+
+/** The keys of the shapes the object is not in: neither asked for nor required. */
+export function otherShapes(catalogue: Catalogue, pattern: string, value: unknown): string[] {
+  const shape = shapeOf(catalogue, pattern, value);
+  return Object.entries(catalogue[pattern].shapes ?? {}).filter(([n]) => n !== shape).flatMap(([, keys]) => keys);
 }

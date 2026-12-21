@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CONFIG, parseConfig } from './config';
+import { DEFAULT_CONFIG, parseConfig, type PropertyIndicator } from './config';
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -359,10 +359,66 @@ describe('parseConfig', () => {
       expect(warn).toHaveBeenCalledTimes(8);
     });
 
+    it('takes an aspect indicator with its label, icon, tone, appliesTo and views', () => {
+      const { indicators } = listings({ indicators: [
+        { aspect: 'acme:shared', label: { en: 'Shared externally', sv: 'Delad externt' }, icon: 'flag', tone: 'warning', appliesTo: ['cm:folder'], views: ['list', 'grid'] },
+        { aspect: 'cm:versionable', label: { en: 'Versioned' } },
+        // The same name as a property indicator's is no duplicate.
+        { property: 'cm:versionable', values: { true: { label: { en: 'Yes' } } } },
+      ] });
+      expect(indicators).toEqual([
+        { aspect: 'acme:shared', label: { en: 'Shared externally', sv: 'Delad externt' }, icon: 'flag', tone: 'warning', appliesTo: ['cm:folder'], views: ['list', 'grid'] },
+        { aspect: 'cm:versionable', label: { en: 'Versioned' }, tone: 'neutral', views: ['list'] },
+        { property: 'cm:versionable', views: ['list'], values: { true: { label: { en: 'Yes' }, tone: 'neutral' } } },
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('takes the view "details" for indicators of both forms; a column drops it as an unknown view', () => {
+      const { columns, indicators } = listings({
+        columns: [{ property: 'my:a', views: ['list', 'details'] }, { property: 'my:b', views: ['details'] }],
+        indicators: [
+          { property: 'my:a', views: ['list', 'details'], values: { x: { label: { en: 'X' } } } },
+          { aspect: 'my:c', views: ['details'], label: { en: 'C' } },
+        ],
+      });
+      expect(columns.map((c) => c.views)).toEqual([['list'], ['list']]);
+      expect(indicators.map((i) => i.views)).toEqual([['list', 'details'], ['details']]);
+      expect(warn.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+        'app.config.json: ignoring "listings.columns[0].views" (unknown views dropped, known: list, grid, preview)',
+        'app.config.json: ignoring "listings.columns[1].views" (unknown views dropped, known: list, grid, preview)',
+      ]);
+    });
+
+    it('drops an indicator with both property and aspect or neither, a bad aspect name, no label, and a repeated aspect', () => {
+      const { indicators } = listings({ indicators: [
+        { property: 'my:a', aspect: 'my:b', values: { x: { label: { en: 'X' } } }, label: { en: 'B' } },
+        { label: { en: 'Nothing' } },
+        { aspect: 'shared', label: { en: 'S' } },
+        { aspect: 7, label: { en: 'S' } },
+        { aspect: 'my:b' },
+        { aspect: 'my:b', label: { en: 'B' }, icon: 'nope', tone: 'red' },
+        { aspect: 'my:b', label: { en: 'Again' } },
+        { aspect: 'my:c', label: { en: 'C' }, appliesTo: ['nope'] },
+      ] });
+      expect(indicators).toEqual([{ aspect: 'my:b', label: { en: 'B' }, tone: 'neutral', views: ['list'] }]);
+      expect(warn.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+        'app.config.json: ignoring "listings.indicators[0]" (needs either "property" with "values", or "aspect" with "label")',
+        'app.config.json: ignoring "listings.indicators[1]" (needs either "property" with "values", or "aspect" with "label")',
+        'app.config.json: ignoring "listings.indicators[2]" (needs "aspect" as a prefixed name (prefix:name))',
+        'app.config.json: ignoring "listings.indicators[3]" (needs "aspect" as a prefixed name (prefix:name))',
+        'app.config.json: ignoring "listings.indicators[4]" (needs "label" with a text per language)',
+        'app.config.json: ignoring "listings.indicators[5].icon" (expected one of check, cross, clock, warning, info, star, flag, lock, dot)',
+        'app.config.json: ignoring "listings.indicators[5].tone" (expected one of neutral, info, success, warning, danger)',
+        'app.config.json: ignoring "listings.indicators[6]" (duplicate aspect "my:b")',
+        'app.config.json: ignoring "listings.indicators[7].appliesTo" (expected an array of prefixed type or aspect names)',
+      ]);
+    });
+
     it('keeps value keys as data, never as the prototype', () => {
-      const { indicators } = listings(JSON.parse('{"indicators":[{"property":"my:a","values":{"__proto__":{"label":{"en":"P"}}}}]}'));
-      expect(Object.hasOwn(indicators[0].values, '__proto__')).toBe(true);
-      expect(Object.getPrototypeOf(indicators[0].values)).toBe(Object.prototype);
+      const [{ values }] = listings(JSON.parse('{"indicators":[{"property":"my:a","values":{"__proto__":{"label":{"en":"P"}}}}]}')).indicators as PropertyIndicator[];
+      expect(Object.hasOwn(values, '__proto__')).toBe(true);
+      expect(Object.getPrototypeOf(values)).toBe(Object.prototype);
     });
   });
 

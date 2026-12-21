@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import builtin from './builtinModels.json';
 import { DEFAULT_APP_TEXT, DEFAULT_FORMS_TEXT } from './defaults';
-import { addDefaults, cleanDraft, draftFields, fillDraft, draftProblems, insertDraft, editProblems, insertPlaces, missing, newItem, placeFor, prefill, type Draft, type Row } from './inserts';
+import { addDefaults, cleanDraft, draftFields, fillDraft, draftProblems, insertDraft, editProblems, insertPlaces, missing, newItem, noneChoice, placeFor, prefill, reshape, type Draft, type Row } from './inserts';
 import { clientWarnings } from './check';
 import { locate, nodeAt, parseTree, pathText, setValue, type Path } from './jsonText';
 import { mergeModels, type ModelSet } from './models';
 import { APP_FILE, FORMS_FILE, type ConfigFile } from './references';
 import { BUILT_IN_FIELDS } from '../core/config/config';
-import { CATALOGUES } from './settings';
+import { CATALOGUES, initial } from './settings';
 
 const DICT = mergeModels([{ source: 'built-in', set: builtin as ModelSet }]);
 const app = CATALOGUES[APP_FILE];
@@ -192,7 +192,10 @@ describe('where a name from the models goes', () => {
     const text = JSON.stringify({ searchFacets: [{ type: 'site' }], listings: { columns: [{ property: 'cm:title', label: { en: 'T' } }], indicators: [] }, searchForms: [{ id: 'f', fields: [], columns: [] }] }, null, 2);
     expect(placeFor(places(APP_FILE, text, '"columns"'), property('cm:author'))).toMatchObject({ mode: 'item', path: ['listings', 'columns'], carrier: 'property', label: 'Add as column' });
     expect(placeFor(places(APP_FILE, text, '"T"'), property('cm:author'))).toMatchObject({ mode: 'item', path: ['listings', 'columns'] });
-    expect(placeFor(places(APP_FILE, text, '"indicators"'), property('cm:author'))).toMatchObject({ label: 'Add as indicator' });
+    expect(placeFor(places(APP_FILE, text, '"indicators"'), property('cm:author'))).toMatchObject({ label: 'Add as indicator', carrier: 'property' });
+    // An aspect makes an indicator by aspect; a type makes none.
+    expect(placeFor(places(APP_FILE, text, '"indicators"'), cls('cm:titled'))).toMatchObject({ mode: 'item', path: ['listings', 'indicators'], label: 'Add as indicator', carrier: 'aspect', expect: 'aspect' });
+    expect(placeFor(places(APP_FILE, text, '"indicators"'), cls('cm:content'))).toBeUndefined();
     expect(placeFor(places(APP_FILE, text, '"searchFacets"'), property('cm:author'))).toMatchObject({ label: 'Add as facet', carrier: 'field' });
     expect(placeFor(places(APP_FILE, text, '"fields"'), property('cm:author'))).toMatchObject({ label: 'Add as search field', path: ['searchForms', 0, 'fields'] });
     expect(placeFor(places(APP_FILE, text, '"columns": []'), property('cm:author'))).toMatchObject({ label: 'Add as result column', path: ['searchForms', 0, 'columns'] });
@@ -226,7 +229,7 @@ describe('where a name from the models goes', () => {
     const covered = new Set<string>();
     const appText = JSON.stringify({
       searchFacets: [{ type: 'field', field: 'cm:a', label: { en: 'A' } }],
-      listings: { columns: [{ property: 'cm:a', appliesTo: ['cm:b'] }], indicators: [{ property: 'cm:a', appliesTo: ['cm:b'] }], exclude: { types: ['cm:c'], aspects: ['cm:d'] } },
+      listings: { columns: [{ property: 'cm:a', appliesTo: ['cm:b'] }], indicators: [{ property: 'cm:a', appliesTo: ['cm:b'] }, { aspect: 'cm:m' }], exclude: { types: ['cm:c'], aspects: ['cm:d'] } },
       searchForms: [{ appliesTo: ['cm:e'], fields: [{ property: 'cm:f' }], columns: [{ property: 'cm:g', appliesTo: ['cm:h'] }] }],
     });
     const formsText = JSON.stringify({ groups: [{ appliesTo: ['cm:i'], properties: [{ name: 'cm:j' }] }], hidden: ['cm:k'], autoGroups: { excludePrefixes: ['x'] }, aspects: { addable: ['cm:l'] } });
@@ -265,6 +268,44 @@ describe('prefill: what the model knows', () => {
   it('an indicator of a boolean gets an entry for true; other indicators are left for the values', () => {
     const versionable: Row = { kind: 'property', name: 'cm:autoVersion', title: 'Auto Version', dataType: 'd:boolean', definedBy: 'cm:versionable', selected: 'cm:versionable' };
     expect(prefill(place(APP_FILE, appText, '"indicators"', versionable), versionable, DICT)).toMatchObject({ property: 'cm:autoVersion', values: { true: { label: { en: 'Auto Version' }, icon: 'check' } } });
+  });
+
+  it('an indicator by aspect: the aspect and an English label from its title, nothing of the property form; the guard takes it', () => {
+    const versionable = cls('cm:versionable');
+    const value = prefill(place(APP_FILE, appText, '"indicators"', versionable), versionable, DICT) as { label: object };
+    expect(value).toEqual({ aspect: 'cm:versionable', label: { en: DICT.classes.get('cm:versionable')!.title } });
+    const draft: Draft = { file: APP_FILE, mode: 'item', into: ['listings', 'indicators'], pattern: 'listings.indicators[]', value: fillDraft(CATALOGUES[APP_FILE], 'listings.indicators[]', value), key: '' };
+    expect(draftFields(CATALOGUES[APP_FILE], draft.pattern, draft.value).map(([k]) => k)).toEqual(['views', 'aspect', 'label', 'icon', 'tone']);
+    expect(draftProblems(appText, draft)).toEqual([]);
+    // No icon until one is chosen (a text chip); tone at its default is left out.
+    expect(draft.value).toEqual({ aspect: 'cm:versionable', label: value.label, views: ['list'], tone: 'neutral' });
+    expect(JSON.parse(insertDraft(appText, draft).text).listings.indicators).toEqual([{ aspect: 'cm:versionable', label: value.label }]);
+    // Without a title: the local name.
+    const untitled: Row = { kind: 'aspect', name: 'acme:shared', title: '', definedBy: 'acme:shared', selected: 'acme:shared' };
+    expect(prefill(place(APP_FILE, appText, '"indicators"', untitled), untitled, DICT)).toEqual({ aspect: 'acme:shared', label: { en: 'shared' } });
+  });
+
+  it('a new indicator starts by property value and switches to by aspect and back, keeping what both forms share', () => {
+    const app = CATALOGUES[APP_FILE];
+    const start = fillDraft(app, 'listings.indicators[]', newItem(APP_FILE, appText, ['listings', 'indicators']));
+    expect(start).toEqual({ property: '', values: {}, views: ['list'] });
+    const byAspect = reshape(app, 'listings.indicators[]', { ...(start as object), views: ['grid'] }, 'by aspect');
+    expect(byAspect).toEqual({ views: ['grid'], aspect: '', label: {}, tone: 'neutral' });
+    // An unknown form changes nothing.
+    expect(reshape(app, 'listings.indicators[]', byAspect, 'by colour')).toBe(byAspect);
+    expect(reshape(app, 'listings.indicators[]', byAspect, 'toString')).toBe(byAspect);
+    expect(reshape(app, 'listings.indicators[]', byAspect, 'by property value')).toEqual({ views: ['grid'], property: '', values: {} });
+    const draft: Draft = { file: APP_FILE, mode: 'item', into: ['listings', 'indicators'], pattern: 'listings.indicators[]', value: byAspect, key: '' };
+    expect(draftProblems(appText, draft).length).toBeGreaterThan(0);
+    expect(draftProblems(appText, { ...draft, value: { ...(byAspect as object), aspect: 'cm:titled', label: { en: 'Titled' } } })).toEqual([]);
+  });
+
+  it('an optional choice without a default starts at "(none)" in a draft: an indicator value\'s icon, a column\'s format', () => {
+    expect(fillDraft(app, 'listings.indicators[].values.*', initial(app, 'listings.indicators[].values.*'))).toEqual({ label: {}, tone: 'neutral' });
+    expect(noneChoice(app['listings.indicators[].icon'])).toBe(true);
+    expect(noneChoice(app['listings.columns[].format'])).toBe(true);
+    expect(noneChoice(app['listings.indicators[].tone'])).toBe(false);
+    expect(noneChoice(app['auth.type'])).toBe(false);
   });
 
   it('a group from an aspect: id, label, appliesTo and the properties the aspect defines itself', () => {

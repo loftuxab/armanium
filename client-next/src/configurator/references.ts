@@ -48,6 +48,7 @@ export function findReferences(app: unknown, forms: unknown): Reference[] {
     list(app.searchFacets).forEach((f, i) => isObject(f) && f.type === 'field' && add(APP_FILE, `searchFacets[${i}].field`, 'property', f.field));
     const listings = isObject(app.listings) ? app.listings : {};
     for (const key of ['columns', 'indicators']) list(listings[key]).forEach((e, i) => entry(`listings.${key}[${i}]`, e));
+    list(listings.indicators).forEach((e, i) => isObject(e) && add(APP_FILE, `listings.indicators[${i}].aspect`, 'aspect', e.aspect));
     const exclude = isObject(listings.exclude) ? listings.exclude : {};
     each(APP_FILE, 'listings.exclude.types', exclude.types, 'type');
     each(APP_FILE, 'listings.exclude.aspects', exclude.aspects, 'aspect');
