@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test';
 import { axe, login, panelAction } from '../helpers';
 
 // src/extension-samples/InfoDialog.tsx: a fork's dialog action, registered with a static import (issue 18).

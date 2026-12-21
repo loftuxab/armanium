@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, mockBackend, signIn, type MockState, setLanguage } from './helpers';
 
 // Editing a site's name (title) and description from the pen next to its heading.

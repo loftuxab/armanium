@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { axe, dir, file, login, panelAction, setLanguage, type MockNode, type MockState } from './helpers';
 
 // `upload` and `listings.exclude` in app.config.json: files refused before upload, nodes left out of listings.

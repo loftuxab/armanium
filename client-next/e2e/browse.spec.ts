@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator } from './test';
 import { axe, login, panelAction } from './helpers';
 
 const tree = (page: import('@playwright/test').Page) => page.getByRole('tree', { name: 'Folders' });

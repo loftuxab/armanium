@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, mockBackend } from './helpers';
 
 const VALIDATE = '**/authentication/versions/1/tickets/-me-';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, MANY_SITES, signIn, type MockState, setLanguage } from './helpers';
 
 // admin sees 26 of MANY_SITES: Site 05 and 25 (moderated) and 08 and 28 (private) are not theirs, see helpers.ts.

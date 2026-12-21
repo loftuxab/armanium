@@ -12,11 +12,13 @@ upstream updates. Every key of the config files is in [CONFIG.md](CONFIG.md).
 | `client-next/src/extension-samples/` | Upstream: sample fork code (see "Sample extensions") | Read it and copy from it. Never edit it. |
 | `app.config.json`, `forms.config.json`, `theme.css` | The fork | Edit. |
 | `client-next/public/*.json`, `public/theme.css` | Upstream ships defaults; the fork may change them | Edit, or keep your files elsewhere and mount them (see "Build and deploy"). |
-| `client-next/src/configurator/shipped/*.json` | Upstream: the product's own copies of its shipped `public/*.json`, read by core's tests | Read and compare. Never edit. |
+| `client-next/src/configurator/shipped/` | Upstream: the product's own copies of its shipped `public/*.json` and `public/theme.css`, read by core's tests | Read and compare. Never edit. |
 
 Core's tests do not read your config files. One product check does: `client-next/src/custom/shipped-config.test.ts`
 fails as soon as a file in `public/` differs from its copy in `src/configurator/shipped/`. Delete that file when your
-fork changes a config file (it is in your folder, so that is not a change to core).
+fork changes a config file (it is in your folder, so that is not a change to core). The e2e suites (`npm run e2e`)
+serve the client these shipped copies, not your files in `public/`, so your configuration does not change what core's
+e2e tests see; test your own configuration with specs of your own.
 
 If the fork never touches `src/core/`, a merge from upstream cannot conflict there.
 If you need something that only a change in core can give, see "When something needs a change in core".

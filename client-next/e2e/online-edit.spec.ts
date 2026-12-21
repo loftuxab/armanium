@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { axe, file, mockBackend, mockDocumentServer, panelHasItem, panelMenuItems, panelMore, serveUnder, signIn, type MockState, setLanguage } from './helpers';
 import { checkView } from './mobile-helpers';
 

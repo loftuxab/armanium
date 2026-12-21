@@ -3,18 +3,22 @@
 // A fork that changes the configuration files deletes this file (it is in the fork's folder, so that is not a change to core).
 import { describe, expect, it } from 'vitest';
 
-const shipped = import.meta.glob('../configurator/shipped/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-// A glob, not imports: a file the fork removed from public/ fails with the message below, not with an unresolved import.
-const served = import.meta.glob('../../public/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// Read from disk, as colours.test.ts does: through import.meta.glob a CSS file comes in empty (Vitest leaves CSS out).
+type Fs = { existsSync(path: URL): boolean; readdirSync(path: URL): string[]; readFileSync(path: URL, encoding: 'utf8'): string };
+const fs = (globalThis as unknown as { process: { getBuiltinModule(id: 'node:fs'): Fs } }).process.getBuiltinModule('node:fs');
+// Not imports: a file the fork removed from public/ fails with the message below, not with an unresolved import.
+const read = (url: URL) => (fs.existsSync(url) ? fs.readFileSync(url, 'utf8') : undefined);
+const SHIPPED = new URL('../configurator/shipped/', import.meta.url);
+const PUBLIC = new URL('../../public/', import.meta.url);
 
 describe('the configuration files in public/', () => {
   it('are the shipped ones (src/configurator/shipped/)', () => {
-    const files = Object.keys(shipped).map((path) => path.split('/').pop()!);
-    expect(files).toEqual(expect.arrayContaining(['app.config.json', 'forms.config.json']));
+    const files = fs.readdirSync(SHIPPED);
+    expect(files).toEqual(expect.arrayContaining(['app.config.json', 'forms.config.json', 'theme.css']));
     for (const file of files) {
-      expect(served[`../../public/${file}`], `public/${file} is not the shipped src/configurator/shipped/${file}. ` +
+      expect(read(new URL(file, PUBLIC)), `public/${file} is not the shipped src/configurator/shipped/${file}. ` +
         'A fork that changes the configuration files deletes this file, src/custom/shipped-config.test.ts ' +
-        '(it is in the fork\'s folder, so that is not a change to core).').toBe(shipped[`../configurator/shipped/${file}`]);
+        '(it is in the fork\'s folder, so that is not a change to core).').toBe(read(new URL(file, SHIPPED)));
     }
   });
 });

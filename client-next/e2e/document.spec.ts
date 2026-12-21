@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pdf } from './fixtures/make-fixtures.mjs';
 import { axe, BIG_PDF, contentReads, fulfillPdf, login, setLanguage } from './helpers';
 

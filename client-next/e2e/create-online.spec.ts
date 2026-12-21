@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { axe, mockBackend, mockDocumentServer, signIn, type MockState, setLanguage } from './helpers';
 
 // Create > Document, Spreadsheet, Presentation, PDF form with the OnlyOffice plugin: the menu, the new tab that

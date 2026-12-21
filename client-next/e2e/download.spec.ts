@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFile } from 'node:fs/promises';
 import { axe, login, mockBackend, signIn, type MockState, setLanguage } from './helpers';
 

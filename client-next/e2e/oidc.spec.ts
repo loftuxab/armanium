@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { expect as baseExpect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from './test';
 import { axe, mockBackend } from './helpers';
 
 // A sign-in is three full page loads (app, provider, app): more than the default wait on a busy machine.

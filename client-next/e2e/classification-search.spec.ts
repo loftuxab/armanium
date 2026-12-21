@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { axe, dir, file, login, type MockNode, type MockState, setLanguage } from './helpers';
 import { checkView } from './mobile-helpers';
 

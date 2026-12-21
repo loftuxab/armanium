@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { axe, dir, login, type MockNode, type MockRule, type MockState, setLanguage } from './helpers';
 
 // The Rules tab, the rule dialog and the rule indicator of folder listings, against the rule web-script mock.

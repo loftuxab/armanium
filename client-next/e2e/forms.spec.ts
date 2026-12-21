@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, serveShipped, test, type Locator, type Page, type Request } from './test';
 import { axe, dir, file, login, mockBackend, signIn, type MockNode, type MockState, setLanguage } from './helpers';
 
 // The Properties tab and its form, against the loftux test model (e2e/fixtures/model.json, recorded from ACS 26.1).
@@ -132,6 +132,7 @@ test.describe('view', () => {
 
   test('a d:date shows the stored day in any time zone', async ({ browser }) => {
     const context = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
+    await serveShipped(context);
     const page = await context.newPage();
     await open(page, '/browse/beta?sel=ldoc');
     expect(await pairs(group(page, 'Dates and flags'))).toContain('Effective date: Dec 24, 2026');

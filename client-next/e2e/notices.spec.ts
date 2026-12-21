@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, type MockState, setLanguage } from './helpers';
 
 // Notices, the upload popup and the message centre: what closes when, and where it goes.

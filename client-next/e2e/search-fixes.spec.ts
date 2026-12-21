@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { file, login, type MockNode, type MockState } from './helpers';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });

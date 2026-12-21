@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, setLanguage } from './helpers';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 720 } });

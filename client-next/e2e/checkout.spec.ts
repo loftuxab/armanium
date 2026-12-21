@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from './test';
 import { axe, dir, file, historyOf, login, mockBackend, panelAction, panelMenuItems, panelMore, signIn, type MockNode, type MockState, setLanguage } from './helpers';
 
 const main = (page: Page) => page.getByRole('main');

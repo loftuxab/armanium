@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { pdf } from './fixtures/make-fixtures.mjs';
+import { shippedFile } from './test';
 
 const API = '/repository/api/-default-/public';
 // A 1x1 transparent PNG, standing in for a thumbnail.
@@ -3102,6 +3103,8 @@ export async function serveUnder(page: Pick<Page, 'route'>, base: string) {
   await page.route(
     (url) => url.pathname.startsWith(base) || url.pathname === base.replace(/\/$/, ''),
     async (route) => {
+      // The shipped configuration files, as everywhere (e2e/test.ts), not public/'s.
+      if (shippedFile(route.request())) return route.fallback();
       const real = new URL(route.request().url());
       real.pathname = '/' + real.pathname.slice(base.length);
       const response = await route.fetch({ url: real.href });

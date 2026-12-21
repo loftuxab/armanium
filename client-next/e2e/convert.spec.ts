@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { axe, file, mockBackend, mockDocumentServer, panelAction, panelHasItem, panelMenuItems, signIn, type MockState, setLanguage } from './helpers';
 
 // Convert format with the OnlyOffice plugin: when it is offered, the dialog and its two ways (a new version of the

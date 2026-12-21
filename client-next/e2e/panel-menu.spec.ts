@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, file, mockBackend, mockDocumentServer, panelMenuItems, panelMore, signIn, type MockState, setLanguage } from './helpers';
 
 // The Create menu's order, and the details panel: View and Download as buttons, every other action in one More menu,

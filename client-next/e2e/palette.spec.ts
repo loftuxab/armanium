@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './test';
 import { axe, controlRoot, login, mockBackend, OTHER_SITE, signIn, SITE, type MockState } from './helpers';
 
 // The command palette: Cmd+K (macOS) or Ctrl+K, and the header's Commands button.

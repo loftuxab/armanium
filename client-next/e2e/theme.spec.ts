@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, mockBackend, signIn, type MockState } from './helpers';
 
 // The app has no dark theme: it stays light whatever the system's colour scheme, also in a browser

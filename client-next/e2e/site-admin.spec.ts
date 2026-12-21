@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { axe, mockBackend, OTHER_SITE, signIn, SITE, type MockState, setLanguage } from './helpers';
 import { checkView, expectNoOverflow, expectTouchTargets } from './mobile-helpers';
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, mockBackend } from './helpers';
 
 const MODEL_XML = { name: 'acme-model.xml', mimeType: 'text/xml', buffer: readFileSync(new URL('./fixtures/acme-model.xml', import.meta.url)) };

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, dir, login, type MockState, setLanguage } from './helpers';
 
 // Descriptions are markdown: the folder page heading and description, the list tooltips, the Properties tab.

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, file, login, type MockState } from './helpers';
 
 const details = (page: Page) => page.getByRole('complementary');

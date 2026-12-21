@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, dir, file, mockBackend, panelAction, panelHasItem, panelMore, signIn, type MockNode, type MockState, setLanguage } from './helpers';
 
-// Manage aspects, with the sample forms config (public/forms.config.sample.json) and an aspect the repository does not know.
-const SAMPLE = JSON.parse(readFileSync(new URL('../public/forms.config.sample.json', import.meta.url), 'utf8'));
+// Manage aspects, with the sample forms config (the shipped forms.config.sample.json) and an aspect the repository does not know.
+const SAMPLE = JSON.parse(readFileSync(new URL('../src/configurator/shipped/forms.config.sample.json', import.meta.url), 'utf8'));
 const CONFIG = { ...SAMPLE, aspects: { addable: ['cm:dublincore', 'loftux:identification', 'loftux:measures', 'loftux:retention', 'x:unknown'] } };
 
 const main = (page: Page) => page.getByRole('main');

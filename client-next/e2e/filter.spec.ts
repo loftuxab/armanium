@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { axe, file, login, type MockNode, type MockState, setLanguage } from './helpers';
 
 // The browse Filter section opens the search scoped to the site; quick filters live in the URL.

@@ -1,0 +1,7 @@
+/* Per-customer theme override, mounted per container. Empty by default.
+   Example:
+   :root {
+     --primary: #005500;
+     --header-bg: #003300;
+   }
+*/

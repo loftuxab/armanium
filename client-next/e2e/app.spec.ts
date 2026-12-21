@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, login, mockBackend, signIn, type MockState, setLanguage } from './helpers';
 
 test('login page has no axe violations', async ({ page }) => {

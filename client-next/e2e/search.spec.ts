@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { axe, dir, file, login, type MockNode, type MockState, setLanguage } from './helpers';
 
 // Dates are formatted in the viewer's time zone and language; pin both.

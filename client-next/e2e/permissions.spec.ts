@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { axe, dir, file, mockBackend, signIn, type MockNode, type MockState, setLanguage } from './helpers';
 
 // The Permissions tab and its editor against the mock (which answers as ACS 26.1, see the M5 API facts).

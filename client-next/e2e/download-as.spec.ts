@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { axe, file, mockBackend, mockDocumentServer, panelAction, panelMore, signIn, type MockState, setLanguage } from './helpers';
 
 // Download as with the OnlyOffice plugin: when it is offered, what is sent, the file the browser saves, and each way it
