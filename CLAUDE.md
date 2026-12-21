@@ -27,12 +27,15 @@ M5 permissions — Permissions tab (local/inherited, names, site groups), change
 associations in the Properties tab (add by search or browse, people by search, remove, "Linked from") and the user pop-up on every user name;
 exclusions — `upload` (refused names, size limit) and `listings.exclude` (types, aspects) in `app.config.json`;
 configurator — dev-only page `client-next/configurator.html` (`src/configurator/`, never in `dist/`): setting panel at the cursor,
-checks against content models, model browser inserts, "Not in this file" for older config files, live preview, theme colour pickers).
+checks against content models, model browser inserts, "Not in this file" for older config files, live preview, theme colour pickers;
+extensibility — a fork's own message keys, action availability from a repository call (`useAvailable`), indicators by aspect and in the details panel,
+pages (`routes`) and navigation entries (`navItems`), folder banners and details-panel tabs, each behind an error boundary;
+sample extensions in `client-next/src/extension-samples/` (`npm run dev:samples`, e2e project `samples`, never in `dist/`)).
 - Actions are offered from the repository's `allowableOperations` per node and user; the e2e mock
   must only return what the real API returns for the same `include` (it once hid a bug).
 
 - In `client-next/`: `npm run dev` (proxies `/repository` to the repository on localhost:8080), `npm run build`,
-  `npm test` (Vitest), `npm run e2e` (Playwright + axe, mocked backend).
+  `npm test` (Vitest, run twice: as is, then with the extension samples in mode `samples`), `npm run e2e` (Playwright + axe, mocked backend).
 - Image and container: `./gradlew buildClientImage` / `reloadClient`; served at http://localhost:8082.
   After changing `nginx.conf.template`, run `sh client-next/nginx-block-check.sh`.
 - Local stack has non-admin test users for permission checks; never log the admin session out

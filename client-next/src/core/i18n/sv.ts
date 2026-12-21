@@ -42,6 +42,7 @@ export const sv: Messages = {
   resizePanel: 'Ändra storlek på panelen {name}',
 
   loadError: 'Det gick inte att läsa in. Försök igen senare.',
+  extensionError: 'Den här delen kunde inte visas på grund av ett fel.',
   showMore: 'Visa fler',
 
   navSites: 'Samarbetsytor',
@@ -750,6 +751,7 @@ export const sv: Messages = {
   siteSelfRemovedPrivate: 'Du har tagits bort från ”{site}”. Den är privat, så du har inte längre åtkomst till den.',
 
   navTrashcan: 'Papperskorg',
+  navMore: 'Mer',
   navTrashcanText: 'Borttagna dokument och mappar sparas i papperskorgen och kan återställas därifrån.',
   trashShow: 'Visa papperskorgen',
   trashEmpty: 'Papperskorgen är tom.',

@@ -24,9 +24,17 @@ Customers fork this repository and merge upstream updates. To keep merges confli
 - `client-next/src/core/` – the product. Customers never edit it.
 - `client-next/src/custom/` – upstream ships it nearly empty (`index.ts` with empty
   registrations). Customers only edit this folder and their config files.
-- Extension points are plain exported registries that `custom/index.ts` adds to:
-  routes, document actions, right-panel tabs, form field widgets, form validators,
-  i18n overrides, theme tokens.
+- Extension points are the fields of `CustomExtensions` (`src/core/extensions.ts`) that `custom/index.ts` sets; core
+  reads them only inside functions, never at module load. They exist for: text overrides and the fork's own message
+  keys (`messages`); document actions (`documentActions`), offered by a repository call through `useAvailable`;
+  advanced search forms (`searchForms`); pages (`routes`) and navigation entries (`navItems`, `navTitle`); banners above
+  a folder's listing (`folderBanners`); and details panel tabs (`panelTabs`). Fork pages, banners and tab contents each
+  render behind an error boundary, and the fork functions core calls while rendering (`isAvailable`, labels) are
+  guarded. Configuration adds theme tokens, list columns and status indicators (by property value or by aspect, in the
+  listings and in the details panel), and the forms. Guide: `docs/FORK-GUIDE.md`.
+- Planned, not in the code: form field widgets and form validators of a fork's own (see "Not available yet" in the guide).
+- Sample extensions in `client-next/src/extension-samples/`: one per extension point, the how-to and the test fixture
+  (`npm run dev:samples`, the second run of `npm test`, the e2e project `samples`); never in `dist/`.
 - An extension point is added when a core feature first needs it, not in advance.
 - No third-party integrations in the core. The core talks to a stock repository through its public REST API; the one
   exception is document editing (online editing through the OnlyOffice repository plugin). Integrations with other
@@ -47,8 +55,8 @@ Form config (`forms/<name>.json`), per type and/or aspect:
 - anything not configured falls back to a default group built from the model
   (data type → default widget; mandatory and constraints from the model)
 
-Widgets and validators are looked up by name in the registries, so a customer can add
-their own in `src/custom/` and reference them from JSON.
+Widgets and validators are looked up by name: the built-in ones today (`textarea`; `email`, `digits`). Registries that
+a fork adds its own to from `src/custom/` are planned.
 
 ## Milestones
 

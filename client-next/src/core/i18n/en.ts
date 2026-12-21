@@ -41,6 +41,8 @@ export const en = {
   resizePanel: 'Resize {name}',
 
   loadError: 'Could not load this. Try again later.',
+  // Fork code that failed: a page, or a details panel tab's content (a failing folder banner shows nothing): core/ExtensionBoundary.tsx.
+  extensionError: 'This part could not be shown because of an error.',
   showMore: 'Show more',
 
   navSites: 'Sites',
@@ -753,6 +755,8 @@ export const en = {
   siteSelfRemovedPrivate: 'You were removed from “{site}”. It is private, so you no longer have access to it.',
 
   navTrashcan: 'Trashcan',
+  // The left panel's section of a fork's own links (navItems), unless the fork names it (navTitle).
+  navMore: 'More',
   navTrashcanText: 'Deleted documents and folders are kept in the trashcan and can be restored from there.',
   trashShow: 'Show trashcan',
   trashEmpty: 'The trashcan is empty.',

@@ -9,9 +9,10 @@ English/Swedish/Portuguese (Brazil) UI, login and the app shell. See `../docs/PL
 |---------|--------------|
 | `npm install` | Install dependencies |
 | `npm run dev` | Dev server on http://localhost:5173, proxies `/repository` to `http://localhost:8080/alfresco` |
-| `npm run build` | Type-check (`tsc -b`) and build to `dist/`; also writes `dist/THIRD-PARTY-NOTICES.txt` (licences of the bundled packages) |
-| `npm test` | Vitest unit tests (pure logic) |
-| `npm run e2e` | Playwright + axe-core against the dev server, backend mocked. First run: `npx playwright install chromium` |
+| `npm run dev:samples` | The same on http://localhost:5174, with `src/extension-samples/` in place of `src/custom/` (see `../docs/FORK-GUIDE.md`, "Sample extensions") |
+| `npm run build` | Type-checks the client, then the extension samples separately (`tsconfig.samples.json`), and builds to `dist/`; also writes `dist/THIRD-PARTY-NOTICES.txt` (licences of the bundled packages) |
+| `npm test` | Vitest unit tests (pure logic), run twice: as they are, then with the extension samples. One file: `npx vitest run <file>`, and `npx vitest run --mode samples <file>` (`npm test -- <file>` filters the second run only) |
+| `npm run e2e` | Playwright + axe-core against the dev server, backend mocked; project `samples` (`e2e/samples/`) against the `dev:samples` server. First run: `npx playwright install chromium` |
 
 The configurator, a development page that writes and checks `app.config.json` and `forms.config.json` against the content
 models, is at http://localhost:5173/configurator.html while `npm run dev` runs; it is never in `dist/`. See `../docs/CONFIG.md`, Configurator.
@@ -530,7 +531,9 @@ The details panel keeps only View, Download and Download as zip as buttons; ever
 too) is in one **More** menu after them (an `ActionMenu` with no `aria-label`, so its name is its visible text, "More…" / "Mer…", WCAG 2.5.3; the row buttons are "More actions for <name>"), which is left out when it
 would be empty. The Versions tab's actions stay plain buttons. There is no Rename action: the name is changed with the other
 properties (Properties tab, Edit properties). `isAvailable(node, user)` gets the user too (id, `isAdmin`, and
-the other half of a check-out when it has been read), for actions that depend on who it is.
+the other half of a check-out when it has been read), for actions that depend on who it is. A customer action that only a
+repository call can decide on has a `useAvailable` hook, called by `useActions`: offered only when it returns `true`, never in
+the selection bar (docs/FORK-GUIDE.md, "Availability from a repository call").
 `needsDestination` (Copy, Move) offers an action only to users with a site role above consumer
 (`GET /people/-me-/sites`), since they would have nowhere to put the items.
 
@@ -709,7 +712,7 @@ whole rule (answers it unwrapped) and `DELETE` (`{ success: true }`). Checked on
   shown. An edit starts from the rule as read and sends it back with only the changes (`rules/ruleForm.ts`): ids,
   hidden parameter values, steps of unknown definitions and extra keys (a compensating action) go back untouched.
 - `rules.enabled: false` in `app.config.json` removes the tab and the indicator and makes no rule request; roots then
-  have no tabs, as before.
+  have no tabs, as before (unless a fork's panel tab applies to them: Properties and that tab).
 
 Not included: linking a folder to another folder's rules, "run rules now", reordering rules, and editing a
 compensating (on-error) action (one that is there is kept).
@@ -1008,7 +1011,7 @@ setting for it (and the browser must be able to reach that address).
 
 ## Trashcan
 
-The last section of the left panel (and of the mobile drawer) is **Trashcan**: one sentence saying that deleted
+The last core section of the left panel (and of the mobile drawer; a fork's `navItems` follow it, see `../docs/FORK-GUIDE.md`) is **Trashcan**: one sentence saying that deleted
 documents and folders are kept and can be restored, and the link "Show trashcan" to `/trashcan` (current there,
 `aria-current="page"`). It makes no request, so it has no count. The page (`src/core/trashcan/`) lists the signed-in
 user's deleted items, newest first, a page of 50 at a time with Show more: a type chip or folder icon, name, original
@@ -1261,6 +1264,7 @@ changes. What moves where:
 ## Core and custom
 
 - `src/core/` is the product. Customers never edit it.
-- `src/custom/index.ts` is the customer extension entry (string overrides in `messages`, extra actions in `documentActions`).
+- `src/custom/index.ts` is the customer extension entry (string overrides in `messages`, extra actions in `documentActions`,
+  pages, nav items, banners above a folder's listing in `folderBanners`, details panel tabs in `panelTabs`).
   Customer forks edit only this folder and their config files, so upstream merges stay conflict-free.
 - Guide for forks: `docs/FORK-GUIDE.md`. Every config key: `docs/CONFIG.md`.
