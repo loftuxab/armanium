@@ -1,0 +1,62 @@
+{
+  "groups": [
+    {
+      "id": "general",
+      "label": {
+        "en": "General",
+        "sv": "Allmänt",
+        "pt-BR": "Geral"
+      },
+      "appliesTo": [
+        "cm:content",
+        "cm:folder"
+      ],
+      "properties": [
+        {
+          "name": "cm:name"
+        },
+        {
+          "name": "cm:title"
+        },
+        {
+          "name": "cm:description",
+          "widget": "textarea"
+        }
+      ]
+    }
+  ],
+  "hidden": [],
+  "autoGroups": {
+    "excludePrefixes": [
+      "sys",
+      "cm",
+      "app",
+      "rn",
+      "exif",
+      "audio",
+      "webdav",
+      "usr",
+      "st",
+      "smf",
+      "fm",
+      "imap",
+      "ver2",
+      "bpm",
+      "rule",
+      "dl",
+      "lnk",
+      "ia",
+      "blg",
+      "trx",
+      "srft",
+      "qshare",
+      "emailserver",
+      "act",
+      "cmis",
+      "cmisext"
+    ]
+  },
+  "aspects": {
+    "addable": []
+  }
+}

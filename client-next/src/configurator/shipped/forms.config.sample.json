@@ -1,0 +1,412 @@
+{
+  "groups": [
+    {
+      "id": "general",
+      "label": {
+        "en": "General",
+        "sv": "Allmänt",
+        "pt-BR": "Geral"
+      },
+      "appliesTo": [
+        "cm:content",
+        "cm:folder"
+      ],
+      "properties": [
+        {
+          "name": "cm:name"
+        },
+        {
+          "name": "cm:title"
+        },
+        {
+          "name": "cm:description",
+          "widget": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "dublincore",
+      "label": {
+        "en": "Dublin Core",
+        "sv": "Dublin Core",
+        "pt-BR": "Dublin Core"
+      },
+      "appliesTo": [
+        "cm:dublincore"
+      ],
+      "properties": [
+        {
+          "name": "cm:publisher",
+          "label": {
+            "en": "Publisher",
+            "sv": "Utgivare",
+            "pt-BR": "Editora"
+          }
+        },
+        {
+          "name": "cm:contributor",
+          "label": {
+            "en": "Contributor",
+            "sv": "Medverkande",
+            "pt-BR": "Colaborador"
+          }
+        },
+        {
+          "name": "cm:subject",
+          "label": {
+            "en": "Subject",
+            "sv": "Ämne",
+            "pt-BR": "Assunto"
+          }
+        },
+        {
+          "name": "cm:type",
+          "label": {
+            "en": "Type",
+            "sv": "Typ",
+            "pt-BR": "Tipo"
+          }
+        },
+        {
+          "name": "cm:identifier",
+          "label": {
+            "en": "Identifier",
+            "sv": "Identifierare",
+            "pt-BR": "Identificador"
+          }
+        },
+        {
+          "name": "cm:dcsource",
+          "label": {
+            "en": "Source",
+            "sv": "Källa",
+            "pt-BR": "Fonte"
+          }
+        },
+        {
+          "name": "cm:coverage",
+          "label": {
+            "en": "Coverage",
+            "sv": "Omfattning",
+            "pt-BR": "Abrangência"
+          }
+        },
+        {
+          "name": "cm:rights",
+          "label": {
+            "en": "Rights",
+            "sv": "Rättigheter",
+            "pt-BR": "Direitos"
+          },
+          "widget": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "document",
+      "label": {
+        "en": "Document",
+        "sv": "Dokument",
+        "pt-BR": "Documento"
+      },
+      "appliesTo": [
+        "loftux:document"
+      ],
+      "properties": [
+        {
+          "name": "loftux:documentNumber",
+          "pattern": "D-[0-9]+",
+          "patternMessage": {
+            "en": "Use D- and digits, like D-12.",
+            "sv": "Använd D- och siffror, till exempel D-12.",
+            "pt-BR": "Use D- e dígitos, como D-12."
+          },
+          "minLength": 3,
+          "maxLength": 12
+        },
+        {
+          "name": "loftux:documentType",
+          "options": {
+            "Contract": {
+              "en": "Contract",
+              "sv": "Avtal",
+              "pt-BR": "Contrato"
+            },
+            "Invoice": {
+              "en": "Invoice",
+              "sv": "Faktura",
+              "pt-BR": "Fatura"
+            },
+            "Report": {
+              "en": "Report",
+              "sv": "Rapport",
+              "pt-BR": "Relatório"
+            },
+            "Memo": {
+              "en": "Memo",
+              "sv": "PM",
+              "pt-BR": "Memorando"
+            }
+          }
+        },
+        {
+          "name": "loftux:summary",
+          "widget": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "label": {
+        "en": "Case",
+        "sv": "Ärende",
+        "pt-BR": "Processo"
+      },
+      "appliesTo": [
+        "loftux:caseFolder"
+      ],
+      "properties": [
+        {
+          "name": "loftux:caseNumber"
+        },
+        {
+          "name": "loftux:caseStatus",
+          "options": {
+            "Open": {
+              "en": "Open",
+              "sv": "Öppet",
+              "pt-BR": "Aberto"
+            },
+            "OnHold": {
+              "en": "On hold",
+              "sv": "Vilande",
+              "pt-BR": "Em espera"
+            },
+            "Closed": {
+              "en": "Closed",
+              "sv": "Avslutat",
+              "pt-BR": "Encerrado"
+            }
+          }
+        },
+        {
+          "name": "loftux:responsibleUnit",
+          "readOnly": true
+        }
+      ]
+    },
+    {
+      "id": "identification",
+      "label": {
+        "en": "Identification",
+        "sv": "Identifiering",
+        "pt-BR": "Identificação"
+      },
+      "appliesTo": [
+        "loftux:identification"
+      ],
+      "properties": [
+        {
+          "name": "loftux:refNumber"
+        },
+        {
+          "name": "loftux:docStatus",
+          "options": {
+            "Draft": {
+              "en": "Draft",
+              "sv": "Utkast",
+              "pt-BR": "Rascunho"
+            },
+            "InReview": {
+              "en": "In review",
+              "sv": "Under granskning",
+              "pt-BR": "Em revisão"
+            },
+            "Approved": {
+              "en": "Approved",
+              "sv": "Godkänd",
+              "pt-BR": "Aprovado"
+            },
+            "Archived": {
+              "en": "Archived",
+              "sv": "Arkiverad",
+              "pt-BR": "Arquivado"
+            }
+          }
+        },
+        {
+          "name": "loftux:shortCode"
+        },
+        {
+          "name": "loftux:contactEmail",
+          "label": {
+            "en": "E-mail",
+            "sv": "E-post",
+            "pt-BR": "E-mail"
+          },
+          "validator": "email"
+        },
+        {
+          "name": "loftux:keywords"
+        },
+        {
+          "name": "loftux:systemId"
+        }
+      ]
+    },
+    {
+      "id": "measures",
+      "label": {
+        "en": "Measures",
+        "sv": "Mått",
+        "pt-BR": "Medidas"
+      },
+      "appliesTo": [
+        "loftux:measures"
+      ],
+      "properties": [
+        {
+          "name": "loftux:pageCount",
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "name": "loftux:rating"
+        },
+        {
+          "name": "loftux:budget"
+        }
+      ]
+    },
+    {
+      "id": "dates",
+      "label": {
+        "en": "Dates and flags",
+        "sv": "Datum och markeringar",
+        "pt-BR": "Datas e marcações"
+      },
+      "appliesTo": [
+        "loftux:dates"
+      ],
+      "properties": [
+        {
+          "name": "loftux:effectiveDate"
+        },
+        {
+          "name": "loftux:approvedAt",
+          "label": {
+            "en": "Approved at",
+            "sv": "Godkänd den",
+            "pt-BR": "Aprovado em"
+          }
+        },
+        {
+          "name": "loftux:internalOnly"
+        },
+        {
+          "name": "loftux:remarks",
+          "widget": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "retention",
+      "label": {
+        "en": "Retention",
+        "sv": "Gallring",
+        "pt-BR": "Retenção"
+      },
+      "appliesTo": [
+        "loftux:retention"
+      ],
+      "properties": [
+        {
+          "name": "loftux:retentionYears"
+        },
+        {
+          "name": "loftux:disposalDate"
+        }
+      ]
+    },
+    {
+      "id": "classified",
+      "label": {
+        "en": "Classification",
+        "sv": "Klassificering",
+        "pt-BR": "Classificação"
+      },
+      "appliesTo": [
+        "loftux:classified"
+      ],
+      "properties": [
+        {
+          "name": "loftux:classification",
+          "options": {
+            "Public": {
+              "en": "Public",
+              "sv": "Öppen",
+              "pt-BR": "Público"
+            },
+            "Internal": {
+              "en": "Internal",
+              "sv": "Intern",
+              "pt-BR": "Interno"
+            },
+            "Confidential": {
+              "en": "Confidential",
+              "sv": "Konfidentiell",
+              "pt-BR": "Confidencial"
+            }
+          }
+        },
+        {
+          "name": "loftux:reviewDate"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    "loftux:fileSizeBytes"
+  ],
+  "autoGroups": {
+    "excludePrefixes": [
+      "sys",
+      "cm",
+      "app",
+      "rn",
+      "exif",
+      "audio",
+      "webdav",
+      "usr",
+      "st",
+      "smf",
+      "fm",
+      "imap",
+      "ver2",
+      "bpm",
+      "rule",
+      "dl",
+      "lnk",
+      "ia",
+      "blg",
+      "trx",
+      "srft",
+      "qshare",
+      "emailserver",
+      "act",
+      "cmis",
+      "cmisext"
+    ]
+  },
+  "aspects": {
+    "addable": [
+      "cm:dublincore",
+      "loftux:identification",
+      "loftux:measures",
+      "loftux:dates",
+      "loftux:retention",
+      "loftux:classified",
+      "loftux:related"
+    ]
+  }
+}

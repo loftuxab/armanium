@@ -1,5 +1,5 @@
-import sampleFile from '../../../public/forms.config.sample.json?raw';
-import standardFile from '../../../public/forms.config.json?raw';
+import sampleFile from '../../configurator/shipped/forms.config.sample.json?raw';
+import standardFile from '../../configurator/shipped/forms.config.json?raw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FORMS_CONFIG, parseFormsConfig } from './formsConfig';
 

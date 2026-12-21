@@ -12,6 +12,11 @@ upstream updates. Every key of the config files is in [CONFIG.md](CONFIG.md).
 | `client-next/src/extension-samples/` | Upstream: sample fork code (see "Sample extensions") | Read it and copy from it. Never edit it. |
 | `app.config.json`, `forms.config.json`, `theme.css` | The fork | Edit. |
 | `client-next/public/*.json`, `public/theme.css` | Upstream ships defaults; the fork may change them | Edit, or keep your files elsewhere and mount them (see "Build and deploy"). |
+| `client-next/src/configurator/shipped/*.json` | Upstream: the product's own copies of its shipped `public/*.json`, read by core's tests | Read and compare. Never edit. |
+
+Core's tests do not read your config files. One product check does: `client-next/src/custom/shipped-config.test.ts`
+fails as soon as a file in `public/` differs from its copy in `src/configurator/shipped/`. Delete that file when your
+fork changes a config file (it is in your folder, so that is not a change to core).
 
 If the fork never touches `src/core/`, a merge from upstream cannot conflict there.
 If you need something that only a change in core can give, see "When something needs a change in core".
@@ -49,6 +54,7 @@ If git reports a conflict, it is in a file you changed. Resolve it and commit. T
 - `git config rerere.enabled true` makes git remember how you resolved a conflict.
 - Keep `src/custom/index.ts` short: only imports and the `custom` object. Put your code in other files in `src/custom/`. A conflict in `index.ts` is then a few lines.
 - A conflict in `public/app.config.json` or `public/forms.config.json` means upstream added a key and you changed the same lines. Keep both.
+- A modify/delete conflict in `src/custom/shipped-config.test.ts` means upstream changed the check you deleted. Keep it deleted: `git rm client-next/src/custom/shipped-config.test.ts`.
 
 After the merge, run the checks in "Before merging upstream" (the list is meant to be used on the merge result too).
 
@@ -793,7 +799,7 @@ Run these on your fork before and after the merge.
 2. Your work is committed or stashed: `git status`.
 3. `git fetch upstream`, then read what comes: `git log --oneline HEAD..upstream/main` and `git diff --stat HEAD...upstream/main`.
 4. Merge: `git merge upstream/main`. Resolve conflicts in your own files only.
-5. Compare your `app.config.json` with upstream's `client-next/public/app.config.json` and [CONFIG.md](CONFIG.md). A key you do not set gets its default, so a missing key is safe, but a new default may change what users see.
+5. Compare your `app.config.json` and `forms.config.json` with the product's copies in `client-next/src/configurator/shipped/` (they come in with the merge, without conflicts) and [CONFIG.md](CONFIG.md); the configurator's "Not in this file" notice lists the settings your file does not have. A key you do not set gets its default, so a missing key is safe, but a new default may change what users see.
 6. In `client-next/`: `npm install`, then `npm run build` (this type-checks your `src/custom/` against the new core), `npm test` (core's tests with your `src/custom/`, then with the samples), and `npm run e2e` (first run: `npx playwright install chromium`; it starts dev servers on ports 5173 and 5174, or uses the ones running there).
 7. Build the image and start it with your mounted config files. Open the browser console: a config problem is reported there with `console.warn`.
 8. Click through what your fork changes: your document actions in each placement, your texts, your pages and navigation entries, your folder banners and details panel tabs (on a phone too), the theme, the Properties tab for your content model, login.

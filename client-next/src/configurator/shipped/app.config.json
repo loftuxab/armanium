@@ -1,0 +1,20 @@
+{
+  "appName": "Armanium",
+  "logoText": "A",
+  "logoUrl": null,
+  "languages": ["en", "sv", "pt-BR"],
+  "defaultLanguage": "en",
+  "theme": {},
+  "searchFacets": [
+    { "type": "site" },
+    { "type": "fileType" },
+    { "type": "modified" },
+    { "type": "creator" },
+    { "type": "tags" }
+  ],
+  "formsConfig": "forms.config.json",
+  "sites": { "createGroup": "GROUP_ALFRESCO_ADMINISTRATORS" },
+  "roots": { "sharedFiles": true, "myFiles": true },
+  "onlineEdit": { "enabled": false },
+  "upload": { "exclude": [".DS_Store", "desktop.ini", "thumbs.db"], "maxSizeMb": null }
+}

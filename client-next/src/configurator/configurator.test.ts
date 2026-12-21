@@ -1,6 +1,6 @@
-import shippedApp from '../../public/app.config.json?raw';
-import shippedForms from '../../public/forms.config.json?raw';
-import sampleForms from '../../public/forms.config.sample.json?raw';
+import shippedApp from './shipped/app.config.json?raw';
+import shippedForms from './shipped/forms.config.json?raw';
+import sampleForms from './shipped/forms.config.sample.json?raw';
 import indexHtml from '../../index.html?raw';
 import { describe, expect, it } from 'vitest';
 import builtin from './builtinModels.json';
@@ -182,8 +182,9 @@ describe('models', () => {
 });
 
 describe('the client never imports the configurator', () => {
-  // Every source of the client by its path from the project root, read as text.
-  const all = import.meta.glob(['/src/**/*.ts', '/src/**/*.tsx', '!/src/configurator/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  // Every source of the client by its path from the project root, read as text. Tests are not part of the client: they
+  // may read src/configurator/shipped/.
+  const all = import.meta.glob(['/src/**/*.ts', '/src/**/*.tsx', '!/src/configurator/**', '!/src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   // The client's entry is the module script index.html loads.
   const entry = indexHtml.match(/<script type="module" src="([^"]+)"/)![1];
   const sources = Object.entries(all).filter(([path]) => path === entry || /^\/src\/(core|custom)\//.test(path));
