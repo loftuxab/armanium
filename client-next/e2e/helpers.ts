@@ -3179,8 +3179,12 @@ export async function setLanguage(scope: Page | Locator, name: string) {
   else await radio.click();
 }
 
-export const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+export async function axe(page: Page) {
+  // A sheet that is still fading in has blended colours, which fail the contrast rule. An endless animation is not waited for.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+}
 
 /** The details panel's More menu button: its name is its visible text, "More…" / "Mer…" (WCAG 2.5.3), unlike the row buttons' "More actions for <name>". */
 export const panelMore = (page: Page) => page.getByRole('complementary').locator('ul.quick-actions').getByRole('button', { name: /^(More|Mer)…$/ });
