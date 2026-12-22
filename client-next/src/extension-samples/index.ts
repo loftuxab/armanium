@@ -17,7 +17,7 @@ export const custom: CustomExtensions = {
   messages,
   documentActions: [
     // The guide's link and function. With the last one, every placement a fork can use has an action that is always
-    // offered, so the samples-mode run of `npm test` catches a core test that assumes src/custom registers nothing.
+    // offered, so the project `samples` of `npm test` catches a core test that assumes src/custom registers nothing.
     {
       id: 'sample-open-in-registry',
       label: (_t, node) => `Open ${node.name} in the registry`,

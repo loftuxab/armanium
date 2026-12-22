@@ -29,30 +29,36 @@ function pdfjsAssets(): Plugin {
   };
 }
 
-// Mode `samples` (`npm run dev:samples`, the second run of `npm test`): every import of src/custom/index.ts gets
-// src/extension-samples/index.ts instead, so the client runs with the sample extensions. Core's imports stay as they are.
-function extensionSamples(): Plugin {
+// src/custom/ is the fork's, so core's tests never run with it: every import of src/custom/index.ts gets a stand-in
+// instead, and core's imports stay as they are. `product`: nothing registered, the product as it ships.
+// `samples`: src/extension-samples/index.ts.
+type StandIn = 'product' | 'samples';
+function customStandIn(standIn: StandIn): Plugin {
   const customIndex = normalizePath(fileURLToPath(new URL('./src/custom/index.ts', import.meta.url)));
-  const samplesIndex = normalizePath(fileURLToPath(new URL('./src/extension-samples/index.ts', import.meta.url)));
+  const id = standIn === 'samples'
+    ? normalizePath(fileURLToPath(new URL('./src/extension-samples/index.ts', import.meta.url)))
+    : '\0no-extensions';
   return {
-    name: 'extension-samples',
+    name: `custom-stand-in-${standIn}`,
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (!/custom(\/index(\.ts)?)?$/.test(source)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      return resolved?.id === customIndex ? samplesIndex : null;
+      return resolved?.id === customIndex ? id : null;
     },
+    load: (loaded) => (loaded === '\0no-extensions' ? 'export const custom = { messages: {} };' : null),
   };
 }
 
 // The dev proxy keeps everything same-origin; in production the web server in
 // the container proxies /repository the same way.
+// Modes `product` and `samples` (`npm run dev:product`, `npm run dev:samples`) serve the client with that stand-in.
 export default defineConfig(({ mode }) => ({
   // Relative paths in the build: the base path is set at runtime by <base href> in index.html.
   base: './',
-  plugins: [react(), pdfjsAssets(), ...(mode === 'samples' ? [extensionSamples()] : [])],
-  // Its own dependency cache, so the samples dev server can run beside the normal one.
-  cacheDir: mode === 'samples' ? 'node_modules/.vite-samples' : undefined,
+  plugins: [react(), pdfjsAssets(), ...(mode === 'product' || mode === 'samples' ? [customStandIn(mode)] : [])],
+  // Their own dependency cache, so these dev servers can run beside the normal one.
+  cacheDir: mode === 'product' || mode === 'samples' ? `node_modules/.vite-${mode}` : undefined,
   optimizeDeps: {
     include: ['@alfresco/js-api'],
   },
@@ -80,6 +86,13 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // Core's tests run twice, with each stand-in; the tests in src/custom/ run with src/custom/ as it is.
+    projects: [
+      ...(['product', 'samples'] as const).map((standIn) => ({
+        plugins: [customStandIn(standIn)],
+        test: { name: standIn, env: { CUSTOM: standIn }, include: ['src/**/*.test.ts'], exclude: ['src/custom/**'] },
+      })),
+      { test: { name: 'custom', include: ['src/custom/**/*.test.ts'] } },
+    ],
   },
 }));

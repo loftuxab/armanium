@@ -35,7 +35,8 @@ sample extensions in `client-next/src/extension-samples/` (`npm run dev:samples`
   must only return what the real API returns for the same `include` (it once hid a bug).
 
 - In `client-next/`: `npm run dev` (proxies `/repository` to the repository on localhost:8080), `npm run build`,
-  `npm test` (Vitest, run twice: as is, then with the extension samples in mode `samples`), `npm run e2e` (Playwright + axe, mocked backend).
+  `npm test` (Vitest) and `npm run e2e` (Playwright + axe, mocked backend). Core's tests must never depend on what a fork owns
+  (`src/custom/`, `public/`): both run them with nothing registered and with the extension samples, see `client-next/vite.config.ts`.
 - Image and container: `./gradlew buildClientImage` / `reloadClient`; served at http://localhost:8082.
   After changing `nginx.conf.template`, run `sh client-next/nginx-block-check.sh`.
 - Local stack has non-admin test users for permission checks; never log the admin session out

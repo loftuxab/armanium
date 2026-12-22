@@ -34,7 +34,7 @@ Customers fork this repository and merge upstream updates. To keep merges confli
   listings and in the details panel), and the forms. Guide: `docs/FORK-GUIDE.md`.
 - Planned, not in the code: form field widgets and form validators of a fork's own (see "Not available yet" in the guide).
 - Sample extensions in `client-next/src/extension-samples/`: one per extension point, the how-to and the test fixture
-  (`npm run dev:samples`, the second run of `npm test`, the e2e project `samples`); never in `dist/`.
+  (`npm run dev:samples`, the test project `samples` of `npm test` and `npm run e2e`); never in `dist/`.
 - An extension point is added when a core feature first needs it, not in advance.
 - No third-party integrations in the core. The core talks to a stock repository through its public REST API; the one
   exception is document editing (online editing through the OnlyOffice repository plugin). Integrations with other

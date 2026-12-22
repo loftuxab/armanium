@@ -9,16 +9,18 @@ upstream updates. Every key of the config files is in [CONFIG.md](CONFIG.md).
 |------|-------|---------|
 | `client-next/src/core/` | Upstream: the product | Read it. Never edit it. |
 | `client-next/src/custom/` | The fork | Edit and add files. |
+| `client-next/e2e/custom/` | The fork (not in upstream) | Add your own e2e tests (see "Your own tests"). |
 | `client-next/src/extension-samples/` | Upstream: sample fork code (see "Sample extensions") | Read it and copy from it. Never edit it. |
 | `app.config.json`, `forms.config.json`, `theme.css` | The fork | Edit. |
 | `client-next/public/*.json`, `public/theme.css` | Upstream ships defaults; the fork may change them | Edit, or keep your files elsewhere and mount them (see "Build and deploy"). |
 | `client-next/src/configurator/shipped/` | Upstream: the product's own copies of its shipped `public/*.json` and `public/theme.css`, read by core's tests | Read and compare. Never edit. |
 
-Core's tests do not read your config files. One product check does: `client-next/src/custom/shipped-config.test.ts`
+Core's tests do not depend on your fork: they run without what `src/custom/` registers and do not read your config
+files. One product check does read them: `client-next/src/custom/shipped-config.test.ts`
 fails as soon as a file in `public/` differs from its copy in `src/configurator/shipped/`. Delete that file when your
 fork changes a config file (it is in your folder, so that is not a change to core). The e2e suites (`npm run e2e`)
 serve the client these shipped copies, not your files in `public/`, so your configuration does not change what core's
-e2e tests see; test your own configuration with specs of your own.
+e2e tests see. What you add you test yourself: see "Your own tests".
 
 If the fork never touches `src/core/`, a merge from upstream cannot conflict there.
 If you need something that only a change in core can give, see "When something needs a change in core".
@@ -572,7 +574,7 @@ for an aspect of your own.
 `src/custom/` would be: its `index.ts` exports `custom` like `src/custom/index.ts`, at the same folder depth. It is both
 the how-to and the test fixture of the extension points. Today it has the link and function examples and the
 `InfoDialog` of "Document actions", an action that is always offered at every placement (`row`, `panel`, `create`,
-`versions`, `selection`: so `npm test` in mode `samples` fails any core test that assumes `src/custom/` registers
+`versions`, `selection`: so the test project `samples` fails any core test that assumes `src/custom/` registers
 nothing), the Publish action of "Availability from a repository call", the texts of "Texts: overrides and your own
 keys", the pages and nav item of "Pages" and "Navigation entries", the banner of "Folder banners" and the tab of
 "Details panel tabs".
@@ -580,7 +582,7 @@ keys", the pages and nav item of "Pages" and "Navigation entries", the banner of
 | Command | What it does |
 |---------|--------------|
 | `npm run dev:samples` | Dev server on http://localhost:5174 with the samples in place of `src/custom/` (Vite mode `samples`). It can run beside `npm run dev`. |
-| `npm test` | Runs the unit tests twice: as they are, then in mode `samples`. `npm test -- <file>` passes the file to the second run only: for one file use `npx vitest run <file>` and `npx vitest run --mode samples <file>`. |
+| `npm test` | Runs core's unit tests twice: with nothing registered (project `product`), and with the samples (project `samples`). Then your own in `src/custom/` (project `custom`). One file: `npm test -- <file>`. |
 | `npm run e2e` | Also runs the Playwright project `samples` (tests in `e2e/samples/`) against the `dev:samples` server. |
 
 The samples are type-checked in a program of their own: `tsconfig.json` (core, `src/custom/`) leaves
@@ -588,14 +590,42 @@ The samples are type-checked in a program of their own: `tsconfig.json` (core, `
 keys (`sample…`) are unknown to core and to your `src/custom/`: `t('samplePublishTitle')` there is a type error.
 `src/extension-samples/tsconfig.json` gives editors the samples' program for files in that folder.
 
-Keep the folder: it is upstream's, so a merge never conflicts there. Without it `npm run build` and the first run of
-`npm test` still work, but the second run of `npm test` and the Playwright project `samples` fail (they need the samples).
+Keep the folder: it is upstream's, so a merge never conflicts there. Without it `npm run build` still works, but the
+project `samples` of `npm test` and of `npm run e2e` fails (it needs the samples).
 
 To use a sample, copy its file into `src/custom/` (it works unchanged) and register it in `src/custom/index.ts` as the
 sample's `index.ts` does, with ids, text keys and webscript paths of your own: `npm run build` fails when `dist/` holds
 a string starting with `sample-` (the samples' ids), a path with `/s/sample/` (their invented webscripts) or one of
 their text keys (`sample…`) as a string. The samples are never in a normal build, so this finds sample code copied
 into `src/custom/` unchanged.
+
+## Your own tests
+
+Core's tests say nothing about your extensions. Yours go in two places, and `npm test` and `npm run e2e` run them
+beside core's:
+
+- **Unit tests**: `src/custom/**/*.test.ts` (Vitest project `custom`), with your `src/custom/index.ts` as it is.
+- **E2E tests**: `e2e/custom/*.spec.ts`. As soon as the folder exists, `npm run e2e` has a project `custom` that runs
+  them against `npm run dev` (http://localhost:5173): your extensions, your files in `public/`. Only yours:
+  `npm run e2e -- --project=custom`. Take the mocked repository from `e2e/helpers.ts` and add your own webscripts after
+  it (the route added last is asked first):
+
+```ts
+// client-next/e2e/custom/shared.spec.ts
+import { expect, test } from '@playwright/test';
+import { mockBackend, signIn } from '../helpers';
+
+test('a shared folder says so above the listing', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('**/repository/s/acme/folders/*/shared', (route) => route.fulfill({ json: { users: ['Ann'] } }));
+  await page.goto('/browse/alpha');
+  await signIn(page, 'admin');
+  await expect(page.getByText('Shared with Ann')).toBeVisible();
+});
+```
+
+`test` from `@playwright/test` gives the client your own configuration files; `test` from `../test` gives it the
+product's, as in core's tests. `e2e/samples/` has more examples.
 
 ## Theming
 
@@ -802,6 +832,6 @@ Run these on your fork before and after the merge.
 3. `git fetch upstream`, then read what comes: `git log --oneline HEAD..upstream/main` and `git diff --stat HEAD...upstream/main`.
 4. Merge: `git merge upstream/main`. Resolve conflicts in your own files only.
 5. Compare your `app.config.json` and `forms.config.json` with the product's copies in `client-next/src/configurator/shipped/` (they come in with the merge, without conflicts) and [CONFIG.md](CONFIG.md); the configurator's "Not in this file" notice lists the settings your file does not have. A key you do not set gets its default, so a missing key is safe, but a new default may change what users see.
-6. In `client-next/`: `npm install`, then `npm run build` (this type-checks your `src/custom/` against the new core), `npm test` (core's tests with your `src/custom/`, then with the samples), and `npm run e2e` (first run: `npx playwright install chromium`; it starts dev servers on ports 5173 and 5174, or uses the ones running there).
+6. In `client-next/`: `npm install`, then `npm run build` (this type-checks your `src/custom/` against the new core), `npm test` (core's tests, then yours), and `npm run e2e` (first run: `npx playwright install chromium`; it starts dev servers on ports 5175 and 5174, and on 5173 for your own tests, or uses the ones running there).
 7. Build the image and start it with your mounted config files. Open the browser console: a config problem is reported there with `console.warn`.
 8. Click through what your fork changes: your document actions in each placement, your texts, your pages and navigation entries, your folder banners and details panel tabs (on a phone too), the theme, the Properties tab for your content model, login.

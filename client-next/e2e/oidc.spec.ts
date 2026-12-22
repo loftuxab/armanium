@@ -6,7 +6,7 @@ import { axe, mockBackend } from './helpers';
 const expect = baseExpect.configure({ timeout: 15_000 });
 
 const ISSUER = 'https://idp.test';
-const APP = 'http://localhost:5173/';
+const APP = 'http://localhost:5175/';
 const DISCOVERY = {
   issuer: ISSUER,
   authorization_endpoint: `${ISSUER}/authorize`,
@@ -79,7 +79,6 @@ test('the login page offers only single sign-on, without axe violations (en, and
   expect((await axe(page)).violations).toEqual([]);
 
   await page.unrouteAll({ behavior: 'ignoreErrors' });
-  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
   await oidc(page, { language: 'sv' });
   await page.setViewportSize({ width: 375, height: 812 }); // the mobile layout
   // The browser's English now wins over defaultLanguage on a first visit: choose Swedish as a user would have.

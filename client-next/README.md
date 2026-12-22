@@ -11,8 +11,9 @@ English/Swedish/Portuguese (Brazil) UI, login and the app shell. See `../docs/PL
 | `npm run dev` | Dev server on http://localhost:5173, proxies `/repository` to `http://localhost:8080/alfresco` |
 | `npm run dev:samples` | The same on http://localhost:5174, with `src/extension-samples/` in place of `src/custom/` (see `../docs/FORK-GUIDE.md`, "Sample extensions") |
 | `npm run build` | Type-checks the client, then the extension samples separately (`tsconfig.samples.json`), and builds to `dist/`; also writes `dist/THIRD-PARTY-NOTICES.txt` (licences of the bundled packages) |
-| `npm test` | Vitest unit tests (pure logic), run twice: as they are, then with the extension samples. One file: `npx vitest run <file>`, and `npx vitest run --mode samples <file>` (`npm test -- <file>` filters the second run only) |
-| `npm run e2e` | Playwright + axe-core against the dev server, backend mocked; project `samples` (`e2e/samples/`) against the `dev:samples` server. First run: `npx playwright install chromium` |
+| `npm run dev:product` | The same on http://localhost:5175, with nothing registered in place of `src/custom/`: what core's e2e tests run against |
+| `npm test` | Vitest unit tests (pure logic): core's with nothing registered and again with the extension samples, then the ones in `src/custom/`. One file: `npm test -- <file>` |
+| `npm run e2e` | Playwright + axe-core against the `dev:product` server, backend mocked; project `samples` (`e2e/samples/`) against the `dev:samples` server. A fork's own tests: `e2e/custom/`, see `../docs/FORK-GUIDE.md`, "Your own tests". First run: `npx playwright install chromium` |
 
 The configurator, a development page that writes and checks `app.config.json` and `forms.config.json` against the content
 models, is at http://localhost:5173/configurator.html while `npm run dev` runs; it is never in `dist/`. See `../docs/CONFIG.md`, Configurator.

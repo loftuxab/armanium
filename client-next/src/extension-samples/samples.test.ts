@@ -19,8 +19,9 @@ describe('the extension samples', () => {
     expect(offending).toEqual([]);
   });
 
-  it('take the place of src/custom in mode samples only', () => {
-    expect(custom === samples).toBe(import.meta.env.MODE === 'samples');
+  it('take the place of src/custom in the test project samples; in product nothing is registered', () => {
+    if (import.meta.env.CUSTOM === 'samples') expect(custom).toBe(samples);
+    else expect(custom).toEqual({ messages: {} });
   });
 });
 

@@ -8,10 +8,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:product": "vite --mode product --port 5175 --strictPort",
     "dev:samples": "vite --mode samples --port 5174 --strictPort",
     "build": "tsc -b tsconfig.json tsconfig.samples.json && vite build && node scripts/third-party-notices.mjs && node scripts/check-dist.mjs",
     "preview": "vite preview",
-    "test": "vitest run && vitest run --mode samples",
+    "test": "vitest run",
     "e2e": "playwright test"
   },
   "dependencies": {
