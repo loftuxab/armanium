@@ -46,7 +46,7 @@ export interface FormField {
   rules: Rule[];
 }
 
-/** A peer association shown in a group; `label` is its title, else its id. */
+/** A peer association shown in a group; `label` is its title, else its id; `isProtected` also when the config says read-only. */
 export interface FormAssociation extends AssociationDefinition {
   label: string;
 }
@@ -123,7 +123,8 @@ export const hasValue = (v: unknown) => v !== undefined && v !== null && v !== '
  * The groups to show for the node: the config's groups that apply (by type, its parent types included,
  * or by aspect), in config order; then one automatic group per type or aspect of the node that no
  * group names, unless its namespace is excluded. `hidden` properties never show; each property shows once.
- * A class's peer associations go to the group that shows the class, after its properties; `hidden` hides them too.
+ * A class's peer associations go to the group that shows the class, after its properties; `hidden` hides them too,
+ * `readOnlyAssociations` makes them protected.
  */
 export function resolveForm(node: FormNode, model: FormModel, config: FormsConfig, language: Language): FormGroup[] {
   const defs = new Map<string, PropertyDefinition>();
@@ -131,6 +132,7 @@ export function resolveForm(node: FormNode, model: FormModel, config: FormsConfi
   for (const id of classIds) for (const p of model.classes[id]?.properties ?? []) if (!defs.has(p.id)) defs.set(p.id, p);
 
   const hidden = new Set(config.hidden);
+  const readOnly = new Set(config.readOnlyAssociations);
   const shown = new Set<string>();
   const applies = (id: string) => model.typeChain.includes(id) || node.aspectNames.includes(id);
   const groups: FormGroup[] = [];
@@ -140,7 +142,7 @@ export function resolveForm(node: FormNode, model: FormModel, config: FormsConfi
     const inherited = new Set(model.typeChain.includes(id) && def?.parentId ? (model.classes[def.parentId]?.associations ?? []).map((a) => a.id) : []);
     return (def?.associations ?? [])
       .filter((a) => !inherited.has(a.id) && !hidden.has(a.id) && !shown.has(a.id))
-      .map((a) => (shown.add(a.id), { ...a, label: a.title || a.id }));
+      .map((a) => (shown.add(a.id), { ...a, label: a.title || a.id, isProtected: a.isProtected || readOnly.has(a.id) }));
   };
 
   const matched = config.groups.filter((g) => g.appliesTo.some(applies));

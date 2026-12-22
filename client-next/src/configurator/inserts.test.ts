@@ -178,10 +178,12 @@ describe('where a name from the models goes', () => {
     expect(placeFor(places(APP_FILE, appText, '"types"'), property('cm:author'))).toBeUndefined();
     expect(placeFor(places(APP_FILE, appText, '"aspects"'), cls('cm:titled'))).toMatchObject({ mode: 'append', label: 'Add to aspects' });
     expect(placeFor(places(APP_FILE, appText, '"appliesTo"'), cls('cm:titled'))).toMatchObject({ mode: 'append', label: 'Add to appliesTo' });
-    const formsText = '{ "hidden": [], "aspects": { "addable": [] }, "autoGroups": { "excludePrefixes": [] } }';
+    const formsText = '{ "hidden": [], "readOnlyAssociations": [], "aspects": { "addable": [] }, "autoGroups": { "excludePrefixes": [] } }';
     expect(placeFor(places(FORMS_FILE, formsText, '"hidden"'), property('cm:author'))).toMatchObject({ label: 'Add to hidden' });
     expect(placeFor(places(FORMS_FILE, formsText, '"hidden"'), association)).toMatchObject({ label: 'Add to hidden' });
     expect(placeFor(places(FORMS_FILE, formsText, '"hidden"'), cls('cm:titled'))).toBeUndefined();
+    expect(placeFor(places(FORMS_FILE, formsText, '"readOnlyAssociations"'), association)).toMatchObject({ label: 'Add to readOnlyAssociations' });
+    expect(placeFor(places(FORMS_FILE, formsText, '"readOnlyAssociations"'), property('cm:author'))).toBeUndefined();
     expect(placeFor(places(FORMS_FILE, formsText, '"addable"'), cls('cm:titled'))).toMatchObject({ label: 'Add to addable' });
     expect(placeFor(places(FORMS_FILE, formsText, '"addable"'), cls('cm:content'))).toBeUndefined();
     expect(placeFor(places(FORMS_FILE, formsText, '"excludePrefixes"'), cls('cm:titled'))).toMatchObject({ label: 'Add to excludePrefixes', expect: 'prefix' });
@@ -232,7 +234,7 @@ describe('where a name from the models goes', () => {
       listings: { columns: [{ property: 'cm:a', appliesTo: ['cm:b'] }], indicators: [{ property: 'cm:a', appliesTo: ['cm:b'] }, { aspect: 'cm:m' }], exclude: { types: ['cm:c'], aspects: ['cm:d'] } },
       searchForms: [{ appliesTo: ['cm:e'], fields: [{ property: 'cm:f' }], columns: [{ property: 'cm:g', appliesTo: ['cm:h'] }] }],
     });
-    const formsText = JSON.stringify({ groups: [{ appliesTo: ['cm:i'], properties: [{ name: 'cm:j' }] }], hidden: ['cm:k'], autoGroups: { excludePrefixes: ['x'] }, aspects: { addable: ['cm:l'] } });
+    const formsText = JSON.stringify({ groups: [{ appliesTo: ['cm:i'], properties: [{ name: 'cm:j' }] }], hidden: ['cm:k'], readOnlyAssociations: ['cm:n'], autoGroups: { excludePrefixes: ['x'] }, aspects: { addable: ['cm:l'] } });
     for (const [file, text] of [[APP_FILE, appText], [FORMS_FILE, formsText]] as const) {
       const tree = parseTree(text);
       for (let i = 0; i < text.length; i++) {

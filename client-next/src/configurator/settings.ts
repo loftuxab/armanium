@@ -151,7 +151,7 @@ const app: Catalogue = {
 delete app['searchForms[].columns'].default;
 
 const forms: Catalogue = {
-  '': { kind: { type: 'object' }, help: 'forms.config.json: the property groups of the Properties tab, hidden properties, automatic groups and addable aspects. A missing key gets its default; an invalid entry is dropped with a warning.', example: {} },
+  '': { kind: { type: 'object' }, help: 'forms.config.json: the property groups of the Properties tab, hidden properties, read-only associations, automatic groups and addable aspects. A missing key gets its default; an invalid entry is dropped with a warning.', example: {} },
   groups: { kind: { type: 'objects' }, default: DEFAULT_FORMS_CONFIG.groups, help: 'The groups, in this order; [] for no configured groups. A group shows for a node with any type (subtypes included) or aspect in its appliesTo.', example: [] },
   'groups[]': { kind: { type: 'object' }, help: 'One group of properties. Without id, a non-empty appliesTo or properties it is dropped with a warning.', example: { id: 'dublin', label: { en: 'Dublin Core' }, appliesTo: ['cm:dublincore'], properties: [{ name: 'cm:publisher' }] } },
   'groups[].id': { kind: { type: 'text' }, required: true, help: 'Unique; also the heading when there is no label.', example: 'extra' },
@@ -173,6 +173,7 @@ const forms: Catalogue = {
   'groups[].properties[].maxLength': { kind: { type: 'number', integer: true, min: 0 }, help: 'The longest text allowed: a whole number of 0 or more.', example: 12 },
   'groups[].properties[].validator': { kind: { type: 'enum', values: VALIDATORS }, help: 'A built-in check: "email" (name@example.com) or "digits" (digits only).', example: 'digits' },
   hidden: { kind: { type: 'models', expect: 'member' }, default: DEFAULT_FORMS_CONFIG.hidden, help: 'Properties and peer associations (prefixed names) that are never shown, associations also not in "Linked from".', example: ['cm:author'] },
+  readOnlyAssociations: { kind: { type: 'models', expect: 'association' }, default: DEFAULT_FORMS_CONFIG.readOnlyAssociations, help: 'Peer associations (prefixed names) shown without Add and Remove (written by code or workflows). One the model marks protected is read-only without it.', example: ['cm:references'] },
   autoGroups: { kind: { type: 'object' }, default: DEFAULT_FORMS_CONFIG.autoGroups, help: 'Each type or aspect of a node that no applying group names gets a group of its own properties, headed by its repository title.', example: { excludePrefixes: ['sys'] } },
   'autoGroups.excludePrefixes': { kind: { type: 'models', expect: 'prefix' }, default: DEFAULT_EXCLUDE_PREFIXES, help: 'Namespace prefixes that get no automatic group. The default lists the repository\'s own namespaces, so stock nodes show no technical groups.', example: ['sys', 'cm'] },
   aspects: { kind: { type: 'object' }, default: DEFAULT_FORMS_CONFIG.aspects, help: 'Aspects users may add and remove.', example: { addable: ['cm:dublincore'] } },

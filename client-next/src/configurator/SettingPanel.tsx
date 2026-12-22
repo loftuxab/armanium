@@ -626,7 +626,8 @@ function candidates(dict: Dictionary, expect: RefKind): { name: string; title: s
   const list = expect === 'prefix' ? [...dict.namespaces].map(([name, title]) => ({ name, title }))
     : expect === 'type' || expect === 'aspect' ? classes.filter((c) => c.kind === expect)
       : expect === 'class' ? classes
-        : [...dict.properties.values(), ...(expect === 'member' ? dict.associations.values() : [])];
+        : expect === 'association' ? [...dict.associations.values()].filter((a) => !a.child)
+          : [...dict.properties.values(), ...(expect === 'member' ? dict.associations.values() : [])];
   return list.map(({ name, title }) => ({ name, title })).sort((a, b) => a.name.localeCompare(b.name));
 }
 

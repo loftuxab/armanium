@@ -46,7 +46,7 @@ function LinkedItem({ node }: { node: AppNode }) {
 
 /**
  * The rows of a group's associations in the Properties tab: the linked nodes of each, and when the user may change the node
- * and the association is not protected, Remove for each and Add (for a single association only while it has none). A change
+ * and the association is not protected (by the model or the forms config), Remove for each and Add (for a single association only while it has none). A change
  * is written at once.
  */
 export function AssociationRows({ node, associations }: { node: AppNode; associations: FormAssociation[] }) {

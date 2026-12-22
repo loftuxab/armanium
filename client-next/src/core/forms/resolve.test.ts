@@ -134,6 +134,11 @@ describe('resolveForm: groups', () => {
     expect(form({ ...DEFAULT_FORMS_CONFIG, autoGroups: { excludePrefixes: ['sys', 'cm', 'loftux'] } })).toEqual([
       ['General', 3, []], ['Subcase', 0, ['Extra']], ['Case', 0, ['Owner']],
     ]);
+    // Read-only by config, in whatever group shows it; one the model protects stays so.
+    const locked = (config: FormsConfig) => resolveForm(node, { typeChain: ['acme:subcase', 'acme:case', 'cm:content', 'cm:cmobject', 'sys:base'], classes: { ...classes, 'acme:case': cls('acme:case', 'Case', [NAME], 'cm:content', [{ ...owner, isProtected: true }]) } }, config, 'en')
+      .flatMap((g) => g.associations.filter((a) => a.isProtected).map((a) => a.id));
+    expect(locked(DEFAULT_FORMS_CONFIG)).toEqual(['acme:owner']);
+    expect(locked({ ...DEFAULT_FORMS_CONFIG, readOnlyAssociations: ['loftux:relatedDocuments'] })).toEqual(['acme:owner', 'loftux:relatedDocuments']);
     // A configured group covering the aspect takes its associations.
     const covering = { ...DEFAULT_FORMS_CONFIG, groups: [...DEFAULT_FORMS_CONFIG.groups, { id: 'rel', label: { en: 'Links' }, appliesTo: ['loftux:related'], properties: [] }] };
     expect(form(covering)[1]).toEqual(['Links', 0, ['Related documents', 'loftux:responsible']]);

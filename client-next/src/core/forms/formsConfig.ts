@@ -45,6 +45,8 @@ export interface FormsConfig {
   groups: GroupConfig[];
   /** Properties never shown. */
   hidden: string[];
+  /** Peer associations shown without Add and Remove (e.g. written by code). */
+  readOnlyAssociations: string[];
   autoGroups: { excludePrefixes: string[] };
   /** Aspects users may add and remove (Manage aspects). */
   aspects: { addable: string[] };
@@ -67,6 +69,7 @@ export const DEFAULT_FORMS_CONFIG: FormsConfig = {
     properties: [{ name: 'cm:name' }, { name: 'cm:title' }, { name: 'cm:description', widget: 'textarea' }],
   }],
   hidden: [],
+  readOnlyAssociations: [],
   autoGroups: { excludePrefixes: DEFAULT_EXCLUDE_PREFIXES },
   aspects: { addable: [] },
 };
@@ -199,6 +202,7 @@ export function parseFormsConfig(json: unknown, collect?: Warn): FormsConfig {
   return {
     groups: parseGroups(json.groups, warn),
     hidden: qnames(json.hidden, 'hidden', warn) ?? [],
+    readOnlyAssociations: qnames(json.readOnlyAssociations, 'readOnlyAssociations', warn) ?? [],
     autoGroups: { excludePrefixes },
     aspects: { addable: addable ?? [] },
   };

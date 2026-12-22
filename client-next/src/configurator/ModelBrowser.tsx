@@ -6,7 +6,7 @@ import { lineage, type Dictionary } from './models';
 import type { ConfigFile, RefKind } from './references';
 
 const KINDS: Record<RefKind, string> = {
-  type: 'types', aspect: 'aspects', class: 'types and aspects', property: 'properties', member: 'properties and associations', prefix: 'namespace prefixes',
+  type: 'types', aspect: 'aspects', class: 'types and aspects', property: 'properties', association: 'peer associations', member: 'properties and associations', prefix: 'namespace prefixes',
 };
 
 interface Props {

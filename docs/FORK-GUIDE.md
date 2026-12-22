@@ -565,7 +565,7 @@ for an aspect of your own.
 | File | What it does | Reference |
 |------|--------------|-----------|
 | `app.config.json` | Name, logo, languages, theme tokens, search facets and forms, listing columns, indicators and exclusions, switches, login | [CONFIG.md](CONFIG.md) |
-| `forms.config.json` (any name set by `formsConfig`) | Property groups of the Properties tab, hidden properties, addable aspects | [CONFIG.md](CONFIG.md), then `client-next/README.md` |
+| `forms.config.json` (any name set by `formsConfig`) | Property groups of the Properties tab, hidden properties, read-only associations, addable aspects | [CONFIG.md](CONFIG.md), then `client-next/README.md` |
 | `theme.css` | Extra CSS | "Theming" below |
 
 ## Sample extensions

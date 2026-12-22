@@ -314,7 +314,7 @@ export function accepts(expect: RefKind, row: Row): boolean {
   switch (expect) {
     case 'type': case 'aspect': return row.kind === expect;
     case 'class': case 'prefix': return row.kind === 'type' || row.kind === 'aspect';
-    case 'property': return row.kind === 'property';
+    case 'property': case 'association': return row.kind === expect;
     case 'member': return row.kind === 'property' || row.kind === 'association';
   }
 }

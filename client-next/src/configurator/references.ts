@@ -4,8 +4,8 @@ export const APP_FILE = 'app.config.json';
 export const FORMS_FILE = 'forms.config.json';
 export type ConfigFile = typeof APP_FILE | typeof FORMS_FILE;
 
-/** `class`: a type or an aspect; `member`: a property or a peer association; `prefix`: a namespace prefix. */
-export type RefKind = 'type' | 'aspect' | 'class' | 'property' | 'member' | 'prefix';
+/** `class`: a type or an aspect; `association`: a peer association; `member`: a property or an association; `prefix`: a namespace prefix. */
+export type RefKind = 'type' | 'aspect' | 'class' | 'property' | 'association' | 'member' | 'prefix';
 
 export interface Reference {
   file: ConfigFile;
@@ -66,6 +66,7 @@ export function findReferences(app: unknown, forms: unknown): Reference[] {
       list(g.properties).forEach((p, j) => isObject(p) && add(FORMS_FILE, `groups[${i}].properties[${j}].name`, 'property', p.name));
     });
     each(FORMS_FILE, 'hidden', forms.hidden, 'member');
+    each(FORMS_FILE, 'readOnlyAssociations', forms.readOnlyAssociations, 'association');
     each(FORMS_FILE, 'autoGroups.excludePrefixes', isObject(forms.autoGroups) ? forms.autoGroups.excludePrefixes : undefined, 'prefix');
     each(FORMS_FILE, 'aspects.addable', isObject(forms.aspects) ? forms.aspects.addable : undefined, 'aspect');
   }
@@ -73,23 +74,25 @@ export function findReferences(app: unknown, forms: unknown): Reference[] {
 }
 
 const WHAT: Record<RefKind, string> = {
-  type: 'type', aspect: 'aspect', class: 'type or aspect', property: 'property', member: 'property or association', prefix: 'namespace prefix',
+  type: 'type', aspect: 'aspect', class: 'type or aspect', property: 'property', association: 'peer association', member: 'property or association', prefix: 'namespace prefix',
 };
 
 /** What is wrong with a reference in `dict`, or null when it names what it should. */
 function problem(ref: Reference, dict: Dictionary, withClasses: Set<string>): string | null {
   if (ref.kind === 'prefix') return dict.namespaces.has(ref.name) ? null : `no model with prefix "${ref.name}" is loaded`;
   const cls = dict.classes.get(ref.name);
+  const association = dict.associations.get(ref.name);
   const found =
     ref.kind === 'property' ? dict.properties.has(ref.name)
-      : ref.kind === 'member' ? dict.properties.has(ref.name) || dict.associations.has(ref.name)
-        : ref.kind === 'class' ? !!cls : cls?.kind === ref.kind;
+      : ref.kind === 'association' ? association?.child === false
+        : ref.kind === 'member' ? dict.properties.has(ref.name) || !!association
+          : ref.kind === 'class' ? !!cls : cls?.kind === ref.kind;
   if (found) return null;
   const prefix = ref.name.split(':')[0];
   if (!dict.namespaces.has(prefix)) return `"${ref.name}": no model with prefix "${prefix}" is loaded`;
   // A namespace known without its classes (the repository's lists leave out the system model): the name cannot be checked.
   if (!withClasses.has(prefix)) return null;
-  const actually = cls ? cls.kind : dict.properties.has(ref.name) ? 'property' : dict.associations.has(ref.name) ? 'association' : null;
+  const actually = cls ? cls.kind : dict.properties.has(ref.name) ? 'property' : association ? (association.child ? 'child association' : 'association') : null;
   const an = (word: string) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
   return actually ? `"${ref.name}" is ${an(actually)}, not ${an(WHAT[ref.kind])}` : `"${ref.name}" is not ${an(WHAT[ref.kind])} of the loaded models`;
 }

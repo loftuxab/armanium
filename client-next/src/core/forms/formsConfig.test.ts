@@ -27,6 +27,7 @@ describe('parseFormsConfig', () => {
         }],
       }],
       hidden: ['cm:author'],
+      readOnlyAssociations: ['loftux:reviewers'],
       autoGroups: { excludePrefixes: ['sys'] },
       aspects: { addable: ['loftux:dates'] },
     };
@@ -44,11 +45,13 @@ describe('parseFormsConfig', () => {
         { id: 'c', appliesTo: ['cm:folder'] },
       ],
       hidden: ['cm:x', 3],
+      readOnlyAssociations: 'loftux:reviewers',
       autoGroups: { excludePrefixes: 'cm' },
       aspects: 'none',
     });
     expect(config.groups).toEqual([{ id: 'a', appliesTo: ['cm:content'], properties: [{ name: 'cm:title' }] }]);
     expect(config.hidden).toEqual(['cm:x']);
+    expect(config.readOnlyAssociations).toEqual([]);
     expect(config.autoGroups).toEqual(DEFAULT_FORMS_CONFIG.autoGroups);
     expect(config.aspects).toEqual({ addable: [] });
     expect(warn.mock.calls.length).toBeGreaterThanOrEqual(12);
@@ -69,6 +72,7 @@ describe('the shipped files', () => {
       expect(keys).toContain(key);
     }
     expect(parsed.hidden.length).toBeGreaterThan(0);
+    expect(parsed.readOnlyAssociations.length).toBeGreaterThan(0);
     expect(parsed.aspects.addable).toEqual(expect.arrayContaining(['cm:dublincore', 'loftux:identification', 'loftux:measures', 'loftux:dates', 'loftux:retention', 'loftux:classified']));
   });
 

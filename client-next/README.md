@@ -170,6 +170,7 @@ gets its default, a missing file means the built-in default (the same as the shi
       "properties": [ { "name": "cm:name" }, { "name": "cm:title" }, { "name": "cm:description", "widget": "textarea" } ] }
   ],
   "hidden": [],
+  "readOnlyAssociations": [],
   "autoGroups": { "excludePrefixes": ["sys", "cm", "app", "rn", "exif", "..."] },
   "aspects": { "addable": [] }
 }
@@ -182,7 +183,8 @@ gets its default, a missing file means the built-in default (the same as the shi
 | `groups[].label` | Heading per language, `{ "en": "…", "sv": "…" }` |
 | `groups[].appliesTo` | Types and aspects, prefixed (`cm:content`, `loftux:identification`) |
 | `groups[].properties[]` | The properties in this order, see below. Each property shows once: in the first group that lists it. |
-| `hidden` | Properties never shown |
+| `hidden` | Properties and peer associations never shown |
+| `readOnlyAssociations` | Peer associations shown without **Add…** and **Remove** (links written by code or workflows). `isProtected` in the model is read-only too. |
 | `autoGroups.excludePrefixes` | Each type or aspect of the node that no applying group names in `appliesTo` gets a group of its own properties, headed by its repository title, unless its namespace prefix is listed here. The default lists the repository's own namespaces (`sys`, `cm`, `app`, `rn`, `exif`, `audio`, `webdav`, `usr`, `st`, `smf`, `fm`, `imap`, `ver2`, `bpm`, `rule`, `dl`, `lnk`, `ia`, `blg`, `trx`, `srft`, `qshare`, `emailserver`, `act`, `cmis`, `cmisext`), so stock nodes show no technical groups. |
 | `aspects.addable` | Aspects users may add and remove with **Manage aspects…** (see below); `[]` (the shipped default) hides the action |
 
@@ -225,7 +227,7 @@ Example: case data with value labels, a read-only property, an e-mail and a patt
 
 `public/forms.config.sample.json` uses every key above: the shipped groups, a Dublin Core group, groups for the
 `loftux` aspects (with value labels, a pattern with its message, lengths, a number range, an e-mail validator,
-read-only and textarea fields), a hidden property, the default `excludePrefixes` and six addable aspects. A unit
+read-only and textarea fields), a hidden property, a read-only association, the default `excludePrefixes` and seven addable aspects. A unit
 test (`src/core/forms/formsConfig.test.ts`) parses it with `parseFormsConfig` and fails on any warning or
 dropped entry. To use it, point `formsConfig` in `app.config.json` at it:
 
@@ -316,7 +318,8 @@ target that is a person (`cm:person`) shows the full name from `cm:firstName`/`c
 A read-only group **Linked from** lists the nodes that link to this one (`GET /nodes/{id}/sources`), by association.
 `hidden` and `autoGroups.excludePrefixes` of the forms config apply to associations as to properties.
 
-With `update` in `allowableOperations` and an association that is not protected, each target has a Remove button and the
+With `update` in `allowableOperations` and an association that is neither protected in the model nor listed in the forms
+config's `readOnlyAssociations`, each target has a Remove button and the
 association an **Add…** button (for a single association only while it has no target); both write at once
 (`POST /nodes/{id}/targets`, `DELETE /nodes/{id}/targets/{targetId}?assocType=`) and read the node again (the repository
 adds the aspect that defines the association). Add opens a dialog: **Search** (the search API over the sites' libraries

@@ -702,7 +702,7 @@ test('an insert into an uploaded file keeps every other byte, and nothing is sto
   await tab(page, 'forms.config.json').click();
   const original = '\uFEFF{\r\n\t"hidden": [\r\n\t],\r\n\t"aspects": { "addable": [] }\r\n}';
   await choose(page, 'Upload…', [{ name: 'forms.config.json', mimeType: 'application/json', buffer: Buffer.from(original, 'utf8') }]);
-  await expect(page.getByRole('status').first()).toHaveText('forms.config.json: loaded forms.config.json. 2 settings the client knows are not in it: see "Not in this file".');
+  await expect(page.getByRole('status').first()).toHaveText('forms.config.json: loaded forms.config.json. 3 settings the client knows are not in it: see "Not in this file".');
   await choose(page, 'Upload model files…', [MODEL_XML]);
   await cursorAt(page, 'forms.config.json', '"hidden"');
   await chooseClass(page, 'acme:caseFolder');

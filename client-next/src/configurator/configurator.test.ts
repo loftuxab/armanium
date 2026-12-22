@@ -55,6 +55,7 @@ describe('findReferences', () => {
     const forms = {
       groups: [{ appliesTo: ['a:groupType'], properties: [{ name: 'a:groupProp' }] }],
       hidden: ['a:hidden'],
+      readOnlyAssociations: ['a:assoc'],
       autoGroups: { excludePrefixes: ['a'] },
       aspects: { addable: ['a:addable'] },
     };
@@ -75,6 +76,7 @@ describe('findReferences', () => {
       [FORMS_FILE, 'groups[0].appliesTo[0]', 'class', 'a:groupType'],
       [FORMS_FILE, 'groups[0].properties[0].name', 'property', 'a:groupProp'],
       [FORMS_FILE, 'hidden[0]', 'member', 'a:hidden'],
+      [FORMS_FILE, 'readOnlyAssociations[0]', 'association', 'a:assoc'],
       [FORMS_FILE, 'autoGroups.excludePrefixes[0]', 'prefix', 'a'],
       [FORMS_FILE, 'aspects.addable[0]', 'aspect', 'a:addable'],
     ]);
@@ -125,6 +127,11 @@ describe('checkReferences', () => {
       '"cm:titled" is an aspect, not a type',
       '"cm:content" is a type, not an aspect',
       '"cm:titled" is an aspect, not a property or association',
+    ]);
+    expect(check({}, { readOnlyAssociations: ['cm:references', 'cm:title', 'cm:contains', 'cm:nope'] }).map((f) => f.message)).toEqual([
+      '"cm:title" is a property, not a peer association',
+      '"cm:contains" is a child association, not a peer association',
+      '"cm:nope" is not a peer association of the loaded models',
     ]);
   });
 

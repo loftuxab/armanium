@@ -307,13 +307,16 @@ Types and aspects of your own content model that no group names get an automatic
 |-----|------|---------|--------------|
 | `groups` | array of groups | One group `general` for `cm:content` and `cm:folder` with `cm:name`, `cm:title` and `cm:description` (textarea) | The groups, in this order. A group needs `id`, a non-empty `appliesTo` (prefixed type or aspect names) and `properties` (an array). A group that lacks one is dropped with a warning. `[]` means no configured groups. |
 | `hidden` | array of strings | `[]` | Properties and peer associations (prefixed names) that are never shown |
+| `readOnlyAssociations` | array of strings | `[]` | Peer associations (prefixed names) shown without **Add…** and **Remove**, for links written by code or workflows |
 | `autoGroups.excludePrefixes` | array of strings | The repository's own namespaces (`sys`, `cm`, `app`, `rn`, `exif`, `audio`, `webdav`, `usr`, `st`, `smf`, `fm`, `imap`, `ver2`, `bpm`, `rule`, `dl`, `lnk`, `ia`, `blg`, `trx`, `srft`, `qshare`, `emailserver`, `act`, `cmis`, `cmisext`) | Namespace prefixes that get no automatic group |
 | `aspects.addable` | array of strings | `[]` | Aspects users may add and remove with **Manage aspects**. `[]` hides the action. |
 
 A property entry in a group has `name` (required), `label`, `readOnly`, `widget` (`textarea`), `options`,
 `pattern`, `patternMessage`, `min`, `max`, `minLength`, `maxLength` and `validator` (`email` or `digits`).
 Peer associations (for example `loftux:relatedDocuments`) show in the group of the type or aspect that defines them,
-after its properties, and follow the same rules: an id in `hidden` hides it (also from "Linked from"), and an association
+after its properties, and follow the same rules: an id in `hidden` hides it (also from "Linked from"), an id in
+`readOnlyAssociations` shows it without **Add…** and **Remove** (this client only: the repository still lets others change it, and removing
+the aspect that defines it removes its links, so leave that aspect out of `aspects.addable`), and an association
 of a class in an `excludePrefixes` namespace is not shown. A group with only associations shows in view mode only.
 
 All keys, the way groups are resolved and the validation are in `client-next/README.md`,
@@ -442,7 +445,7 @@ Start it with `npm run dev` in `client-next/` and open http://localhost:5173/con
 
 Names checked: `searchFacets[].field` (field facets), `listings.columns[]` and `listings.indicators[]` (`property`,
 `appliesTo`), `listings.exclude.types` and `.aspects`, `searchForms[]` (`appliesTo`, `fields[].property`, `columns[]`
-`property` and `appliesTo`); in the forms config `groups[]` (`appliesTo`, `properties[].name`), `hidden`,
+`property` and `appliesTo`); in the forms config `groups[]` (`appliesTo`, `properties[].name`), `hidden`, `readOnlyAssociations`,
 `autoGroups.excludePrefixes` (against the loaded namespace prefixes) and `aspects.addable`. Names without a prefix are
 left to the client's own warnings. A name whose prefix is known but whose namespace has no loaded class cannot be checked
 and gives no warning: the repository's lists leave out the system model, so `sys:hidden` or `sys:locale` pass unchecked.

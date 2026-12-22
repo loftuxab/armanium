@@ -192,6 +192,16 @@ test.describe('associations', () => {
     await expect(related(page).getByRole('button', { name: /^(Add to|Remove) / })).toHaveCount(0);
   });
 
+  test('read-only by the forms config: the links as they are, no Add or Remove; the other associations keep theirs', async ({ page }) => {
+    await page.route('**/forms.config.json', (route) => route.fulfill({ json: { readOnlyAssociations: ['loftux:reviewers', 'loftux:mainDocument'] } }));
+    await open(page, state());
+    expect(await pairs(related(page))).toEqual(['Related documents: report.pdf', 'Main document: –', 'Reviewers: Ann Author', 'Responsible: –']);
+    await expect(related(page).getByRole('button', { name: /^Add to / })).toHaveCount(2);
+    await expect(related(page).getByRole('button', { name: /^(Add to|Remove .* from) (Reviewers|Main document)$/ })).toHaveCount(0);
+    await expect(related(page).getByRole('button', { name: 'Remove report.pdf from Related documents' })).toBeVisible();
+    expect((await axe(page)).violations).toEqual([]);
+  });
+
   test('mobile: no overflow, touch-sized links and buttons', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, state(), '/document/plan');

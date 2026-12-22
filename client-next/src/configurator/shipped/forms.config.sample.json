@@ -368,6 +368,9 @@
   "hidden": [
     "loftux:fileSizeBytes"
   ],
+  "readOnlyAssociations": [
+    "loftux:responsible"
+  ],
   "autoGroups": {
     "excludePrefixes": [
       "sys",
